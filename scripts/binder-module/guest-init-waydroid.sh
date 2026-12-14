@@ -105,8 +105,10 @@ WINI
     echo "DBUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-none}"
 
     T1=$(date +%s)
-    weston --backend=headless-backend.so --socket=wayland-0 --log=/tmp/weston.log \
-        > /tmp/weston.out 2>&1 &
+    # The headless output has no size unless it is given one, and weston-screenshooter then asserts
+    # `width > 0` instead of taking a picture. The size goes on the command line for that reason.
+    weston --backend=headless-backend.so --socket=wayland-0 --width=1280 --height=800 \
+        --log=/tmp/weston.log > /tmp/weston.out 2>&1 &
     WESTON_PID=$!
     i=0
     while [ $i -lt 60 ] && [ ! -S "$XDG_RUNTIME_DIR/wayland-0" ]; do i=$((i+1)); sleep 1; done
@@ -123,6 +125,16 @@ WINI
     timeout 300 waydroid container start > /tmp/wd-container.txt 2>&1
     echo "WAYDROID_CONTAINER_EXIT=$?"
     sed 's/^/WAYDROID_CONTAINER: /' /tmp/wd-container.txt | tail -10
+    # Wait for the container itself before asking for a session: without it the session answers
+    # "WayDroid container is not listening".
+    j=0; CST=""
+    while [ $j -lt 600 ]; do
+        CST=$(waydroid status 2>&1)
+        case "$CST" in *"Container:"*"RUNNING"*) break ;; esac
+        j=$((j+10)); sleep 10
+    done
+    echo "GUEST_CONTAINER_WAIT=${j}s"
+    printf '%s\n' "$CST" | sed 's/^/WAYDROID_STATUS: /' 
     waydroid session start > /tmp/wd-session.txt 2>&1 &
     SESSION_PID=$!
     i=0; STATUS=""
