@@ -48,9 +48,12 @@ A number in this table without a machine next to it is a claim, not a measuremen
 
 | Metric | Baseline | After lightening | Machine |
 |---|---|---|---|
-| Idle RAM after login | to be measured | to be measured | to be measured |
-| ISO size | to be measured | to be measured | to be measured |
-| Installed size of the desktop packages | recorded by the CI `desktop` job | - | Debian 13 container |
+| Idle RAM after login | to be measured on the first ISO | to be measured | to be measured |
+| ISO size | to be measured on the first ISO | to be measured | to be measured |
+| GNOME Shell version and package size | **GNOME Shell 48.7**, `gnome-shell` package 6,654 KB installed; `gnome-software` 48.3-2 | - | `debian:trixie` container, CI run 49376580058 |
+
+The package size is one package, not the desktop: the applications, libraries and fonts GNOME pulls in
+are the rest of the baseline, and the first ISO measures them as installed size and as idle RAM.
 
 ## The limit this choice accepts
 
