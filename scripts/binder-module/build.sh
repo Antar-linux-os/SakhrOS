@@ -58,10 +58,14 @@ ls "$WORK/src/drivers/android" || { say "STOP: drivers/android not found in the 
 # 2. A standalone module build. kbuild reads a file named `Makefile` in the module directory, so the
 #    sources move into their own directory with one.
 mkdir -p "$WORK/build"
-cp "$WORK"/src/drivers/android/*.c "$WORK"/src/drivers/android/*.h "$WORK/build"/ 2>/dev/null || true
+cp "$WORK"/src/drivers/android/binder.c "$WORK"/src/drivers/android/binder_alloc.c \
+   "$WORK"/src/drivers/android/*.h "$WORK/build"/ 2>/dev/null || true
+# binderfs is left out on purpose: its symbols collide with the definitions Debian's headers already
+# provide, and Waydroid only needs the plain /dev/binder character device. If binderfs turns out to be
+# required, that is a separate patch to write, not a flag to flip.
 cat > "$WORK/build/Makefile" <<'MK'
 obj-m := binder_linux.o
-binder_linux-y := binder.o binder_alloc.o binderfs.o
+binder_linux-y := binder.o binder_alloc.o
 ccflags-y += -I$(src)
 MK
 
