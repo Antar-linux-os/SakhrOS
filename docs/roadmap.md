@@ -146,6 +146,12 @@ Measured on 2026-12-14, in CI:
   if any of our strings could not be placed**, so coverage cannot regress quietly.
   Measured: **152 of 152 strings in the flow (100%), 447 of 882 in the whole file (50.7%)**. What is left
   is outside the flow: the QML variants of the same pages, the Plasma look-and-feel, the debug tools.
+- **One line still renders English although we translate it**: the partition requirement "There are no
+  partitions to install on." Our catalogue has it, the merge gate confirms it, and `build-ar.sh` now
+  round-trips the compiled `.qm` back to text with `lconvert` and finds the Arabic there
+  (`CATALOGUE_ROUNDTRIP=ok`). So the catalogue is not the problem: Calamares renders that one line from a
+  string it took before the translator was in place. It shows only on a machine with no disk, and it is
+  recorded in issue #26 rather than worked around.
 - **Qt's standard buttons stay English.** Calamares 3.3.14 never installs a Qt translator: its
   `src/libcalamares/locale/Translation.cpp` has no reference to `qtbase_`, and a code search of the
   project at that tag finds none. Installing `qt6-translations-l10n`, even under the region-suffixed
