@@ -335,7 +335,11 @@ jobs:
           set -eux
           apt-get update
           apt-cache policy calamares
-          apt-get install -y --no-install-recommends calamares ca-certificates curl
+          # calamares alone is the framework: it refuses to start without settings.conf, which Debian
+          # ships in calamares-settings-debian ("Cowardly refusing to continue startup without
+          # settings"). That package is also the "configured by us" starting point.
+          apt-get install -y --no-install-recommends calamares calamares-settings-debian ca-certificates curl
+          ls -l /etc/calamares/settings.conf || true
           calamares --version || true
           echo "--- what the package ships under share/calamares:"
           ls /usr/share/calamares/
@@ -380,7 +384,9 @@ jobs:
           echo "--- calamares options:"
           calamares --help 2>&1 | head -20 || true
           # 3.3 does not take "-l ar" (it answered "Unknown option 'l'"), so the language comes from the
-          # environment, which is what QLocale::system() reads.
+          # environment, which is what QLocale::system() reads - and Qt needs a real UTF-8 locale, not C.
+          sed -i 's/^# *ar_EG.UTF-8/ar_EG.UTF-8/' /etc/locale.gen
+          locale-gen ar_EG.UTF-8 || true
           export LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
           set +e
           timeout 240 calamares -d > /tmp/calamares.log 2>&1 &
