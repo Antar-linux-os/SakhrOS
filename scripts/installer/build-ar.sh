@@ -33,4 +33,18 @@ fi
 mkdir -p "$(dirname "$OUTPUT")"
 "$LRELEASE" "$MERGED" -qm "$OUTPUT"
 ls -l "$OUTPUT"
+
+# Compiling is not the same as keeping: round-trip the binary catalogue back to text and check that a
+# string we care about survived, so "the .qm has it" is evidence rather than an assumption.
+LCONVERT=$(command -v lconvert || ls /usr/lib/qt6/bin/lconvert 2>/dev/null | head -1 || true)
+if [ -n "${LCONVERT:-}" ]; then
+    "$LCONVERT" -i "$OUTPUT" -o "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts"
+    if grep -qF 'لا توجد أقسام يمكن التثبيت عليها' "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts"; then
+        say "CATALOGUE_ROUNDTRIP=ok"
+    else
+        say "CATALOGUE_ROUNDTRIP=missing-partition-string"
+    fi
+else
+    say "CATALOGUE_ROUNDTRIP=skipped (no lconvert)"
+fi
 say "ARABIC_CATALOGUE_BUILT=yes"
