@@ -38,14 +38,24 @@ case "$SERIES" in
 esac
 say "== series: $SERIES"
 
-# The headers of a kernel in this series, from the suite that carries it: trixie has 6.12,
+# Install a package, falling back to trixie-backports when that suite is configured. The headers and
+# the source package of a series live in whichever suite carries that series: trixie has 6.12,
 # trixie-backports has 7.3 and later.
-apt-get install -y --no-install-recommends "linux-headers-$SERIES-amd64" 2>/dev/null \
-    || apt-get install -y --no-install-recommends -t trixie-backports "linux-headers-$SERIES-amd64" \
-    || { say "STOP: no linux-headers-$SERIES-amd64 in trixie or trixie-backports"; exit 1; }
+apt_try() {
+    apt-get install -y --no-install-recommends "$@" && return 0
+    if grep -q . /etc/apt/sources.list.d/backports.list 2>/dev/null; then
+        apt-get install -y --no-install-recommends -t trixie-backports "$@" && return 0
+    fi
+    return 1
+}
+have_headers() { ls -d /usr/src/linux-headers-"$SERIES".*-amd64 >/dev/null 2>&1; }
 
-# The source package for this series.
-apt-get install -y --no-install-recommends "linux-source-$SERIES" \
+if ! have_headers; then
+    apt_try "linux-headers-$SERIES-amd64" || apt_try linux-headers-amd64 || true
+fi
+have_headers || { say "STOP: no headers for a $SERIES kernel (apt install linux-headers-$SERIES-amd64, or linux-headers-amd64 from backports)"; exit 1; }
+
+apt_try "linux-source-$SERIES" \
     || { say "STOP: no linux-source-$SERIES. trixie carries linux-source-6.12; trixie-backports carries linux-source-7.3 and later."; exit 1; }
 
 TARBALL=$(ls /usr/src/linux-source-"$SERIES".tar.xz 2>/dev/null | head -1)

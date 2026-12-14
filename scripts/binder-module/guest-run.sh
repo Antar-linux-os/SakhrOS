@@ -12,6 +12,9 @@
 #
 # Honest limits: no KVM, so these are emulator times and a real machine is far faster. The guest has no
 # GPU, so this proves the userspace side of Waydroid starting, not that Android draws a window.
+#
+# -cpu max is not optional: QEMU's default TCG model (qemu64) has no SSSE3, and Waydroid refuses to
+# start without it - "ERROR: x86/x86_64 CPU must support SSSE3!". Measured in CI run 49382558028.
 set -eu
 
 MODE="${MODE:-waydroid}"
@@ -147,6 +150,7 @@ timeout "$GUEST_TIMEOUT" qemu-system-x86_64 \
     -drive file="$IMG",format=raw,if=virtio,cache=unsafe \
     -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
     -m 6144 -smp 4 -nographic -no-reboot \
+    -cpu max \
     > "$LOG" 2>&1
 QEMU_EXIT=$?
 set -e
