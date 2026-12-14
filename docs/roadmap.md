@@ -127,10 +127,19 @@ The installer is **Calamares, configured by us** (owner's decision, 2026-12-14):
 and right-to-left first, the partition and user steps left at Debian's own defaults. We do not write an
 installer and we do not carry the Antar installer flow forward.
 
-Measured on 2026-12-14: `calamares` 3.3.14-1 is in trixie, uploaded 2025-03-05 by Jonathan Carter, with
-`calamares-settings-debian` 13.0.13-1 alongside it. The upstream source carries `lang/calamares_ar.ts`.
-Whether Debian's binary package installs a compiled Arabic catalogue, and whether the interface actually
-comes up in Arabic, is what the CI gate has to show rather than assume.
+Measured on 2026-12-14, in CI:
+
+- `calamares` 3.3.14-1 is in trixie (uploaded 2025-03-05 by Jonathan Carter), with
+  `calamares-settings-debian` 13.0.13-1 alongside it.
+- Debian's package ships **no Arabic catalogue and no `/etc/calamares/settings.conf`**: it is the
+  framework. Without settings Calamares refuses to start ("Cowardly refusing to continue startup without
+  settings"). Our package therefore has to bring both the settings and the catalogue.
+- Compiling upstream `lang/calamares_ar.ts` (v3.3.14) with `lrelease` and installing it works, and the
+  installer comes up in Arabic and right to left: the welcome page, the sidebar and the module labels are
+  Arabic, with the language selector showing العربية.
+- **Upstream Arabic is 374 of 871 strings finished (42.9%)**. The rest fall back to English, which is why
+  the partition module's "There are no partitions to install on." is English in our own screenshot.
+  Finishing the strings a user actually meets is real, bounded work for our package, not a switch.
 
 First boot or the installer also sets up Waydroid's service and image behind a progress screen.
 
