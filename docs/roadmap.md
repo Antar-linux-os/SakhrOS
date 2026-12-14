@@ -1,6 +1,11 @@
 # Roadmap
 
-One target, stated once.
+> **Four kinds of applications - Windows, Android, Linux, and Darwin - on one Arabic-first desktop,
+> open source.** Today the first three are engineering and the fourth is research: Windows and
+> Android both have mature compatibility layers to integrate, and Darwin is the track described at the
+> bottom of this page.
+
+One target for this release, stated once.
 
 > **v0.1 is the existing proven AntarLinuxOS base (its installer and the Sakhr shell) with the
 > Android layer actually running, shipped as one x86_64 ISO.**
@@ -21,6 +26,7 @@ Owner's acceptance test: easy for an ordinary user, a good-looking interface.
 | Shell | Sakhr, the existing Arabic shell, not a new one |
 | Android | Waydroid from Alpine's own packages, running, with an Android application opening as a window |
 | Delivery | one x86_64 ISO |
+| Windows | **not in v0.1.** Wine is proven on the base (see the Windows pillar below), but no Windows application is part of the v0.1 definition of done |
 | Not in v0.1 | ARM64, a light edition, a rewritten installer, a new compositor, any macOS layer |
 
 ### Definition of done
@@ -139,6 +145,25 @@ CI builds the ISO; a VM run walks the definition of done; the release notes carr
   workarounds; software rendering is the fallback and it is slow.
 - **Image size.** See S6. A product decision, not an engineering one.
 
+## The Windows pillar, outside v0.1
+
+Wine is already proven on our base: `wine` 11.21 is in Alpine v3.25 community, `wine --version` runs,
+and a Windows binary executes headlessly in CI. What is not done is a Windows application in the
+desktop.
+
+| # | Step | Proves |
+|---|---|---|
+| W1 | Wine resolves on v3.25 and executes a Windows binary headlessly (done, 2026-12-14) | the `wine` CI job and `scripts/waydroid-preflight.sh --run-wine` |
+| W2 | One named, freely available Windows application installs and runs | a frame of it in the desktop, and its name in the docs |
+| W3 | A `.exe` opened from the file manager runs, and the application appears in the launcher | a screenshot and the launcher entry |
+| W4 | The limits are written down: 32-bit, .NET, GPU-heavy | one tested example per limit |
+
+Two measured constraints: Wine is **501 MB installed** before any application or prefix, and the
+Android images are another **1.0 GB**. What ships on the ISO and what is fetched is the owner's
+decision, not an engineering one.
+
+Not claimed: 32-bit Windows applications. The CI proof is 64-bit execution only.
+
 ## Research track, outside v0.1: Darwin
 
 One track sits beside the schedule and never inside it: **Darwin** - XNU and the BSD userland Apple
@@ -151,6 +176,11 @@ is whether a Darwin component can ship beside us at all. If that answer is no, t
 and v0.1 is unaffected.
 
 macOS applications, Aqua and Cocoa stay out of the project entirely - that was cut, and it stays cut.
+
+Going last on this pillar costs us nothing today: the closest commercial product in this space, FlowOS,
+ships its Mac support as a preview with **two working applications** (SuperTux, Platypus) and two in
+testing, off by default - https://flowos.veloticstudios.com/apps . Its Windows, Android and Linux lists
+are long; the Mac column is where the field is thin.
 
 ## Relationship to the issues
 

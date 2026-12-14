@@ -119,3 +119,40 @@ jobs:
             /tmp/nested-x11-root.png
             /tmp/labwc.log
           if-no-files-found: error
+
+  # The Windows pillar: prove on the Alpine version we ship that Wine resolves, reports its
+  # version, and actually executes a Windows binary headlessly. No display, no GPU, no user.
+  wine:
+    runs-on: ubuntu-latest
+    container: alpine:3.25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Wine and a headless X server
+        run: |
+          set -eux
+          apk add --no-cache wine xvfb font-dejavu coreutils
+          echo "--- package:"
+          apk info -v wine
+          echo "--- installed size (bytes):"
+          apk info -s wine || true
+          echo "--- version:"
+          wine --version
+
+      - name: Prove a Windows binary runs headlessly
+        run: |
+          set +e
+          sh scripts/waydroid-preflight.sh --run-wine > /tmp/preflight-wine.txt 2>&1
+          code=$?
+          cat /tmp/preflight-wine.txt
+          echo "preflight exit: $code"
+          grep -q 'WINE_EXEC=ok' /tmp/preflight-wine.txt || { echo "FAIL: Wine did not execute a Windows binary"; exit 1; }
+          if [ "$code" = "2" ]; then exit 2; fi
+          exit 0
+
+      - name: Upload the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: wine-preflight-report
+          path: /tmp/preflight-wine.txt
+          if-no-files-found: error

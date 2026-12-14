@@ -10,8 +10,22 @@
 #
 # Every line is KEY=value so a run can be pasted into an issue. Where a check cannot be made it
 # prints unknown - an honest unknown, never a guess.
+#
+# Usage:
+#   sh scripts/waydroid-preflight.sh              # read-only, reports what is there
+#   sh scripts/waydroid-preflight.sh --run-wine   # also run a trivial Windows binary under Wine
+#
+# --run-wine writes a throwaway Wine prefix under $TMPDIR and deletes it again; nothing else is
+# changed either way.
 
 set -u
+
+RUN_WINE=0
+case "${1:-}" in
+    --run-wine) RUN_WINE=1 ;;
+    "")         RUN_WINE=0 ;;
+    *) echo "unknown option: $1 (try --run-wine)" >&2; exit 2 ;;
+esac
 
 kv()   { printf '%-34s %s\n' "$1" "$2"; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -120,6 +134,32 @@ if [ -d "$IMG_DIR" ]; then
 else
     kv "IMAGES=absent" "$IMG_DIR does not exist (waydroid init has not run)"
     fail "waydroid-not-initialised"
+fi
+
+# ---------- Windows layer (Wine) ----------
+if have wine; then
+    kv "WINE=installed" "$(wine --version 2>/dev/null || echo 'version unknown')"
+    WINE_PREFIX="${WINEPREFIX:-$HOME/.wine}"
+    if [ -d "$WINE_PREFIX" ]; then kv "WINE_PREFIX=present" "$WINE_PREFIX"; else kv "WINE_PREFIX=absent" "$WINE_PREFIX"; fi
+else
+    kv "WINE=absent" ""
+    fail "no-wine"
+fi
+
+if [ "$RUN_WINE" -eq 1 ]; then
+    if ! have wine; then
+        kv "WINE_EXEC=skipped" "wine is not installed"
+    else
+        TMPPREFIX=$(mktemp -d 2>/dev/null || echo /tmp/sakhros-wine-$$)
+        RUNNER=""
+        have xvfb-run && RUNNER="xvfb-run -a"
+        OUT=$(WINEPREFIX="$TMPPREFIX" WINEDEBUG=-all $RUNNER wine cmd /c echo SAKHROS_WINE_OK 2>&1)
+        case "$OUT" in
+            *SAKHROS_WINE_OK*) kv "WINE_EXEC=ok" "a Windows binary (cmd.exe) ran headlessly" ;;
+            *) kv "WINE_EXEC=failed" "$(printf '%s' "$OUT" | tail -3 | tr '\n' ' ')"; fail "wine-exec-failed" ;;
+        esac
+        rm -rf "$TMPPREFIX"
+    fi
 fi
 
 # ---------- resources ----------

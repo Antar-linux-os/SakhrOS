@@ -1,8 +1,12 @@
 # SakhrOS
 
-**A distribution, not a kernel.** SakhrOS is a Linux desktop operating system with the Arabic shell
-already built for AntarLinuxOS, plus Android applications through Waydroid, composed into one
-desktop and shipped as one ISO.
+**Four kinds of applications - Windows, Android, Linux, and Darwin - on one Arabic-first desktop,
+open source.** SakhrOS is a Linux distribution that composes compatibility layers behind the Arabic
+shell already built for AntarLinuxOS, and ships as one ISO.
+
+Windows applications run through **Wine**, Android applications through **Waydroid**, Linux
+applications natively, and Darwin is a research track with no promises. The first three are
+engineering; the fourth is research.
 
 Status: **v0.1 in progress.** There is no ISO yet. What exists is the plan, the measured state of
 the base, the gates that check a machine, and the issues. Nothing in this repository has been run on
@@ -34,7 +38,8 @@ in the form it already supports and giving the person in front of the screen one
 | Layer | What it owns | How it is provided |
 |---|---|---|
 | 1. Hardware and native apps | CPU, memory, storage, network, GPU, drivers, every Linux application | The Linux kernel and the distribution's packages |
-| 2. Android applications | Android apps as ordinary windows | Waydroid: a full Android system in an LXC container, sharing the Linux kernel |
+| 2a. Windows applications | Windows apps as ordinary windows | Wine: the Windows API implemented on Linux, no emulator |
+| 2b. Android applications | Android apps as ordinary windows | Waydroid: a full Android system in an LXC container, sharing the Linux kernel |
 | 3. Desktop | Windows, launcher, files, theming, install | The Sakhr shell on a Wayland session |
 
 The unifying contract is **Wayland**: native applications, X11 applications through XWayland, and
@@ -77,6 +82,7 @@ uncommon.
 | Piece | Prior art | State of it |
 |---|---|---|
 | Android applications on Linux, sharing the kernel | **Waydroid** - https://waydro.id/ | Working, packaged widely; multi-window mode gives each Android window its own Wayland surface |
+| Windows applications on Linux | **Wine** - https://www.winehq.org/ | Decades old, packaged for our Alpine version at 11.21, proven executing a Windows binary on our base |
 | Linux + Android in a container + a vendor's own shell, at scale | **ChromeOS** (ARC/ARC++) - https://lwn.net/Articles/701964/ | Solved shape, shipped since 2016 on millions of devices |
 
 Nobody has put an Arabic-first desktop on that composition. That is the part that is ours, and it is
@@ -96,6 +102,8 @@ From Alpine's own package index and the kernel config of the version we ship, no
 - In an Alpine 3.25 container, `waydroid` installs and reports **1.6.3**, and the OpenRC service is
   **`waydroid-container`**.
 - The Android images are **847 MB** (system, vanilla) plus **190 MB** (vendor).
+- **Wine 11.21 is in v3.25 community** (501 MB installed), and a Windows binary executes headlessly
+  in CI: see [docs/windows-layer.md](docs/windows-layer.md).
 - The base has **no Wayland session**: `xorg-server`, `lxdm`, `lxqt-session`, `openbox`.
 
 Full table with sources: [docs/android-layer.md](docs/android-layer.md).
@@ -124,6 +132,7 @@ README.md                    this file
 README.ar.md                 Arabic overview
 docs/roadmap.md              v0.1, stated once, with the ordered steps and what proves each
 docs/android-layer.md        what Waydroid needs, what our base provides, what is still missing
+docs/windows-layer.md        Wine on our base: measured, proven in CI, and what it costs
 docs/architecture.md         the layers, the window model, the interfaces
 docs/limitations.md          constraints that cannot be engineered around, each with its source
 docs/shell.md                the desktop: what can and cannot be unified
