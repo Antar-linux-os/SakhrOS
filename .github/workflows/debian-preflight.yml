@@ -259,7 +259,11 @@ jobs:
           dkms status
           ls -l /lib/modules/*/updates/dkms/binder_linux.ko*
 
+      # Backports series only, and not a gate: our module targets Debian's default series (6.12 on
+      # trixie). The next series is added when a Debian release makes it the default. This step stays
+      # because it is where the series guard and the postinst hook are exercised.
       - name: A second series, and a kernel package install that makes the hook rebuild it
+        continue-on-error: true
         run: |
           set -eux
           echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
@@ -288,6 +292,15 @@ jobs:
           dkms status | grep 'binder-linux-7.3/' | grep -F "$NEW" | grep -F 'installed'
           ls -l "/lib/modules/$NEW/updates/dkms/binder_linux.ko"* || true
           echo "DKMS_HOOK_REBUILD=yes"
+
+      - name: The default series installs, and a new kernel skips it rather than breaking
+        if: always()
+        run: |
+          set -eux
+          dkms status
+          dkms status | grep 'binder-linux-6.12/' | grep -F 'installed'
+          ls -l /lib/modules/*/updates/dkms/binder_linux.ko* || true
+          echo "DKMS_DEFAULT_SERIES_OK=yes"
 
       - name: Upload the kernel upgrade log
         if: always()

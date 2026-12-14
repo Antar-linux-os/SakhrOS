@@ -57,10 +57,11 @@ Measured, not assumed. Debian's amd64 kernel has `CONFIG_ANDROID_BINDER_IPC=m` a
 `# CONFIG_ANDROID_BINDERFS is not set`, so it cannot provide the several binder devices Waydroid's
 multi-instance setup wants.
 
-- **A. Our module, built with binderfs. The default.** One DKMS package per kernel series
-  (`binder-linux-6.12`, `binder-linux-7.3`, ...), each from its own `linux-source` tarball, with
-  `BUILD_EXCLUSIVE_KERNEL` so a kernel of another series is skipped rather than built against an API it
-  does not match.
+- **A. Our module, built with binderfs. The default.** One DKMS package per kernel series, each from
+  its own `linux-source` tarball, with `BUILD_EXCLUSIVE_KERNEL` so a kernel of another series is skipped
+  rather than built against an API it does not match. **v0.1 ships the series Debian's default kernel
+  uses: `binder-linux-6.12` on trixie.** The next series is added when a Debian release makes it the
+  default, not before: a backports kernel nobody has to run is not worth a package.
 - **B. Debian's own module. The fallback** for anyone who does not need more than one binder device.
 
 **Proof:** `/dev/binder*` exists on a booted system, `scripts/preflight.sh` reports `BINDER=present`,

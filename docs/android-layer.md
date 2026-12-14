@@ -48,7 +48,9 @@ test guest has no Android init to do it.
 
 Three options, in the order we now prefer them:
 
-- **A. Our module, built with `WITH_BINDERFS=1`.** The default. Measured in CI: it builds, it loads, and
+- **A. Our module, built with `WITH_BINDERFS=1`.** The default, and for v0.1 it ships for the series
+  Debian's default kernel uses (`binder-linux-6.12` on trixie); other series are added when they become
+  the default. Measured in CI: it builds, it loads, and
   `/dev/binderfs` mounts. It is what gives binder, hwbinder and vndbinder. Cost: it has to be rebuilt
   for each kernel, and rebuilding for a different kernel series needs that series' source package
   (`linux-source-<series>`); the DKMS package extracts from the matching one.
