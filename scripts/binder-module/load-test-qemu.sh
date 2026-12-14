@@ -21,8 +21,21 @@ apt-get install -y --no-install-recommends \
     linux-image-amd64 linux-headers-amd64 linux-source \
     qemu-system-x86 busybox-static cpio
 
-KERNEL=$(ls /boot/vmlinuz-* 2>/dev/null | head -1)
-[ -n "$KERNEL" ] || { say "STOP: no /boot/vmlinuz-*"; exit 1; }
+# Debian's linux-image postinst skips writing /boot/vmlinuz inside a container, so the kernel is taken
+# from the package itself when /boot has nothing.
+KERNEL=$(ls /boot/vmlinuz-* 2>/dev/null | head -1 || true)
+if [ -z "${KERNEL:-}" ]; then
+    say "== no /boot/vmlinuz (container): extracting the kernel from the package"
+    KV=$(ls -d /usr/src/linux-headers-*-amd64 2>/dev/null | sed 's|.*linux-headers-||' | grep -v common | head -1)
+    say "== kernel package: linux-image-$KV"
+    ( cd /tmp && apt-get download "linux-image-$KV" >/dev/null 2>&1 )
+    DEB=$(ls /tmp/linux-image-*.deb 2>/dev/null | head -1)
+    [ -n "$DEB" ] || { say "STOP: could not download linux-image-$KV"; exit 1; }
+    rm -rf /tmp/kimg; mkdir -p /tmp/kimg
+    dpkg-deb -x "$DEB" /tmp/kimg
+    KERNEL=$(ls /tmp/kimg/boot/vmlinuz-* 2>/dev/null | head -1 || true)
+fi
+[ -n "${KERNEL:-}" ] || { say "STOP: no kernel image found"; exit 1; }
 say "== guest kernel: $KERNEL"
 
 say "== building the module"
