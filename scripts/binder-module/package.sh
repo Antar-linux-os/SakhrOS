@@ -63,7 +63,8 @@ TARBALL=$(ls /usr/src/linux-source-"$SERIES".tar.xz 2>/dev/null | head -1)
 VER=$(dpkg-query -W -f='${Version}' "linux-source-$SERIES" 2>/dev/null | sed 's/[^0-9.].*$//')
 [ -n "$VER" ] || VER="1.0"
 NAME="binder-linux-$SERIES"
-SRC="/usr/src/$NAME"
+# DKMS looks for the source at /usr/src/<package>-<version>.
+SRC="/usr/src/$NAME-$VER"
 say "== package: $NAME $VER, sources: $TARBALL"
 
 say "== extracting drivers/android"

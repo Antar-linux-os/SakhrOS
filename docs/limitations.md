@@ -179,3 +179,22 @@ https://waydro.id/ .
 **Can we work around it?** Yes, and we do: our module with binderfs is the default, Debian's module the
 fallback. Step S2 in [roadmap.md](roadmap.md), issue #20.
 
+---
+
+## 15. Waydroid needs a CPU with SSSE3
+
+**Constraint.** Waydroid checks the CPU before it does anything else and refuses to start without SSSE3:
+`ERROR: x86/x86_64 CPU must support SSSE3!`. On x86_64 that rules out roughly pre-2007 Core 2 parts and
+the Pentium 4 era.
+
+**What it means.** The Android pillar has a hardware floor that the Linux and Windows pillars do not.
+An old machine can still run Linux applications, Windows applications through Wine, and the desktop; it
+cannot run Android applications, and no amount of packaging changes that. The product has to say this in
+plain Arabic at first run rather than letting Waydroid fail with an English error nobody reads.
+
+**Where it comes from.** Measured in CI: the guest's `waydroid init` refused with that message until the
+emulated CPU was given SSSE3 (`-cpu max`), run 49382558028. Waydroid's own check is in its `tools.py`.
+
+**Can we work around it?** No, not for Android applications. The floor is real. What we can do is detect
+it first: `scripts/preflight.sh` reports `CPU_SSSE3=no` and the Android gate fails with that reason, and
+the first-run message is written for a person, in Arabic. Issues #23 and #24.

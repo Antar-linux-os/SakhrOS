@@ -48,19 +48,34 @@ The honest summary: we stop writing a desktop and start shipping one that looks 
 
 Measured on 2026-12-14 from Debian's package index and Debian's kernel configuration. Result in
 [base-decision.md](base-decision.md). Headlines: Wine 10.0 and GNOME 48 are in trixie, Waydroid 1.6.3
-is in trixie-backports, **and the kernel has no binder**.
+is in trixie-backports, and the amd64 kernel **ships binder as a module but with binderfs off**.
 
-### S2. A kernel with binder (the first blocker)
+### S2. The binder the Android layer needs
 
-Waydroid cannot start without a binder driver and Debian does not enable one. Two options, in order of
-preference:
+Measured, not assumed. Debian's amd64 kernel has `CONFIG_ANDROID_BINDER_IPC=m` and ships
+`binder_linux.ko`, so `modprobe binder_linux` gives a `/dev/binder` on a stock system. It has
+`# CONFIG_ANDROID_BINDERFS is not set`, so it cannot provide the several binder devices Waydroid's
+multi-instance setup wants.
 
-- **A. Build the module** from Debian's kernel source with `CONFIG_ANDROID_BINDER_IPC=m`, ship it as a
-  DKMS-style package. Keeps Debian's kernel; needs care at every kernel update.
-- **B. Ship our own kernel image** with the option on. Heavier, but it removes the update question.
+- **A. Our module, built with binderfs. The default.** One DKMS package per kernel series
+  (`binder-linux-6.12`, `binder-linux-7.3`, ...), each from its own `linux-source` tarball, with
+  `BUILD_EXCLUSIVE_KERNEL` so a kernel of another series is skipped rather than built against an API it
+  does not match.
+- **B. Debian's own module. The fallback** for anyone who does not need more than one binder device.
 
-**Proof:** `/dev/binder*` exists on a booted system from our ISO, and `scripts/preflight.sh` reports
-`BINDER=present`. Issue #20.
+**Proof:** `/dev/binder*` exists on a booted system, `scripts/preflight.sh` reports `BINDER=present`,
+and `/dev/binderfs` mounts with binder, hwbinder and vndbinder in it. Issue #20.
+
+### S2b. The hardware floor for Android applications
+
+Waydroid refuses to start on a CPU without **SSSE3**: it stops with `ERROR: x86/x86_64 CPU must support
+SSSE3!` before it does anything else. In practice that rules out roughly pre-2007 Core 2 parts and the
+Pentium 4 era. Linux and Windows applications are unaffected by this floor, which is why the product has
+to say so plainly rather than fail silently: the first-run check reports it, and the message is in
+Arabic. Issues #23 and #24.
+
+**Proof:** `scripts/preflight.sh` prints `CPU_SSSE3=no` on such a machine, and the Android gate fails
+with that reason instead of a Waydroid error.
 
 ### S3. Waydroid from Debian's backports
 

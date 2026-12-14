@@ -57,6 +57,18 @@ kv "ARCH=$ARCH" ""
 case "$ARCH" in x86_64|i?86) : ;; *) android_fail "arch-$ARCH"; windows_fail "arch-$ARCH" ;; esac
 kv "KERNEL=$(uname -r 2>/dev/null || echo unknown)" ""
 
+# ---------- the CPU floor for the Android layer ----------
+# Waydroid refuses to start without SSSE3 ("ERROR: x86/x86_64 CPU must support SSSE3!"), which in
+# practice rules out roughly pre-2007 Core 2 parts and the Pentium 4 era. Linux and Windows
+# applications are unaffected, which is why this is reported as a reason rather than a crash.
+# Measured in CI run 49382558028.
+if grep -qw ssse3 /proc/cpuinfo 2>/dev/null; then
+    kv "CPU_SSSE3=yes" "Android applications can run here"
+else
+    kv "CPU_SSSE3=no" "Android applications cannot run on this CPU; Linux and Windows applications still work"
+    android_fail "no-ssse3"
+fi
+
 # ---------- kernel features the Android layer needs ----------
 CFG=""
 if [ -r /proc/config.gz ] && have zcat; then CFG=$(zcat /proc/config.gz 2>/dev/null)
