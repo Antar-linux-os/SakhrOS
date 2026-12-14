@@ -32,7 +32,6 @@ flowchart TB
     subgraph L2["Layer 2 - Application compatibility"]
         N["Native Linux apps<br/>ELF, Wayland or X11"]
         A["Android apps<br/>Waydroid: LXC container<br/>sharing the Linux kernel"]
-        M["macOS apps<br/>xnulinux: xnu.ko inside Linux<br/>arm64 only, not on our target"]
     end
 
     subgraph L1["Layer 1 - Hardware"]
@@ -44,10 +43,8 @@ flowchart TB
     H --> K
     K --> N
     K --> A
-    K --> M
     N --> C
     A --> C
-    M -. "single framebuffer, not per-window surfaces" .-> C
     C --> S
 ```
 
@@ -56,9 +53,8 @@ Three properties matter more than the boxes:
 1. **One kernel.** Only Linux. Android shares it through LXC; XNU, when it exists at all, is a
    module *inside* Linux and borrows its memory, timers, files, network and GPU. There is no
    second kernel, no hypervisor and no kernel merge.
-2. **Each layer keeps its own packaging.** Waydroid is used as Waydroid ships it. xnulinux is used
-   as xnulinux ships it. This project writes the composition and the desktop, not the
-   compatibility engines.
+2. **Each layer keeps its own packaging.** Waydroid is used as Waydroid ships it. This project
+   writes the composition and the desktop, not the compatibility engine.
 3. **The shell is the only thing that must be ours.** It is the part no upstream project provides:
    one window model, one launcher, one file manager, one theme, one install.
 
@@ -105,9 +101,9 @@ Consequences that shape the rest of the design:
 - **Waydroid needs kernel features that a stock desktop kernel may not enable** (binder, PSI,
   netfilter netlink, loop, IPv6). Whether the distribution kernel has them is a packaging
   decision, and it is checked, not assumed - see `scripts/check-host.sh`.
-- **The macOS layer, where it exists, is a kernel module**, so it can only run where its host
-  assumptions hold (arm64, PAC, 4K pages). Kernel-level constraints cannot be papered over by
-  userspace.
+- **Anything that needs kernel-level features has to get them from the distribution kernel.**
+  Waydroid needs binder, and whether the kernel we ship has it is a packaging fact, checked rather
+  than assumed - see `scripts/waydroid-preflight.sh`.
 
 ## 4. Layer 2 - the compatibility layers
 
@@ -131,22 +127,6 @@ In **multi-window mode** Waydroid exports each Android window as its own Wayland
 is what makes Android applications first-class citizens of our compositor. That is the mechanism
 the whole Layer 3 design rests on. Full detail: [android-layer.md](android-layer.md).
 
-### 4.3 macOS applications (xnulinux)
-
-xnulinux builds XNU from Apple's published sources and loads it as `xnu.ko` inside an unmodified
-arm64 Linux kernel, with a small GPL interface module (`fki.ko`) lending it CPUs, memory, faults,
-files, network and GPU. macOS processes then run natively beside Linux processes.
-
-What it does **not** provide, today, on our target:
-
-- any x86_64 support (upstream: no fundamental blocker, not a priority; two third-party attempts,
-  neither at a desktop);
-- per-window surfaces - the hosted macOS display is a **single framebuffer** that Linux reads, so
-  the compositor sees one picture, not macOS windows;
-- anything that works without a macOS 27 system disk the user made on a Mac.
-
-Full detail: [macos-layer.md](macos-layer.md).
-
 ## 5. Layer 3 - the desktop
 
 ### 5.1 The window model
@@ -157,12 +137,10 @@ flowchart TB
         s1["Wayland clients<br/>native apps, shell components"]
         s2["XWayland<br/>legacy X11 apps"]
         s3["Waydroid multi-window<br/>one toplevel per Android window"]
-        s4["macOS framebuffer<br/>(arm64 + xnulinux only)<br/>one surface for the whole macOS session"]
     end
     s1 --> wm["Compositor: surface -> window<br/>focus, stacking, workspaces, decoration"]
     s2 --> wm
     s3 --> wm
-    s4 --> wm
     wm --> out["Outputs: DRM/KMS"]
     wm --> launcher["Unified launcher index"]
 ```
@@ -175,10 +153,10 @@ boundary:
 | Wayland client | none | full window management |
 | XWayland | X11 window -> Wayland surface | full window management |
 | Waydroid (multi-window) | Android window -> Wayland toplevel | full window management |
-| macOS framebuffer | one surface | **one window containing the whole macOS session** |
 
-This table is the honest core of the project. Two of three application sources can be unified
-completely. The third cannot, on any architecture, with xnulinux as it is built today.
+Two application sources, and both can be unified completely: native applications and Android
+applications arrive as Wayland surfaces and become ordinary windows. That is the whole window model,
+and it is what v0.1 has to demonstrate.
 
 ### 5.2 Launcher, files, theming
 
@@ -187,18 +165,16 @@ completely. The third cannot, on any architecture, with xnulinux as it is built 
 - **File manager**: a native application. It sees the Linux filesystem. It does not see inside the
   Android container; that is an Android concern, and we will not pretend a single tree exists.
 - **Theming**: our own applications and the shell are fully themeable. Waydroid applications follow
-  Android theming, which we can influence only through Android-side settings. macOS applications
-  (where the layer exists at all) follow macOS. **One visual language across all three is not
-  achievable**; a consistent *frame* around each is.
+  Android theming, which we can influence only through Android-side settings. **One visual language
+  across both is not achievable**; a consistent *frame* around each is.
 - **Focus and shortcuts**: owned by the compositor, so they are identical regardless of where a
   window came from.
 
 ### 5.3 Reference projects
 
-We study rather than fork: Sway (wlroots compositor structure, protocol coverage), Wawona (a
-Wayland compositor for macOS - the mirror image of our problem), Waydroid's multi-window mode
-(the Android-to-Wayland boundary), and our own Sakhr shell for the panel, menu and settings work
-already done for AntarLinuxOS.
+We study rather than fork: Sway and wlroots (compositor structure, protocol coverage), Waydroid's
+multi-window mode (the Android-to-Wayland boundary), and our own Sakhr shell for the panel, menu and
+settings work already done for AntarLinuxOS.
 
 ## 6. The seam that decides the project: init and session
 
@@ -222,20 +198,15 @@ Almost nothing here is invention, and the docs should not imply otherwise:
 | Android on Linux, sharing the kernel | **Waydroid** (https://waydro.id/) | integrate, do not fork |
 | Android windows as normal desktop windows | **Waydroid multi-window mode** (Android window -> Wayland toplevel) | rely on it; it is the reason the design works |
 | Managing foreign surfaces in one compositor | **Sway/wlroots**; **XWayland** for X11 | build the shell on wlroots-family foundations |
-| A Wayland compositor on macOS | **Wawona** | study it as the mirror image |
-| Running macOS userspace on Linux by loading XNU | **xnulinux** (https://github.com/AFK-surf/xnulinux/) | integrate where it exists; arm64 only |
-| Running macOS software on Linux by translating APIs | **Darling** (https://www.darlinghq.org/) | the only macOS route on x86 today, and incomplete |
 | Linux + Android in a container + a vendor's own shell, at scale | **ChromeOS** ARC/ARC++ (https://lwn.net/Articles/701964/) | proof that layers 1 and 2 compose; also a design warning: Google later moved Android to a VM (ARCVM) |
 
-The combination of all three application sources behind one shell is uncommon rather than new, and
-one part of it is well trodden: ChromeOS has shipped Linux plus Android-in-a-container plus its own
-shell for years. What is genuinely rare is the desktop we are putting on top - Arabic-first,
-designed right-to-left, for an ordinary user rather than a developer. What is genuinely undone is
-macOS on Linux, and on x86_64 this project does not do it at all.
+The combination is uncommon rather than new, and one part of it is well trodden: ChromeOS has shipped
+Linux plus Android-in-a-container plus its own shell for years. What is rare is the desktop we are
+putting on top - Arabic-first, designed right-to-left, for an ordinary user rather than a developer.
 
 ## 8. What is deliberately out of scope
 
 - Writing or merging kernels.
-- Forking xnulinux or Waydroid. If upstream needs a fix, we send it upstream.
+- Forking Waydroid. If upstream needs a fix, we send it upstream.
 - ARM translation for Android applications on x86_64.
-- Claiming macOS support on any architecture this project does not itself test.
+- Claiming a compatibility layer works on a machine we have not run it on.

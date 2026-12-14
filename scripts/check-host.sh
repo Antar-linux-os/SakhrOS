@@ -53,8 +53,8 @@ if [ -r /proc/cpuinfo ]; then
     FLAGS=$(awk -F: '/^flags|^Features/ {print $2; exit}' /proc/cpuinfo 2>/dev/null)
     case " $FLAGS " in *" pauth "*) kv "CPU_PAC=yes" "" ;; *) kv "CPU_PAC=no" "" ;; esac
     case "$ARCH" in
-        x86_64) kv "CPU_ARCH_TARGET=x86_64 (Waydroid possible, macOS layer never)" "" ;;
-        i?86)   kv "CPU_ARCH_TARGET=i686 (Waydroid possible, macOS layer never)" "" ;;
+        x86_64) kv "CPU_ARCH_TARGET=x86_64 (the Android layer is possible here)" "" ;;
+        i?86)   kv "CPU_ARCH_TARGET=i686 (the Android layer is possible here)" "" ;;
         aarch64|arm64) kv "CPU_ARCH_TARGET=arm64 (not this project's target)" "" ;;
         *)      kv "CPU_ARCH_TARGET=$ARCH (outside this project's target)" "" ;;
     esac
@@ -120,18 +120,6 @@ if [ -n "${MEMKB:-}" ] && [ "$((MEMKB / 1024))" -lt 3500 ]; then
     W_OK=no; W_REASONS="$W_REASONS memory-below-4GB-planning-floor"
 fi
 kv "WAYDROID_READY=$W_OK" "${W_REASONS:+reasons:$W_REASONS}"
-
-# xnulinux: arm64 + PAC + 4K pages + 16 GB. Never true on this project's target.
-X_OK=no
-X_WHY="x86 target has no xnulinux; upstream supports arm64 only"
-case "$ARCH" in
-    aarch64|arm64)
-        X_WHY=""
-        X_OK=yes
-        X_WHY="arm64 host; upstream also needs PAC, 4K pages, >=16GB RAM and a macOS 27 disk made on a Mac"
-        ;;
-esac
-kv "MACOS_LAYER_AVAILABLE=$X_OK" "$X_WHY"
 
 say ""
 say "# This script read only. It installed nothing and changed nothing."

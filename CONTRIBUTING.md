@@ -28,9 +28,9 @@ work" more than an optimistic "this should work".
 
 ## What we will not accept
 
-- Code or text that claims macOS support on a machine nobody has tested.
+- Code or text that claims a compatibility layer works on a machine nobody has tested.
 - Apple system images, kernel collections or kexts, in any form.
-- A forked copy of Waydroid or xnulinux. Send the fix upstream and tell us about it.
+- A forked copy of Waydroid. Send the fix upstream and tell us about it.
 - Removing a limitation entry because it is inconvenient. Removing it because it is fixed, with
   evidence, is exactly what we want.
 

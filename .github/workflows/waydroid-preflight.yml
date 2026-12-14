@@ -42,14 +42,23 @@ jobs:
 
       - name: Run the preflight
         run: |
+          # This job's shell is sh, not bash, so no PIPESTATUS: write the report to a file and
+          # read the script's own exit code.
           set +e
-          sh scripts/waydroid-preflight.sh 2>&1 | tee preflight-report.txt
-          code=${PIPESTATUS[0]:-1}
+          sh scripts/waydroid-preflight.sh > preflight-report.txt 2>&1
+          code=$?
+          cat preflight-report.txt
           echo "preflight exit: $code"
           # 0 = ready, 1 = a real verdict (expected in a container: no Wayland session, no binder
           # device, no images), 2 = the script itself is broken and the job must fail.
           if [ "$code" = "2" ]; then exit 2; fi
           exit 0
+
+      - name: Assert the OpenRC service the base will use
+        run: |
+          set -eux
+          test -x /etc/init.d/waydroid-container
+          echo "waydroid-container init script present and executable"
 
       - name: Kernel of this runner, for the record
         run: |

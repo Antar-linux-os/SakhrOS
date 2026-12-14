@@ -10,18 +10,17 @@ shell can and cannot do.
 
 ## What "unified" can mean, and cannot
 
-| Property | Native apps | Android apps (Waydroid multi-window) | macOS apps (xnulinux) |
-|---|---|---|---|
-| One window per application window | yes | yes | **no** - one framebuffer for the whole session |
-| Our decorations, focus rules, workspaces | yes | yes | no |
-| One launcher entry per app | yes | yes | no - one entry for the macOS session |
-| Shared keyboard shortcuts | yes | yes | only what the framebuffer forwards |
-| Our theme | yes | Android theme only | macOS theme only |
-| Copy and paste between sources | yes | partial, through the container's clipboard bridge | no |
+| Property | Native apps | Android apps (Waydroid multi-window) |
+|---|---|---|
+| One window per application window | yes | yes |
+| Our decorations, focus rules, workspaces | yes | yes |
+| One launcher entry per app | yes | yes |
+| Shared keyboard shortcuts | yes | yes |
+| Our theme | yes | Android theme only |
+| Copy and paste between sources | yes | partial, through the container's clipboard bridge |
 
-Two of three sources can be unified properly. The third cannot, on any architecture, with
-xnulinux as it is built today - see [macos-layer.md](macos-layer.md). A shell that pretends
-otherwise would be lying in its taskbar.
+Both sources can be unified properly, and that is the whole window model. The one thing the shell
+cannot do is make an Android application look native: it themes itself.
 
 ## The compositor
 
@@ -67,15 +66,14 @@ off entirely, and a look that does not resemble the toolkit it is built on. Sakh
 modern machines, but a desktop that feels slow never looks good.
 
 Theming across sources: our own applications and the shell follow our theme completely. Android
-applications follow Android theming. macOS applications follow macOS. A consistent frame around
-each is achievable; a single visual language is not.
+applications follow Android theming. A consistent frame around each is achievable; a single visual
+language is not.
 
 ## Single install
 
 One image, one installer, one first-run. Not "install a distribution, then configure a container,
 then load a kernel module". The installer prepares the Android container, and the user's first
-Android application opens without a terminal. A macOS layer, if it ever ships, follows the same
-rule or it does not ship.
+Android application opens without a terminal.
 
 This is Phase 4 and it is the hardest part to get right, because it is where every assumption
 above meets a real machine.
@@ -84,7 +82,6 @@ above meets a real machine.
 
 - **Sway / wlroots** - compositor structure, protocol coverage, and how to keep policy separate
   from mechanism.
-- **Wawona** - a Wayland compositor running on macOS: the mirror image of the surface problem.
 - **Waydroid multi-window** - the Android-to-Wayland boundary we depend on.
 - **Sakhr** - our own shell work for AntarLinuxOS: panel, menu, quick settings, file manager.
 
