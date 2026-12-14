@@ -103,11 +103,16 @@ gcc -static -O2 -o "$ROOT/root/binderfs-add" scripts/binder-module/binderfs-add.
 
 if [ "$MODE" = "dkms" ]; then
     say "== staging our DKMS source tree, as package.sh assembles it"
-    sh scripts/binder-module/package.sh >/dev/null 2>&1 || say "WARN: package.sh on the host failed; staging by hand"
-    if [ -d /usr/src/binder-linux-1.0 ]; then
-        cp -a /usr/src/binder-linux-1.0 "$ROOT/usr/src/"
+    GUEST_SERIES=$(printf '%s' "$KV" | cut -d. -f1,2)
+    SERIES="$GUEST_SERIES" sh scripts/binder-module/package.sh >/dev/null 2>&1 \
+        || say "WARN: package.sh on the host failed; staging what is there"
+    if [ -d "/usr/src/binder-linux-$GUEST_SERIES" ]; then
+        cp -a "/usr/src/binder-linux-$GUEST_SERIES" "$ROOT/usr/src/"
+        printf '%s\n' "binder-linux-$GUEST_SERIES" > "$ROOT/root/dkms-name"
+        sed -n 's/^PACKAGE_VERSION="\(.*\)"/\1/p' "/usr/src/binder-linux-$GUEST_SERIES/dkms.conf" \
+            > "$ROOT/root/dkms-version"
     else
-        say "STOP: no /usr/src/binder-linux-1.0 to stage"; exit 1
+        say "STOP: no /usr/src/binder-linux-$GUEST_SERIES to stage"; exit 1
     fi
     say "== staging a second kernel, for the upgrade rebuild"
     mkdir -p "$ROOT/root/debs"

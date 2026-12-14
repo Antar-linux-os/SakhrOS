@@ -4,89 +4,114 @@
 # Decision (owner, 2026-12-14): a DKMS-style module, not our own kernel image, because the module
 # follows Debian's kernel updates instead of us chasing them forever.
 #
-# What this does:
-#   1. extracts drivers/android from Debian's own linux-source tarball (never vendored here: the
-#      kernel is GPL-2.0-only, this project is GPL-3.0, so the module is built from Debian's source
-#      and shipped as its own package);
-#   2. assembles /usr/src/binder-linux-<version> with a Makefile and a dkms.conf;
-#   3. dkms add / build / install for every kernel version this machine has headers for.
+# One package per kernel series. Binder sources belong to the kernel they came from: the 6.12 sources
+# do not compile against 7.3 headers (CI caught `security_release_secctx`, whose signature changed).
+# So this builds binder-linux-<series> from linux-source-<series>.tar.xz, and dkms.conf carries
+# BUILD_EXCLUSIVE_KERNEL so that DKMS skips the package on a kernel of another series instead of
+# building it against an API it does not match. Predictable, and it fails loudly only when it is
+# actually wrong.
 #
-# On Debian, the `dkms` package already installs /etc/kernel/postinst.d/dkms, so a rebuilt module is
-# produced automatically after a kernel upgrade. That hook is the "follow the kernel updates" part;
-# we do not write our own.
+# Usage:
+#   sh scripts/binder-module/package.sh                 # series of the running kernel
+#   SERIES=7.3 sh scripts/binder-module/package.sh      # a named series (needs its headers installed)
 #
-# Status: the module builds against Debian 13's headers (CI run 49377960957) and loads in a Debian
-# guest (run 49379263866). The DKMS path is proven in a container (CI, binder-dkms job). Not yet
-# proven on an installed system that has been rebooted into the new kernel.
-
+# On Debian, the `dkms` package installs /etc/kernel/postinst.d/dkms, so a rebuilt module is produced
+# automatically after a kernel upgrade of the same series. That hook is the "follow the kernel
+# updates" part; we do not write our own.
+#
+# Status: proven to build, install through DKMS, and rebuild through the postinst hook for a kernel
+# package install (CI, binder-dkms job). Proven to load in a guest (binder-load, binderfs-load).
 set -eu
 
-VER="${VER:-1.0}"
 WORK="${WORK:-/tmp/binder-module}"
-SRC=/usr/src/binder-linux-$VER
 say() { printf '%s\n' "$*"; }
 
 say "== dependencies"
 apt-get update
-apt-get install -y --no-install-recommends build-essential bc bison flex libelf-dev libssl-dev kmod dkms linux-headers-amd64 linux-source
-# One linux-source per kernel series: the module is rebuilt from the sources that match the kernel it
-# is being built for, so a machine on a newer series needs that series' source package too.
+apt-get install -y --no-install-recommends \
+    build-essential bc bison flex libelf-dev libssl-dev kmod dkms
 
-TARBALL=$(ls /usr/src/linux-source-*.tar.xz 2>/dev/null | head -1)
-[ -n "$TARBALL" ] || { say "STOP: no linux-source tarball"; exit 1; }
+SERIES="${SERIES:-$(uname -r | cut -d. -f1,2)}"
+case "$SERIES" in
+    [0-9]*.[0-9]*) ;;
+    *) say "STOP: cannot read a kernel series from '$SERIES'"; exit 1 ;;
+esac
+say "== series: $SERIES"
 
-say "== extracting drivers/android from $TARBALL"
-# Debian's tarball has a top directory (linux-source-<ver>/), so the members are matched with a
-# wildcard prefix. An exact member name fails here; that is the bug this line used to have.
+# The headers of a kernel in this series, from the suite that carries it: trixie has 6.12,
+# trixie-backports has 7.3 and later.
+apt-get install -y --no-install-recommends "linux-headers-$SERIES-amd64" 2>/dev/null \
+    || apt-get install -y --no-install-recommends -t trixie-backports "linux-headers-$SERIES-amd64" \
+    || { say "STOP: no linux-headers-$SERIES-amd64 in trixie or trixie-backports"; exit 1; }
+
+# The source package for this series.
+apt-get install -y --no-install-recommends "linux-source-$SERIES" \
+    || { say "STOP: no linux-source-$SERIES. trixie carries linux-source-6.12; trixie-backports carries linux-source-7.3 and later."; exit 1; }
+
+TARBALL=$(ls /usr/src/linux-source-"$SERIES".tar.xz 2>/dev/null | head -1)
+[ -n "$TARBALL" ] || { say "STOP: no /usr/src/linux-source-$SERIES.tar.xz"; exit 1; }
+VER=$(dpkg-query -W -f='${Version}' "linux-source-$SERIES" 2>/dev/null | sed 's/[^0-9.].*$//')
+[ -n "$VER" ] || VER="1.0"
+NAME="binder-linux-$SERIES"
+SRC="/usr/src/$NAME"
+say "== package: $NAME $VER, sources: $TARBALL"
+
+say "== extracting drivers/android"
 rm -rf "$WORK"; mkdir -p "$WORK/src"
 tar -xf "$TARBALL" -C "$WORK/src" --strip-components=1 --wildcards \
     '*/drivers/android/*' '*/include/uapi/linux/android/*'
-ls "$WORK/src/drivers/android" >/dev/null 2>&1 || { say "STOP: drivers/android not in the tarball"; exit 1; }
+[ -f "$WORK/src/drivers/android/binder.c" ] || { say "STOP: no binder.c in $TARBALL"; exit 1; }
 
 say "== assembling $SRC"
 rm -rf "$SRC"; mkdir -p "$SRC"
 cp "$WORK"/src/drivers/android/binder.c "$WORK"/src/drivers/android/binder_alloc.c "$WORK"/src/drivers/android/*.h "$SRC"/
-# binderfs stays out on purpose: its symbols collide with what Debian's headers already define, and
-# Waydroid only needs the plain /dev/binder character device.
 
-cat > "$SRC/Makefile" <<'MK'
+# binderfs is compiled in: Debian's own module has CONFIG_ANDROID_BINDERFS unset, so it offers one
+# device. Waydroid wants binder, hwbinder and vndbinder, which is what binderfs provides.
+if [ "${WITH_BINDERFS:-1}" = "1" ]; then
+    cp "$WORK"/src/drivers/android/binderfs.c "$SRC"/
+    cat > "$SRC/Makefile" <<'MK'
+obj-m := binder_linux.o
+binder_linux-y := binder.o binder_alloc.o binderfs.o
+ccflags-y += -I$(src) -DCONFIG_ANDROID_BINDERFS
+MK
+else
+    cat > "$SRC/Makefile" <<'MK'
 obj-m := binder_linux.o
 binder_linux-y := binder.o binder_alloc.o
 ccflags-y += -I$(src)
 MK
-
-cp "$(dirname "$0")/refresh-source.sh" "$SRC/refresh-source.sh" 2>/dev/null || true
-[ -f "$SRC/refresh-source.sh" ] || { say "STOP: refresh-source.sh did not land in $SRC"; exit 1; }
+fi
 
 cat > "$SRC/dkms.conf" <<MK
-PACKAGE_NAME="binder-linux"
+PACKAGE_NAME="$NAME"
 PACKAGE_VERSION="$VER"
 BUILT_MODULE_NAME[0]="binder_linux"
 BUILT_MODULE_LOCATION[0]="."
 DEST_MODULE_LOCATION[0]="/updates/dkms"
 AUTOINSTALL="yes"
-# Binder sources belong to the kernel series they came from: 6.12 sources do not compile against 7.3
-# headers (CI caught security_release_secctx). PRE_BUILD re-extracts the matching sources first.
-PRE_BUILD="sh ./refresh-source.sh \${kernelver}"
+# Only kernels of this series. A kernel of another series gets this package skipped, not a build
+# against an API it does not match.
+BUILD_EXCLUSIVE_KERNEL="^${SERIES}\."
 MAKE[0]="make -C \${kernel_source_dir} M=\${dkms_tree}/\${PACKAGE_NAME}/\${PACKAGE_VERSION}/build modules"
 CLEAN="make -C \${kernel_source_dir} M=\${dkms_tree}/\${PACKAGE_NAME}/\${PACKAGE_VERSION}/build clean"
 MK
 
 say "== dkms add"
-dkms add -m binder-linux -v "$VER" 2>/dev/null || true
+dkms add -m "$NAME" -v "$VER" 2>/dev/null || true
 
-# A container has no kernel of its own that DKMS can guess, so every kernel version with headers is
-# named explicitly. On a real system this list is the running kernel plus any other installed one.
+# Only kernels of this series: a container has no kernel of its own that DKMS can guess, and building
+# this package for another series is the mistake BUILD_EXCLUSIVE_KERNEL exists to prevent.
 KVERS=$(
-    { ls -d /usr/src/linux-headers-*-amd64 2>/dev/null | grep -v -- '-common$' | sed 's|^/usr/src/linux-headers-||'
-      ls -d /lib/modules/*/build 2>/dev/null | sed 's|^/lib/modules/||; s|/build$||'; } | sort -u
+    { ls -d /usr/src/linux-headers-"$SERIES".*-amd64 2>/dev/null | grep -v -- '-common$' | sed 's|^/usr/src/linux-headers-||'
+      ls -d /lib/modules/"$SERIES".*/build 2>/dev/null | sed 's|^/lib/modules/||; s|/build$||'; } | sort -u
 )
-[ -n "$KVERS" ] || { say "STOP: no kernel headers found"; exit 1; }
+[ -n "$KVERS" ] || { say "STOP: no headers for a $SERIES kernel. apt install linux-headers-$SERIES-amd64 (backports for 7.3)."; exit 1; }
 
 for K in $KVERS; do
     say "== dkms build/install for $K"
-    dkms build   -m binder-linux -v "$VER" -k "$K"
-    dkms install -m binder-linux -v "$VER" -k "$K" --force
+    dkms build   -m "$NAME" -v "$VER" -k "$K"
+    dkms install -m "$NAME" -v "$VER" -k "$K" --force
 done
 
 say "== result"

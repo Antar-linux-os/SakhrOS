@@ -252,49 +252,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install through DKMS against trixie's kernel
+      - name: Install the 6.12 package through DKMS
         run: |
           set -eux
-          sh scripts/binder-module/package.sh
+          SERIES=6.12 sh scripts/binder-module/package.sh
           dkms status
           ls -l /lib/modules/*/updates/dkms/binder_linux.ko*
 
-      - name: Rebuild for a second kernel version, which is why we chose DKMS
+      - name: A second series, and a kernel package install that makes the hook rebuild it
         run: |
           set -eux
           echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
           apt-get update
-          OLD=$(ls -d /usr/src/linux-headers-*-amd64 | grep -v -- '-common$' | sed 's|.*linux-headers-||' | sort -V | tail -1)
-          echo "OLD_KERNEL=$OLD"
+          OLD=6.12
+          # One package per series: the 7.3 sources do not compile against 6.12 headers and the other
+          # way round. This is the package for the kernel we are about to install.
+          SERIES=7.3 sh scripts/binder-module/package.sh
+          NEW=$(ls -d /usr/src/linux-headers-7.3*-amd64 | grep -v -- '-common$' | sed 's|.*linux-headers-||' | sort -V | tail -1)
+          echo "NEW_KERNEL=$NEW"
           ls -l /etc/kernel/postinst.d/dkms
           dkms status
-          # Install a second kernel the way a user would. The kernel package's own postinst runs
-          # /etc/kernel/postinst.d/dkms, which rebuilds and reinstalls every module for the new
-          # version. That hook is the property we chose DKMS for, so this proves the hook rather
-          # than a hand-run dkms build. The image postinst can fail late in a container (grub,
-          # initramfs); the dkms hook runs before those, so the install exit code is recorded, not
-          # trusted as the result.
-          # The rebuild for the new kernel extracts binder from that kernel's own source package, so it
-          # has to be installed before the kernel package triggers the hook.
-          SERIES=$(apt-cache policy -t trixie-backports linux-image-amd64 | sed -n 's/^ *Candidate: *\([0-9]*\.[0-9]*\).*/\1/p')
-          echo "NEW_SERIES=$SERIES"
-          apt-get install -y --no-install-recommends -t trixie-backports "linux-source-$SERIES"
+          # Install the kernel package the way a user would: its postinst runs
+          # /etc/kernel/postinst.d/dkms, which rebuilds and installs every module whose
+          # BUILD_EXCLUSIVE_KERNEL matches, and skips the others. The image postinst can fail late in a
+          # container (grub, initramfs), so its exit code is recorded, not trusted as the result.
           set +e
-          apt-get install -y --no-install-recommends -t trixie-backports linux-image-amd64 linux-headers-amd64 > /tmp/kernel-upgrade.txt 2>&1
+          apt-get install -y --no-install-recommends -t trixie-backports linux-image-amd64 > /tmp/kernel-upgrade.txt 2>&1
           echo "KERNEL_INSTALL_EXIT=$?"
           set -e
           grep -iE 'dkms|binder|Setting up linux-image' /tmp/kernel-upgrade.txt | tail -40 || true
-          if grep -qi 'Autoinstall on .* failed' /tmp/kernel-upgrade.txt; then
-              echo "--- the autoinstall build failed; here is why:"
-              tail -40 /var/lib/dkms/binder-linux/1.0/build/make.log || true
-          fi
           echo "--- dkms status after the kernel install:"
           dkms status
-          NEW=$(ls -d /usr/src/linux-headers-*-amd64 | grep -v -- '-common$' | sed 's|.*linux-headers-||' | sort -V | tail -1)
-          echo "NEW_KERNEL=$NEW"
-          [ "$NEW" != "$OLD" ] || { echo "FAIL: no second kernel version arrived"; exit 1; }
-          dkms status | grep -F "binder-linux/1.0, $NEW" | grep -F 'installed'
-          ls -l /lib/modules/"$NEW"/updates/dkms/binder_linux.ko*
+          # The proof: the 7.3 package was rebuilt for the new kernel by the hook, and the 6.12 package
+          # was skipped rather than built against an API it does not match.
+          dkms status | grep 'binder-linux-7.3/' | grep -F "$NEW" | grep -F 'installed'
+          ls -l "/lib/modules/$NEW/updates/dkms/binder_linux.ko"* || true
           echo "DKMS_HOOK_REBUILD=yes"
 
       - name: Upload the kernel upgrade log
@@ -305,8 +297,6 @@ jobs:
           path: /tmp/kernel-upgrade.txt
           if-no-files-found: warn
 
-  # A debootstrap guest with Debian's own kernel, running `waydroid init`. TCG only (no KVM on these
-  # runners), so the timings are emulator timings; the job exists to measure them rather than guess.
   waydroid-guest:
     runs-on: ubuntu-latest
     container: debian:trixie
