@@ -12,7 +12,7 @@ Decided by the project owner on 2026-12-14: a lightened version of GNOME, in our
 | **Theme** | our colours, our typography, the Arabic font stack and its sizes, our wallpaper set, our mark | a screenshot of a fresh install, and the theme package named in the release notes |
 | **Defaults** | panel layout, favourites, Arabic as the session language, right-to-left behaviour, font sizes, dark/light choice | the `gsettings` values listed in the docs, applied by one package |
 | **The store** | our own store replacing GNOME Software, backed by apt instead of apk | the application opens, installs a package, and shows the result |
-| **The installer flow** | the sequence, the screens and the Arabic wording | a fresh install, no terminal |
+| **The installer** | Calamares, configured by us: branding, Arabic and RTL first, Debian's own partition and user steps | a fresh install, in Arabic, no terminal |
 | **The session** | GNOME on Wayland, with our defaults applied at login | `XDG_SESSION_TYPE=wayland`, `XDG_CURRENT_DESKTOP=GNOME` |
 
 ## What stops being code we maintain
@@ -24,6 +24,10 @@ Decided by the project owner on 2026-12-14: a lightened version of GNOME, in our
   session without replacing the desktop; GNOME *is* a Wayland session, so the mechanism is closed. The
   script and its CI proof stay as a record in [base-decision.md](base-decision.md).
 - **The window-model design** from the old architecture: GNOME owns window management now.
+- **The Antar installer flow**: the sequence, the screens and the wording do not carry forward as code.
+  v0.1 ships Calamares configured by us (owner's decision, 2026-12-14), so what transfers is the Arabic
+  wording and the look of the screens, not an installer we maintain. Writing our own installer was never
+  part of the value; a tested installer that speaks Arabic on the first screen is.
 
 The trade, plainly: we give up control of the window model, and we get a session that works, is
 maintained full time by people who do it well, and already satisfies the Android layer.

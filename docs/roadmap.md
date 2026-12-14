@@ -25,7 +25,7 @@ needs, because GNOME is Wayland.
 | **Theme**: colours, typography, the Arabic font stack, wallpaper, the mark | **Ours, and it is the visible product.** A GTK theme plus a set of defaults, not a fork |
 | **Defaults**: panel layout, favourites, font sizes, Arabic as the session language, RTL behaviour | **Ours**, as configuration we ship and can prove with a screenshot |
 | **The store** | **Ours**, replacing GNOME Software; the UI work from Sakhr carries over, the backend becomes apt |
-| **The installer flow** | **Ours as a flow and as Arabic wording**; the code is repackaged for Debian's tooling |
+| **The installer** | **Calamares, configured by us.** Branding, Arabic and right-to-left first; the partition and user steps are Debian's own defaults. We configure an installer, we do not write one |
 | **The Sakhr shell itself** - panel, menu, window management, its own compositor path | **Stops being code we maintain.** Kept in its own repository as the reference for the look, and as the answer if we ever want our own shell again |
 | **The nested-compositor path** | **Closed.** GNOME is the Wayland session, so Waydroid has what it needs without a compositor inside a compositor |
 
@@ -121,11 +121,20 @@ native packages.
 
 **Proof:** an Android application appears in the grid and opens from it.
 
-### S8. The installer prepares the layers, with no terminal
+### S8. The installer, and it prepares the layers
 
-First boot or the installer sets up Waydroid's service and image behind a progress screen.
+The installer is **Calamares, configured by us** (owner's decision, 2026-12-14): our branding, Arabic
+and right-to-left first, the partition and user steps left at Debian's own defaults. We do not write an
+installer and we do not carry the Antar installer flow forward.
 
-**Proof:** a fresh install on a machine that has never seen Linux.
+Measured on 2026-12-14: `calamares` 3.3.14-1 is in trixie, uploaded 2025-03-05 by Jonathan Carter, with
+`calamares-settings-debian` 13.0.13-1 alongside it. The upstream source carries `lang/calamares_ar.ts`.
+Whether Debian's binary package installs a compiled Arabic catalogue, and whether the interface actually
+comes up in Arabic, is what the CI gate has to show rather than assume.
+
+First boot or the installer also sets up Waydroid's service and image behind a progress screen.
+
+**Proof:** a fresh install on a machine that has never seen Linux, in Arabic, no terminal.
 
 ### S9. Build one ISO and test it
 
