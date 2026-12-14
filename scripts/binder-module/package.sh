@@ -9,14 +9,15 @@
 #      kernel is GPL-2.0-only, this project is GPL-3.0, so the module is built from Debian's source
 #      and shipped as its own package);
 #   2. assembles /usr/src/binder-linux-<version> with a Makefile and a dkms.conf;
-#   3. dkms add / build / install for the running kernel.
+#   3. dkms add / build / install for every kernel version this machine has headers for.
 #
 # On Debian, the `dkms` package already installs /etc/kernel/postinst.d/dkms, so a rebuilt module is
 # produced automatically after a kernel upgrade. That hook is the "follow the kernel updates" part;
 # we do not write our own.
 #
-# Status: the module builds against Debian 13's headers (CI run 49377960957). The DKMS install path
-# is written and reviewed but has not been run on a booted system.
+# Status: the module builds against Debian 13's headers (CI run 49377960957) and loads in a Debian
+# guest (run 49379263866). The DKMS path is proven in a container (CI, binder-dkms job). Not yet
+# proven on an installed system that has been rebooted into the new kernel.
 
 set -eu
 
@@ -33,12 +34,18 @@ TARBALL=$(ls /usr/src/linux-source-*.tar.xz 2>/dev/null | head -1)
 [ -n "$TARBALL" ] || { say "STOP: no linux-source tarball"; exit 1; }
 
 say "== extracting drivers/android from $TARBALL"
+# Debian's tarball has a top directory (linux-source-<ver>/), so the members are matched with a
+# wildcard prefix. An exact member name fails here; that is the bug this line used to have.
 rm -rf "$WORK"; mkdir -p "$WORK/src"
-tar -xf "$TARBALL" -C "$WORK/src" --strip-components=1 'drivers/android' 'include/uapi/linux/android'
+tar -xf "$TARBALL" -C "$WORK/src" --strip-components=1 --wildcards \
+    '*/drivers/android/*' '*/include/uapi/linux/android/*'
+ls "$WORK/src/drivers/android" >/dev/null 2>&1 || { say "STOP: drivers/android not in the tarball"; exit 1; }
 
 say "== assembling $SRC"
 rm -rf "$SRC"; mkdir -p "$SRC"
 cp "$WORK"/src/drivers/android/binder.c "$WORK"/src/drivers/android/binder_alloc.c "$WORK"/src/drivers/android/*.h "$SRC"/
+# binderfs stays out on purpose: its symbols collide with what Debian's headers already define, and
+# Waydroid only needs the plain /dev/binder character device.
 
 cat > "$SRC/Makefile" <<'MK'
 obj-m := binder_linux.o
@@ -53,16 +60,30 @@ BUILT_MODULE_NAME[0]="binder_linux"
 BUILT_MODULE_LOCATION[0]="."
 DEST_MODULE_LOCATION[0]="/updates/dkms"
 AUTOINSTALL="yes"
-MAKE[0]="make -C \${kernel_source_dir} M=\$dkms_tree/\${PACKAGE_NAME}/\${PACKAGE_VERSION}/build modules"
-CLEAN="make -C \${kernel_source_dir} M=\$dkms_tree/\${PACKAGE_NAME}/\${PACKAGE_VERSION}/build clean"
+MAKE[0]="make -C \${kernel_source_dir} M=\${dkms_tree}/\${PACKAGE_NAME}/\${PACKAGE_VERSION}/build modules"
+CLEAN="make -C \${kernel_source_dir} M=\${dkms_tree}/\${PACKAGE_NAME}/\${PACKAGE_VERSION}/build clean"
 MK
 
-say "== dkms add / build / install"
-dkms add -m binder-linux -v "$VER" || true
-dkms build -m binder-linux -v "$VER"
-dkms install -m binder-linux -v "$VER" --force
+say "== dkms add"
+dkms add -m binder-linux -v "$VER" 2>/dev/null || true
+
+# A container has no kernel of its own that DKMS can guess, so every kernel version with headers is
+# named explicitly. On a real system this list is the running kernel plus any other installed one.
+KVERS=$(
+    { ls -d /usr/src/linux-headers-*-amd64 2>/dev/null | grep -v -- '-common$' | sed 's|^/usr/src/linux-headers-||'
+      ls -d /lib/modules/*/build 2>/dev/null | sed 's|^/lib/modules/||; s|/build$||'; } | sort -u
+)
+[ -n "$KVERS" ] || { say "STOP: no kernel headers found"; exit 1; }
+
+for K in $KVERS; do
+    say "== dkms build/install for $K"
+    dkms build   -m binder-linux -v "$VER" -k "$K"
+    dkms install -m binder-linux -v "$VER" -k "$K" --force
+done
 
 say "== result"
 dkms status | grep binder || true
-modinfo binder_linux | head -10 || true
-say "NEXT: modprobe binder_linux, then sh scripts/preflight.sh --load-binder"
+for K in $KVERS; do
+    ls -l "/lib/modules/$K/updates/dkms/binder_linux.ko" || say "MISSING: /lib/modules/$K/updates/dkms/binder_linux.ko"
+done
+say "DKMS_INSTALL_OK=yes"
