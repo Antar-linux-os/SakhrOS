@@ -348,7 +348,7 @@ jobs:
           echo "--- branding translations:"
           ls /usr/share/calamares/branding/default/lang/ 2>/dev/null || true
 
-      - name: Build the Arabic catalogue: upstream's file plus our flow strings
+      - name: Build the Arabic catalogue from upstream's file plus our flow strings
         run: |
           set -eux
           apt-get install -y --no-install-recommends qt6-l10n-tools qt6-translations-l10n
