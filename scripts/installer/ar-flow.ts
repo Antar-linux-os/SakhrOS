@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<!--
+  ar-flow.ts - the Arabic we supply for the Calamares strings a person actually meets.
+
+  Why this file exists: upstream's Arabic catalogue (lang/calamares_ar.ts, v3.3.14) is 374 of 871
+  strings finished, 42.9%. The rest fall back to English, including lines a user cannot miss, such as
+  "There are no partitions to install on." on the partition page.
+
+  We do not try to reach 100% of an 871-string file. We cover the flow: welcome, locale, keyboard,
+  partition, the user step, and the dialogs those pages raise. Everything here is checked by
+  scripts/installer/build-ar.sh, which merges this file into upstream's catalogue and fails if any entry
+  below is missing or left unfinished after the merge.
+
+  Rules for adding an entry: the <source> must match upstream's byte for byte, including its HTML
+  entities, or the merge will not find it and the gate will say so.
+-->
+<TS version="2.1" language="ar">
+  <context>
+    <name>WelcomePage</name>
+    <message>
+      <source>About %1 Setup</source>
+      <translation>حول تثبيت %1</translation>
+    </message>
+    <message>
+      <source>About %1 Installer</source>
+      <translation>حول مثبّت %1</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>LocalePage</name>
+    <message>
+      <source>&amp;Change…</source>
+      <translation>&amp;تغيير…</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>Page_Keyboard</name>
+    <message>
+      <source>Keyboard model:</source>
+      <translation>طراز لوحة المفاتيح:</translation>
+    </message>
+    <message>
+      <source>Switch Keyboard:</source>
+      <translation>تبديل لوحة المفاتيح:</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>PartitionViewStep</name>
+    <message>
+      <source>Gathering system information…</source>
+      <translation>جارٍ جمع معلومات النظام…</translation>
+    </message>
+    <message>
+      <source>There are no partitions to install on.</source>
+      <translation>لا توجد أقسام يمكن التثبيت عليها.</translation>
+    </message>
+    <message>
+      <source>has at least one disk device available.</source>
+      <translation>يتوفر قرص واحد على الأقل.</translation>
+    </message>
+    <message>
+      <source>Create a swap file.</source>
+      <translation>إنشاء ملف مبادلة (swap).</translation>
+    </message>
+    <message>
+      <source>Unsafe partition actions are enabled.</source>
+      <translation>إجراءات الأقسام غير الآمنة مُفعّلة.</translation>
+    </message>
+    <message>
+      <source>&lt;strong&gt;Erase&lt;/strong&gt; disk and install %1</source>
+      <translation>&lt;strong&gt;امسح&lt;/strong&gt; القرص وثبّت %1</translation>
+    </message>
+    <message>
+      <source>&lt;strong&gt;Replace&lt;/strong&gt; a partition with %1</source>
+      <translation>&lt;strong&gt;استبدل&lt;/strong&gt; قسمًا بـ %1</translation>
+    </message>
+    <message>
+      <source>&lt;strong&gt;Manual&lt;/strong&gt; partitioning</source>
+      <translation>تقسيم &lt;strong&gt;يدوي&lt;/strong&gt;</translation>
+    </message>
+    <message>
+      <source>Install %1 &lt;strong&gt;alongside&lt;/strong&gt; another operating system</source>
+      <translation>ثبّت %1 &lt;strong&gt;إلى جانب&lt;/strong&gt; نظام تشغيل آخر</translation>
+    </message>
+    <message>
+      <source>Disk &lt;strong&gt;%1&lt;/strong&gt; (%2)</source>
+      <translation>القرص &lt;strong&gt;%1&lt;/strong&gt; (%2)</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>PartitionPage</name>
+    <message>
+      <source>Cre&amp;ate</source>
+      <translation>إنش&amp;اء</translation>
+    </message>
+    <message>
+      <source>I&amp;nstall boot loader on:</source>
+      <translation>ثبّت مُحمّل الإقلاع على:</translation>
+    </message>
+    <message>
+      <source>Can not create new partition</source>
+      <translation>لا يمكن إنشاء قسم جديد</translation>
+    </message>
+    <message>
+      <source>New Volume Group</source>
+      <translation>مجموعة أحجام جديدة</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>ChoicePage</name>
+    <message>
+      <source>No swap</source>
+      <translation>بدون مبادلة</translation>
+    </message>
+    <message>
+      <source>Reuse swap</source>
+      <translation>أعد استخدام المبادلة</translation>
+    </message>
+    <message>
+      <source>Swap (no Hibernate)</source>
+      <translation>مبادلة (بدون إسبات)</translation>
+    </message>
+    <message>
+      <source>Swap (with Hibernate)</source>
+      <translation>مبادلة (مع الإسبات)</translation>
+    </message>
+    <message>
+      <source>Swap to file</source>
+      <translation>مبادلة في ملف</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>Page_UserSetup</name>
+    <message>
+      <source>Your Full Name</source>
+      <translation>اسمك الكامل</translation>
+    </message>
+    <message>
+      <source>login</source>
+      <translation>اسم الدخول</translation>
+    </message>
+    <message>
+      <source>Computer Name</source>
+      <translation>اسم الحاسوب</translation>
+    </message>
+    <message>
+      <source>Password</source>
+      <translation>كلمة المرور</translation>
+    </message>
+    <message>
+      <source>Repeat Password</source>
+      <translation>أعد كتابة كلمة المرور</translation>
+    </message>
+    <message>
+      <source>Require strong passwords.</source>
+      <translation>اشترط كلمات مرور قوية.</translation>
+    </message>
+    <message>
+      <source>Use Active Directory</source>
+      <translation>استخدم Active Directory</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>PartitionModel</name>
+    <message>
+      <source>New Partition</source>
+      <translation>قسم جديد</translation>
+    </message>
+    <message>
+      <source>File System Label</source>
+      <translation>تسمية نظام الملفات</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>CreatePartitionDialog</name>
+    <message>
+      <source>Label for the filesystem</source>
+      <translation>تسمية نظام الملفات</translation>
+    </message>
+    <message>
+      <source>FS Label:</source>
+      <translation>تسمية نظام الملفات:</translation>
+    </message>
+  </context>
+  <context>
+    <name>ChoicePage</name>
+    <message>
+      <source>This storage device already has an operating system on it, but the partition table &lt;strong&gt;%1&lt;/strong&gt; is different from the needed &lt;strong&gt;%2&lt;/strong&gt;.&lt;br/&gt;</source>
+      <translation>هذا القرص يحتوي بالفعل على نظام تشغيل، لكن جدول الأقسام &lt;strong&gt;%1&lt;/strong&gt; يختلف عن المطلوب &lt;strong&gt;%2&lt;/strong&gt;.&lt;br/&gt;</translation>
+    </message>
+    <message>
+      <source>This storage device has one of its partitions &lt;strong&gt;mounted&lt;/strong&gt;.</source>
+      <translation>أحد أقسام هذا القرص &lt;strong&gt;مُوصَّل&lt;/strong&gt; حاليًا.</translation>
+    </message>
+    <message>
+      <source>This storage device is a part of an &lt;strong&gt;inactive RAID&lt;/strong&gt; device.</source>
+      <translation>هذا القرص جزء من جهاز &lt;strong&gt;RAID غير مُفعّل&lt;/strong&gt;.</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>Page_UserSetup</name>
+    <message>
+      <source>When this box is checked, password-strength checking is done and you will not be able to use a weak password.</source>
+      <translation>عند تحديد هذا المربع يُفحص قوة كلمة المرور، ولن تتمكن من استخدام كلمة مرور ضعيفة.</translation>
+    </message>
+    <message>
+      <source>Password:</source>
+      <translation>كلمة المرور:</translation>
+    </message>
+    <message>
+      <source>Domain:</source>
+      <translation>النطاق:</translation>
+    </message>
+    <message>
+      <source>Domain Administrator:</source>
+      <translation>مسؤول النطاق:</translation>
+    </message>
+    <message>
+      <source>IP Address (optional):</source>
+      <translation>عنوان IP (اختياري):</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>UsersPage</name>
+    <message>
+      <source>&lt;small&gt;If more than one person will use this computer, you can create multiple accounts after setup.&lt;/small&gt;</source>
+      <translation>&lt;small&gt;إذا كان أكثر من شخص سيستخدم هذا الحاسوب، يمكنك إنشاء حسابات إضافية بعد الإعداد.&lt;/small&gt;</translation>
+    </message>
+    <message>
+      <source>&lt;small&gt;If more than one person will use this computer, you can create multiple accounts after installation.&lt;/small&gt;</source>
+      <translation>&lt;small&gt;إذا كان أكثر من شخص سيستخدم هذا الحاسوب، يمكنك إنشاء حسابات إضافية بعد التثبيت.&lt;/small&gt;</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>PartitionPage</name>
+    <message>
+      <source>Resize Volume Group</source>
+      <translation>تغيير حجم مجموعة الأحجام</translation>
+    </message>
+    <message>
+      <source>Deactivate Volume Group</source>
+      <translation>تعطيل مجموعة الأحجام</translation>
+    </message>
+    <message>
+      <source>Remove Volume Group</source>
+      <translation>إزالة مجموعة الأحجام</translation>
+    </message>
+    <message>
+      <source>The partition table on %1 already has %2 primary partitions, and no more can be added. Please remove one primary partition and add an extended partition, instead.</source>
+      <translation>يحتوي جدول الأقسام على %1 بالفعل على %2 من الأقسام الأساسية، ولا يمكن إضافة المزيد. أزل قسمًا أساسيًا وأضف قسمًا ممتدًا بدلًا منه.</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>CreatePartitionDialog</name>
+    <message>
+      <source>LVM LV name</source>
+      <translation>اسم وحدة LVM المنطقية</translation>
+    </message>
+    <message>
+      <source>Mountpoint must start with a &lt;tt&gt;/&lt;/tt&gt;.</source>
+      <translation>يجب أن تبدأ نقطة التوصيل بـ &lt;tt&gt;/&lt;/tt&gt;.</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>PartitionViewStep</name>
+    <message>
+      <source>Install %1 &lt;strong&gt;alongside&lt;/strong&gt; another operating system on disk &lt;strong&gt;%2&lt;/strong&gt; (%3)</source>
+      <translation>ثبّت %1 &lt;strong&gt;إلى جانب&lt;/strong&gt; نظام تشغيل آخر على القرص &lt;strong&gt;%2&lt;/strong&gt; (%3)</translation>
+    </message>
+    <message>
+      <source>&lt;strong&gt;Erase&lt;/strong&gt; disk &lt;strong&gt;%2&lt;/strong&gt; (%3) and install %1</source>
+      <translation>&lt;strong&gt;امسح&lt;/strong&gt; القرص &lt;strong&gt;%2&lt;/strong&gt; (%3) وثبّت %1</translation>
+    </message>
+    <message>
+      <source>&lt;strong&gt;Replace&lt;/strong&gt; a partition on disk &lt;strong&gt;%2&lt;/strong&gt; (%3) with %1</source>
+      <translation>&lt;strong&gt;استبدل&lt;/strong&gt; قسمًا على القرص &lt;strong&gt;%2&lt;/strong&gt; (%3) بـ %1</translation>
+    </message>
+    <message>
+      <source>&lt;strong&gt;Manual&lt;/strong&gt; partitioning on disk &lt;strong&gt;%1&lt;/strong&gt; (%2)</source>
+      <translation>تقسيم &lt;strong&gt;يدوي&lt;/strong&gt; على القرص &lt;strong&gt;%1&lt;/strong&gt; (%2)</translation>
+    </message>
+    <message>
+      <source>No partitions will be changed.</source>
+      <translation>لن يُغيَّر أي قسم.</translation>
+    </message>
+    <message>
+      <source>The filesystem must be mounted on &lt;strong&gt;%1&lt;/strong&gt;.</source>
+      <translation>يجب توصيل نظام الملفات على &lt;strong&gt;%1&lt;/strong&gt;.</translation>
+    </message>
+    <message>
+      <source>The filesystem must have type FAT32.</source>
+      <translation>يجب أن يكون نوع نظام الملفات FAT32.</translation>
+    </message>
+    <message>
+      <source>The filesystem must have flag &lt;strong&gt;%1&lt;/strong&gt; set.</source>
+      <translation>يجب ضبط العلامة &lt;strong&gt;%1&lt;/strong&gt; على نظام الملفات.</translation>
+    </message>
+    <message>
+      <source>The filesystem must be at least %1 MiB in size.</source>
+      <translation>يجب ألا يقل حجم نظام الملفات عن %1 ميجابايت.</translation>
+    </message>
+    <message>
+      <source>The minimum recommended size for the filesystem is %1 MiB.</source>
+      <translation>أصغر حجم موصى به لنظام الملفات هو %1 ميجابايت.</translation>
+    </message>
+    <message>
+      <source>EFI system partition configured incorrectly</source>
+      <translation>قسم نظام EFI مُهيأ بشكل غير صحيح</translation>
+    </message>
+    <message>
+      <source>EFI system partition recommendation</source>
+      <translation>توصية بشأن قسم نظام EFI</translation>
+    </message>
+    <message>
+      <source>You can continue without setting up an EFI system partition but your system may fail to start.</source>
+      <translation>يمكنك المتابعة دون إعداد قسم نظام EFI، لكن قد يفشل إقلاع النظام.</translation>
+    </message>
+    <message>
+      <source>You can continue with this EFI system partition configuration but your system may fail to start.</source>
+      <translation>يمكنك المتابعة بهذا الإعداد لقسم نظام EFI، لكن قد يفشل إقلاع النظام.</translation>
+    </message>
+    <message>
+      <source>Boot partition not encrypted</source>
+      <translation>قسم الإقلاع غير مشفّر</translation>
+    </message>
+  </context>
+  <context>
+    <name>CreatePartitionDialog</name>
+    <message>
+      <source> MiB</source>
+      <translation> ميجابايت</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>PartitionViewStep</name>
+    <message>
+      <source>Partitioning is configured to &lt;b&gt;always&lt;/b&gt; fail.</source>
+      <translation>إعدادات التقسيم مضبوطة على الفشل &lt;b&gt;دائمًا&lt;/b&gt;.</translation>
+    </message>
+    <message>
+      <source>An EFI system partition is necessary to start %1.&lt;br/&gt;&lt;br/&gt;To configure an EFI system partition, go back and select or create a suitable filesystem.</source>
+      <translation>قسم نظام EFI ضروري لإقلاع %1.&lt;br/&gt;&lt;br/&gt;لإعداد قسم نظام EFI، ارجع واختر أو أنشئ نظام ملفات مناسبًا.</translation>
+    </message>
+    <message>
+      <source>An EFI system partition is necessary to start %1.&lt;br/&gt;&lt;br/&gt;The EFI system partition does not meet recommendations. It is recommended to go back and select or create a suitable filesystem.</source>
+      <translation>قسم نظام EFI ضروري لإقلاع %1.&lt;br/&gt;&lt;br/&gt;قسم نظام EFI الحالي لا يطابق التوصيات. يُنصح بالرجوع واختيار أو إنشاء نظام ملفات مناسب.</translation>
+    </message>
+    <message>
+      <source>Option to use GPT on BIOS</source>
+      <translation>خيار استخدام GPT على أنظمة BIOS</translation>
+    </message>
+    <message>
+      <source>A GPT partition table is the best option for all systems. This installer supports such a setup for BIOS systems too.&lt;br/&gt;&lt;br/&gt;To configure a GPT partition table on BIOS, (if not done so already) go back and set the partition table to GPT, next create a 8 MB unformatted partition with the &lt;strong&gt;%2&lt;/strong&gt; flag enabled.&lt;br/&gt;&lt;br/&gt;An unformatted 8 MB partition is necessary to start %1 on a BIOS system with GPT.</source>
+      <translation>جدول أقسام GPT هو الخيار الأفضل لكل الأنظمة، ويدعم هذا المثبّت هذا الإعداد على أنظمة BIOS أيضًا.&lt;br/&gt;&lt;br/&gt;لإعداد جدول أقسام GPT على BIOS، (إن لم تكن فعلت ذلك) ارجع واضبط جدول الأقسام على GPT، ثم أنشئ قسمًا غير مُهيأ بحجم 8 ميجابايت مع تمكين العلامة &lt;strong&gt;%2&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;القسم غير المُهيأ بحجم 8 ميجابايت ضروري لإقلاع %1 على نظام BIOS بجدول GPT.</translation>
+    </message>
+    <message>
+      <source>A separate boot partition was set up together with an encrypted root partition, but the boot partition is not encrypted.&lt;br/&gt;&lt;br/&gt;There are security concerns with this kind of setup, because important system files are kept on an unencrypted partition.&lt;br/&gt;You may continue if you wish, but filesystem unlocking will happen later during system startup.&lt;br/&gt;To encrypt the boot partition, go back and recreate it, selecting &lt;strong&gt;Encrypt&lt;/strong&gt; in the partition creation window.</source>
+      <translation>أُنشئ قسم إقلاع منفصل مع قسم جذر مشفّر، لكن قسم الإقلاع نفسه غير مشفّر.&lt;br/&gt;&lt;br/&gt;هناك مخاوف أمنية في هذا الإعداد، لأن ملفات نظام مهمة تبقى على قسم غير مشفّر.&lt;br/&gt;يمكنك المتابعة إن أردت، لكن فتح نظام الملفات سيحدث لاحقًا أثناء إقلاع النظام.&lt;br/&gt;لتشفير قسم الإقلاع، ارجع وأنشئه من جديد مع اختيار &lt;strong&gt;تشفير&lt;/strong&gt; في نافذة إنشاء القسم.</translation>
+    </message>
+  </context>
+</TS>

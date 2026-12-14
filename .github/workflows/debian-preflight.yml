@@ -348,21 +348,21 @@ jobs:
           echo "--- branding translations:"
           ls /usr/share/calamares/branding/default/lang/ 2>/dev/null || true
 
-      - name: Compile the Arabic catalogue ourselves, since Debian ships none
+      - name: Build the Arabic catalogue: upstream's file plus our flow strings
         run: |
           set -eux
-          apt-get install -y --no-install-recommends qt6-l10n-tools
-          mkdir -p /usr/share/calamares/translations /tmp/lang
+          apt-get install -y --no-install-recommends qt6-l10n-tools qt6-translations-l10n
+          mkdir -p /tmp/lang /usr/share/calamares/translations
           curl -fsSL -o /tmp/lang/calamares_ar.ts \
               https://raw.githubusercontent.com/calamares/calamares/v3.3.14/lang/calamares_ar.ts
           ls -l /tmp/lang/calamares_ar.ts
-          # Debian puts lrelease in /usr/lib/qt6/bin, not in PATH.
-          LRELEASE=$(command -v lrelease || ls /usr/lib/qt6/bin/lrelease 2>/dev/null | head -1)
-          [ -n "$LRELEASE" ] || { echo "no lrelease found"; exit 1; }
-          echo "lrelease: $LRELEASE"
-          "$LRELEASE" /tmp/lang/calamares_ar.ts -qm /usr/share/calamares/translations/calamares_ar.qm
+          # Fails if any string in our flow overlay could not be placed, so the coverage cannot regress
+          # quietly. Prints the flow coverage and the whole-file figure.
+          sh scripts/installer/build-ar.sh /tmp/lang/calamares_ar.ts \
+              /usr/share/calamares/translations/calamares_ar.qm
           ls -l /usr/share/calamares/translations/
-          echo "ARABIC_CATALOGUE_BUILT=yes"
+          # Qt's own strings (Back / Next / Cancel) come from qtbase, not from Calamares.
+          ls /usr/share/qt6/translations/qtbase_ar.qm && echo "QTBASE_AR=present" || echo "QTBASE_AR=missing"
 
       - name: Launch it in Arabic under a headless display, and take a picture
         run: |
