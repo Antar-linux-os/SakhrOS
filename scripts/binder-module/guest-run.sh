@@ -134,6 +134,36 @@ fi
 cp "scripts/binder-module/guest-init-$MODE.sh" "$ROOT/root/guest-init.sh"
 chmod +x "$ROOT/root/guest-init.sh"
 
+# The waydroid test runs as a systemd unit rather than as init: Waydroid's container is a systemd
+# service, and `waydroid container start` talks to it, so a guest without systemd running answers
+# "WayDroid container is not listening" no matter what else is right. Measured in CI run 151992746923.
+SYSTEMD_BOOT=0
+if [ "$MODE" = "waydroid" ]; then
+    SYSTEMD_BOOT=1
+    mkdir -p "$ROOT/etc/systemd/system/multi-user.target.wants"
+    cat > "$ROOT/etc/systemd/system/sakhros-test.service" <<'UNIT'
+[Unit]
+Description=SakhrOS guest test
+After=multi-user.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/root/guest-init.sh
+StandardOutput=journal+console
+StandardError=journal+console
+TTYPath=/dev/ttyS0
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+    ln -sf /etc/systemd/system/sakhros-test.service \
+        "$ROOT/etc/systemd/system/multi-user.target.wants/sakhros-test.service"
+    # The container service the waydroid client talks to.
+    ln -sf /usr/lib/systemd/system/waydroid-container.service \
+        "$ROOT/etc/systemd/system/multi-user.target.wants/waydroid-container.service" 2>/dev/null || true
+fi
+
 # 4. One ext4 image, so the guest boots a normal root filesystem rather than an initramfs holding the
 #    whole world in RAM. Debian's initramfs assembles it, the same way it would on a real machine.
 SIZE=$(( $(du -sm "$ROOT" | cut -f1) + 8192 ))
@@ -142,11 +172,13 @@ rm -f "$IMG"
 truncate -s "${SIZE}M" "$IMG"
 mkfs.ext4 -F -q -d "$ROOT" "$IMG"
 
-say "== booting the guest under QEMU (TCG), timeout ${GUEST_TIMEOUT}s"
+APPEND="root=/dev/vda rw console=ttyS0 panic=-1"
+[ "$SYSTEMD_BOOT" = "1" ] && APPEND="$APPEND systemd.unit=multi-user.target systemd.mask=getty@tty1.service"
+say "== booting the guest under QEMU (TCG), timeout ${GUEST_TIMEOUT}s; append: $APPEND"
 set +e
 timeout "$GUEST_TIMEOUT" qemu-system-x86_64 \
     -kernel "$KERNEL" -initrd "$INITRD" \
-    -append "root=/dev/vda rw console=ttyS0 init=/root/guest-init.sh panic=-1" \
+    -append "$APPEND" \
     -drive file="$IMG",format=raw,if=virtio,cache=unsafe \
     -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
     -m 6144 -smp 4 -nographic -no-reboot \

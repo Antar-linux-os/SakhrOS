@@ -9,13 +9,13 @@ T0=$(date +%s)
 stage() { echo "STAGE $1 $(( $(date +%s) - T0 ))s"; }
 
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-mount -t proc proc /proc
-mount -t sysfs sys /sys
-mount -t devtmpfs dev /dev
+# Under systemd these are already mounted; mounting them again is harmless and keeps the script usable
+# both ways.
+mountpoint -q /proc || mount -t proc proc /proc
+mountpoint -q /sys  || mount -t sysfs sys /sys
+mountpoint -q /dev  || mount -t devtmpfs dev /dev
 mkdir -p /dev/pts /dev/shm /run /tmp
-mount -t devpts devpts /dev/pts
-mount -t tmpfs tmp /dev/shm
-mount -t tmpfs tmp /tmp
+mountpoint -q /dev/pts || mount -t devpts devpts /dev/pts
 stage mounted
 
 # Our module first: it is the default because it brings binderfs, which Debian's does not.
