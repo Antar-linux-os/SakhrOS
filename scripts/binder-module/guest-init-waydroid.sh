@@ -126,10 +126,12 @@ WINI
     waydroid session start > /tmp/wd-session.txt 2>&1 &
     SESSION_PID=$!
     i=0; STATUS=""
-    while [ $i -lt 1200 ]; do
+    while [ $i -lt "${SESSION_WAIT:-1200}" ]; do
         STATUS=$(waydroid status 2>&1)
         case "$STATUS" in *"Session:	RUNNING"*|*"Session: RUNNING"*) break ;; esac
-        i=$((i+5)); sleep 5
+        # A line every minute, so a slow boot is visible in the log rather than a silent wait.
+        case $((i % 60)) in 0) echo "WAYDROID_WAIT=${i}s $(printf '%s' "$STATUS" | tr '\n' ' ')" ;; esac
+        i=$((i+10)); sleep 10
     done
     echo "GUEST_WAYDROID_SESSION_WAIT=${i}s"
     echo "WAYDROID_STATUS:"; printf '%s\n' "$STATUS" | sed 's/^/WAYDROID_STATUS: /'
