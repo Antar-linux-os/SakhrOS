@@ -83,7 +83,8 @@ done
 
 say "== result"
 dkms status | grep binder || true
+# Debian compresses modules, so the installed file is binder_linux.ko.xz on a normal system.
 for K in $KVERS; do
-    ls -l "/lib/modules/$K/updates/dkms/binder_linux.ko" || say "MISSING: /lib/modules/$K/updates/dkms/binder_linux.ko"
+    ls -l /lib/modules/"$K"/updates/dkms/binder_linux.ko* || say "MISSING: /lib/modules/$K/updates/dkms/binder_linux.ko*"
 done
 say "DKMS_INSTALL_OK=yes"

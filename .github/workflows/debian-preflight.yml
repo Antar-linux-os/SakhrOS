@@ -11,6 +11,8 @@ name: debian preflight
 #                       runners), the module is inserted inside the guest, /dev/binder is asserted
 #   binder-dkms       - and it installs through DKMS, and a second kernel package install rebuilds it
 #                       through /etc/kernel/postinst.d/dkms, which is the property we chose DKMS for
+#   binder-stock      - and Debian's own kernel already ships binder as a module, so the stock kernel
+#                       may need nothing from us at all (binder-load-stock proves it loads)
 # None of them proves an Android window: that needs a binder device and a booted system.
 
 on:
@@ -174,6 +176,52 @@ jobs:
           path: /tmp/binder-load/qemu.log
           if-no-files-found: warn
 
+
+  # Debian 13's amd64 kernel turns out to ship binder as a module, which our earlier reading of the
+  # kernel config missed (we read debian/config/config and config.cloud; the amd64 flavour file
+  # debian/config/amd64/config sets CONFIG_ANDROID_BINDER_IPC=m). If that module loads, the stock
+  # kernel needs no DKMS module of ours and the Android pillar's first blocker is not one.
+  binder-stock:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read Debian's own binder module out of the kernel package
+        run: |
+          set -eux
+          apt-get update
+          apt-get install -y --no-install-recommends linux-image-amd64 kmod
+          echo "--- drivers/android in the shipped modules:"
+          ls -l /lib/modules/*/kernel/drivers/android/ || true
+          M=$(ls /lib/modules/*/kernel/drivers/android/binder_linux.ko* | head -1)
+          echo "SHIPPED_MODULE=$M"
+          modinfo "$M"
+          C=$(ls /boot/config-* | head -1)
+          echo "SHIPPED_CONFIG=$C"
+          grep -E 'ANDROID_BINDER' "$C" || echo "no ANDROID_BINDER lines in the shipped config"
+          echo "BINDER_IN_DEBIAN_KERNEL=yes"
+
+  binder-load-stock:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Boot Debian's kernel and load Debian's own binder module
+        run: |
+          set -eux
+          MODE=stock sh scripts/binder-module/load-test-qemu.sh
+
+      - name: Upload the guest log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: binder-load-stock-guest-log
+          path: /tmp/binder-load/qemu.log
+          if-no-files-found: warn
+
   binder-dkms:
     runs-on: ubuntu-latest
     container: debian:trixie
@@ -185,7 +233,7 @@ jobs:
           set -eux
           sh scripts/binder-module/package.sh
           dkms status
-          ls -l /lib/modules/*/updates/dkms/binder_linux.ko
+          ls -l /lib/modules/*/updates/dkms/binder_linux.ko*
 
       - name: Rebuild for a second kernel version, which is why we chose DKMS
         run: |
@@ -213,7 +261,7 @@ jobs:
           echo "NEW_KERNEL=$NEW"
           [ "$NEW" != "$OLD" ] || { echo "FAIL: no second kernel version arrived"; exit 1; }
           dkms status | grep -F "binder-linux/1.0, $NEW" | grep -F 'installed'
-          ls -l "/lib/modules/$NEW/updates/dkms/binder_linux.ko"
+          ls -l /lib/modules/"$NEW"/updates/dkms/binder_linux.ko*
           echo "DKMS_HOOK_REBUILD=yes"
 
       - name: Upload the kernel upgrade log

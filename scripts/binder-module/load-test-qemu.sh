@@ -6,11 +6,18 @@
 # that /dev/binder exists. GitHub's runners have no /dev/kvm, so this is TCG (pure emulation): slow,
 # which is fine - it is a test, not a benchmark.
 #
-# Usage: sh scripts/binder-module/load-test-qemu.sh
+# Usage:
+#   sh scripts/binder-module/load-test-qemu.sh              # our DKMS module, built here
+#   MODE=stock sh scripts/binder-module/load-test-qemu.sh   # Debian's own shipped binder module
 # Output ends with GUEST_BINDER=present|absent and exits non-zero when absent.
+#
+# MODE=stock exists because Debian 13's amd64 kernel turns out to ship binder_linux as a module
+# (debian/config/amd64/config: CONFIG_ANDROID_BINDER_IPC=m). If Debian's own module loads, we do not
+# need ours for the stock kernel at all, and the roadmap says so.
 
 set -eu
 
+MODE="${MODE:-ours}"
 WORK="${WORK:-/tmp/binder-load}"
 say() { printf '%s\n' "$*"; }
 
@@ -38,14 +45,30 @@ fi
 [ -n "${KERNEL:-}" ] || { say "STOP: no kernel image found"; exit 1; }
 say "== guest kernel: $KERNEL"
 
-say "== building the module"
 KVER=$(basename "$KERNEL" | sed 's/^vmlinuz-//')
-WORK=/tmp/binder-module KVER="$KVER" sh scripts/binder-module/build.sh
-MOD=/tmp/binder-module/build/binder_linux.ko
-[ -f "$MOD" ] || { say "STOP: module not built"; exit 1; }
+if [ "$MODE" = "stock" ]; then
+    # Debian's own module, straight out of the kernel package. kmod compresses modules, and busybox
+    # insmod cannot read .xz, so it is decompressed here.
+    SHIPPED=$(ls /lib/modules/"$KVER"/kernel/drivers/android/binder_linux.ko* 2>/dev/null | head -1 || true)
+    [ -n "${SHIPPED:-}" ] || { say "STOP: Debian's kernel ships no binder module"; exit 1; }
+    say "== using Debian's shipped module: $SHIPPED"
+    mkdir -p "$WORK"
+    case "$SHIPPED" in
+        *.xz) xz -dkc "$SHIPPED" > "$WORK/binder_linux.ko" ;;
+        *)    cp "$SHIPPED" "$WORK/binder_linux.ko" ;;
+    esac
+    MOD="$WORK/binder_linux.ko"
+    modinfo "$SHIPPED" | head -12 || true
+else
+    say "== building the module"
+    WORK=/tmp/binder-module KVER="$KVER" sh scripts/binder-module/build.sh
+    MOD=/tmp/binder-module/build/binder_linux.ko
+fi
+[ -f "$MOD" ] || { say "STOP: module not available"; exit 1; }
+say "== module: $MOD ($(stat -c%s "$MOD") bytes)"
 
 say "== assembling the initramfs"
-rm -rf "$WORK"
+rm -rf "$WORK/root"
 for d in bin dev proc sys tmp; do mkdir -p "$WORK/root/$d"; done
 cp "$MOD" "$WORK/root/binder_linux.ko"
 cp "$(command -v busybox)" "$WORK/root/bin/busybox"
@@ -59,6 +82,9 @@ echo "GUEST: insmod"
 if /bin/busybox insmod /binder_linux.ko; then echo "GUEST_INSMOD=ok"; else echo "GUEST_INSMOD=fail"; fi
 /bin/busybox ls -l /dev/binder /dev/hwbinder /dev/vndbinder 2>&1 | /bin/busybox head -5
 if [ -e /dev/binder ]; then echo "GUEST_BINDER=present"; else echo "GUEST_BINDER=absent"; fi
+if /bin/busybox grep -q binder /proc/filesystems; then echo "GUEST_BINDERFS=available"; else echo "GUEST_BINDERFS=absent"; fi
+/bin/busybox mkdir -p /dev/binderfs
+if /bin/busybox mount -t binder binder /dev/binderfs 2>/dev/null; then echo "GUEST_BINDERFS_MOUNT=ok"; else echo "GUEST_BINDERFS_MOUNT=fail"; fi
 /bin/busybox dmesg | /bin/busybox tail -5
 /bin/busybox poweroff -f
 INIT
