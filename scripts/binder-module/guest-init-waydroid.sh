@@ -85,6 +85,10 @@ idle-time=0
 name=headless
 mode=1280x800
 WINI
+    # Waydroid's container talks to the system bus, its session to the session bus; without the first
+    # it stops at "Failed to connect to socket /run/dbus/system_bus_socket".
+    mkdir -p /run/dbus
+    dbus-daemon --system --fork 2>/dev/null && echo "GUEST_SYSTEM_DBUS=up" || echo "GUEST_SYSTEM_DBUS=fail"
     DBUS_INFO=$(dbus-daemon --session --fork --print-address=1 --print-pid=1 2>/dev/null)
     export DBUS_SESSION_BUS_ADDRESS=$(printf '%s\n' "$DBUS_INFO" | head -1)
     echo "DBUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-none}"
@@ -105,6 +109,9 @@ WINI
 
     # Android in the container, then the UI inside the compositor.
     T2=$(date +%s)
+    timeout 300 waydroid container start > /tmp/wd-container.txt 2>&1
+    echo "WAYDROID_CONTAINER_EXIT=$?"
+    sed 's/^/WAYDROID_CONTAINER: /' /tmp/wd-container.txt | tail -10
     waydroid session start > /tmp/wd-session.txt 2>&1 &
     SESSION_PID=$!
     i=0; STATUS=""
