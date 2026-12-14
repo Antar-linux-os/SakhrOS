@@ -78,6 +78,8 @@ chroot "$ROOT" apt-get update
 say "== installing the test's packages into the rootfs (on the host, at host speed)"
 case "$MODE" in
     waydroid)
+        chroot "$ROOT" apt-get install -y --no-install-recommends \
+            iputils-ping curl ca-certificates
         chroot "$ROOT" apt-get install -y --no-install-recommends -t trixie-backports waydroid
         ;;
     dkms)
@@ -143,7 +145,9 @@ set -e
 say "== qemu exit: $QEMU_EXIT"
 
 say "== guest output"
-grep -aE 'GUEST|STAGE|RESULT|WAYDROID|DKMS|DHCP' "$LOG" | tail -60 || tail -40 "$LOG"
+grep -aE 'GUEST|STAGE|RESULT|WAYDROID|DKMS|DHCP|interface' "$LOG" | tail -70 || tail -40 "$LOG"
+say "--- last 30 lines of the guest console:"
+tail -30 "$LOG" || true
 
 if grep -aq '^RESULT=' "$LOG"; then
     say "GUEST_RESULT=$(grep -a '^RESULT=' "$LOG" | tail -1 | cut -d= -f2)"

@@ -36,7 +36,8 @@ else
 fi
 stage binder
 
-modprobe virtio_net 2>/dev/null || true
+modprobe virtio_net || echo "GUEST_VIRTIO_NET=fail"
+echo "--- interfaces:"; ip link show 2>&1 | head -10
 # QEMU's user-mode network is a fixed 10.0.2.0/24, so the address is set directly: no DHCP client to
 # depend on, and one less thing that can fail under emulation.
 ip link set eth0 up 2>/dev/null || true
@@ -56,7 +57,7 @@ echo "== waydroid init starts"
 timeout "${WAYDROID_INIT_TIMEOUT:-5400}" waydroid init -f > /tmp/waydroid-init.txt 2>&1
 code=$?
 echo "--- waydroid init said (last 40 lines):"
-tail -40 /tmp/waydroid-init.txt
+sed 's/^/WAYDROID_INIT: /' /tmp/waydroid-init.txt | tail -40
 stage waydroid-init
 echo "WAYDROID_INIT_EXIT=$code"
 if [ "$code" = "0" ]; then echo "RESULT=init-ok"
