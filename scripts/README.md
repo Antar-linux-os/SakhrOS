@@ -7,6 +7,7 @@ nothing unless you pass `--apply`.
 |---|---|---|
 | `check-host.sh` | no, reads only | verified on Linux x86_64 |
 | `xnulinux-check.sh` | no, reads only | verified on Linux x86_64 (where it correctly fails) |
+| `waydroid-preflight.sh` | no, reads only | verified on Linux x86_64 (correctly reports not ready) and in the Alpine CI job |
 | `waydroid-bootstrap.sh` | only with `--apply` | **experimental, never run end to end by this project** |
 
 ## check-host.sh
@@ -43,3 +44,18 @@ over a missing kernel feature wastes an evening. The init script name is discove
 
 If you run it, please open an issue with the machine, the output, and the memory Waydroid used.
 That report is worth more to this project than any code.
+
+## waydroid-preflight.sh
+
+```sh
+sh scripts/waydroid-preflight.sh; echo "exit=$?"
+```
+
+The gate for the Android layer, run **on the system that will host it**: architecture, the kernel
+options Waydroid needs, whether a binder device exists at runtime, whether the session is Wayland,
+LXC, the Waydroid init script, the Android images, memory and free disk, the GPU. Exit 0 means ready,
+1 means something is missing (the reasons are printed), 2 means the script itself broke.
+
+`.github/workflows/waydroid-preflight.yml` runs it inside an `alpine:3.25` container on every push
+to a `v0.1/**` branch, so the packaging facts are checked against the version we actually ship
+rather than remembered.

@@ -180,6 +180,7 @@ NOTICE.md              upstream licences and what this project does not ship
 scripts/check-host.sh  read-only report on whether a machine can run each layer
 scripts/waydroid-bootstrap.sh   experimental Waydroid setup for Alpine
 scripts/xnulinux-check.sh       gate: can this machine run the macOS layer at all
+scripts/waydroid-preflight.sh   gate: can this system run the Android layer, right now
 LICENSE                GPL-3.0 for this project's own code
 ```
 

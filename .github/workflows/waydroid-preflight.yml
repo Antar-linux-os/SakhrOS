@@ -1,0 +1,68 @@
+name: waydroid preflight
+
+# Proves what our base actually provides for the Android layer, on the Alpine version we ship,
+# without needing hardware: the packages install, the OpenRC scripts exist, the preflight script
+# runs and reports. It does not prove Waydroid runs - that needs a booted system with a Wayland
+# session, and issue #10 tracks it.
+
+on:
+  push:
+    branches: [ 'v0.1/**' ]
+  pull_request:
+    paths: [ 'scripts/waydroid-preflight.sh', '.github/workflows/waydroid-preflight.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    container: alpine:3.25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Android layer's packages
+        run: |
+          set -eux
+          apk add --no-cache waydroid waydroid-openrc lxc lxc-openrc cage pciutils coreutils
+          echo "--- packages installed:"
+          apk info -v | grep -E 'waydroid|lxc|cage' | sort || true
+
+      - name: Record what the packages provide
+        run: |
+          set -eux
+          echo "--- init scripts matching waydroid:"
+          ls -l /etc/init.d/ | grep -i waydroid || echo "none"
+          echo "--- binaries:"
+          command -v waydroid || true
+          waydroid --version 2>&1 || true
+          echo "--- dependency tree of waydroid:"
+          apk info -R waydroid || true
+
+      - name: Run the preflight
+        run: |
+          set +e
+          sh scripts/waydroid-preflight.sh 2>&1 | tee preflight-report.txt
+          code=${PIPESTATUS[0]:-1}
+          echo "preflight exit: $code"
+          # 0 = ready, 1 = a real verdict (expected in a container: no Wayland session, no binder
+          # device, no images), 2 = the script itself is broken and the job must fail.
+          if [ "$code" = "2" ]; then exit 2; fi
+          exit 0
+
+      - name: Kernel of this runner, for the record
+        run: |
+          echo "runner kernel: $(uname -r)"
+          if [ -r /proc/config.gz ]; then
+            zcat /proc/config.gz | grep -E '^CONFIG_(ANDROID_BINDER_IPC|ANDROID_BINDERFS)=' || echo "binder options: not set in the runner kernel"
+          else
+            echo "/proc/config.gz not readable here; runner kernel options unknown"
+          fi
+
+      - name: Upload the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: waydroid-preflight-report
+          path: preflight-report.txt
+          if-no-files-found: error
