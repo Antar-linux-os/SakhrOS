@@ -315,6 +315,14 @@ jobs:
   # The installer is Calamares configured by us (owner's decision, 2026-12-14). This proves the three
   # things that decision rests on: it resolves from trixie, it launches, and the Arabic catalogue is
   # there and actually used - a screenshot, not a package listing.
+  # The installer is Calamares configured by us (owner's decision, 2026-12-14). This proves the three
+  # things that decision rests on: it resolves from trixie, it launches, and it actually comes up in
+  # Arabic - a screenshot, not a package listing.
+  #
+  # Measured 2026-12-14: Debian's calamares 3.3.14-1 installs only branding/ and qml/ under
+  # /usr/share/calamares - no core translation catalogues at all, so the interface is English out of the
+  # box. The Arabic strings exist upstream (lang/calamares_ar.ts); this job compiles them with lrelease
+  # and installs them, which is the "configured by us" part of the decision.
   installer:
     runs-on: ubuntu-latest
     container: debian:trixie
@@ -322,34 +330,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Calamares resolves from trixie, with Arabic
+      - name: Calamares resolves from trixie
         run: |
           set -eux
           apt-get update
           apt-cache policy calamares
-          apt-get install -y --no-install-recommends calamares
+          apt-get install -y --no-install-recommends calamares ca-certificates curl
           calamares --version || true
+          echo "--- what the package ships under share/calamares:"
+          ls /usr/share/calamares/
           echo "--- core translation catalogues:"
           ls /usr/share/calamares/translations/ 2>/dev/null | wc -l || echo "no translations directory"
-          ls /usr/share/calamares/translations/ 2>/dev/null | grep -i 'ar' || echo "NO_ARABIC_CORE_CATALOGUE"
           echo "--- branding translations:"
           ls /usr/share/calamares/branding/default/lang/ 2>/dev/null || true
-          echo "--- what the package installed under share/calamares:"
-          ls /usr/share/calamares/ || true
+
+      - name: Compile the Arabic catalogue ourselves, since Debian ships none
+        run: |
+          set -eux
+          apt-get install -y --no-install-recommends qt6-l10n-tools
+          mkdir -p /usr/share/calamares/translations /tmp/lang
+          curl -fsSL -o /tmp/lang/calamares_ar.ts \
+              https://raw.githubusercontent.com/calamares/calamares/v3.3.14/lang/calamares_ar.ts
+          ls -l /tmp/lang/calamares_ar.ts
+          lrelease /tmp/lang/calamares_ar.ts -qm /usr/share/calamares/translations/calamares_ar.qm
+          ls -l /usr/share/calamares/translations/
+          echo "ARABIC_CATALOGUE_BUILT=yes"
 
       - name: Launch it in Arabic under a headless compositor, and take a picture
         run: |
           set -eux
           apt-get install -y --no-install-recommends weston dbus
           export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
-          mkdir -p /root/.config/weston
-          printf '[core]\nidle-time=0\n[output]\nname=headless\nmode=1280x800\n' > /root/.config/weston/weston.ini
-          weston --backend=headless-backend.so --socket=wayland-0 --log=/tmp/weston.log &
+          # The headless output has no size unless it is given one, and weston-screenshooter then
+          # asserts width > 0 instead of taking a picture.
+          weston --backend=headless-backend.so --socket=wayland-0 --width=1280 --height=800 \
+              --log=/tmp/weston.log &
           i=0; while [ $i -lt 30 ] && [ ! -S "$XDG_RUNTIME_DIR/wayland-0" ]; do i=$((i+1)); sleep 1; done
           export WAYLAND_DISPLAY=wayland-0
+          export QT_QPA_PLATFORM=wayland
           mkdir -p /run/dbus; dbus-daemon --system --fork || true
           set +e
-          timeout 180 calamares -l ar -d > /tmp/calamares.log 2>&1 &
+          timeout 240 calamares -l ar -d > /tmp/calamares.log 2>&1 &
           CALPID=$!
           sleep 90
           cd /tmp && weston-screenshooter; echo "SHOOT_EXIT=$?"
