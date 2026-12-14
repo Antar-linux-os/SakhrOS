@@ -32,8 +32,13 @@ apt-get source calamares
 SRCDIR=$(ls -d calamares-* 2>/dev/null | head -1)
 [ -n "$SRCDIR" ] || { say "STOP: no calamares source tree"; exit 1; }
 cd "$SRCDIR"
-say "== applying our patch to $SRCDIR"
-patch -p1 < "$REPO_ROOT/scripts/installer/patches/0001-load-qt-translations.patch"
+say "== applying our change to $SRCDIR"
+# A script rather than only a context patch: the first patch-based attempt lost one of its two hunks
+# without failing the build, and the only symptom was buttons still in English. This inserts between
+# known anchors and stops if it cannot find them.
+python3 "$REPO_ROOT/scripts/installer/apply-qt-translator.py" \
+    src/calamares/CalamaresApplication.cpp \
+    "$REPO_ROOT/scripts/installer/patches/0001-load-qt-translations.patch"
 
 say "== build dependencies of the package itself"
 mk-build-deps -i -r -t 'apt-get -y --no-install-recommends' debian/control >/dev/null 2>&1 || true
