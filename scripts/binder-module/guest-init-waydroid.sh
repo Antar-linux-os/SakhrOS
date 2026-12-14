@@ -134,6 +134,18 @@ WINI
         j=$((j+10)); sleep 10
     done
     echo "GUEST_CONTAINER_WAIT=${j}s"
+    # If the container is not up, say why now rather than after another half hour of waiting.
+    case "$CST" in
+        *"Container:"*"RUNNING"*) : ;;
+        *)
+            echo "--- container service:"
+            systemctl --no-pager status waydroid-container 2>&1 | tail -15
+            echo "--- container journal:"
+            journalctl -u waydroid-container --no-pager 2>&1 | tail -30
+            echo "--- lxc:"
+            lxc-ls -f 2>&1 | tail -10
+            ;;
+    esac
     printf '%s\n' "$CST" | sed 's/^/WAYDROID_STATUS: /' 
     waydroid session start > /tmp/wd-session.txt 2>&1 &
     SESSION_PID=$!
