@@ -352,7 +352,11 @@ jobs:
           curl -fsSL -o /tmp/lang/calamares_ar.ts \
               https://raw.githubusercontent.com/calamares/calamares/v3.3.14/lang/calamares_ar.ts
           ls -l /tmp/lang/calamares_ar.ts
-          lrelease /tmp/lang/calamares_ar.ts -qm /usr/share/calamares/translations/calamares_ar.qm
+          # Debian puts lrelease in /usr/lib/qt6/bin, not in PATH.
+          LRELEASE=$(command -v lrelease || ls /usr/lib/qt6/bin/lrelease 2>/dev/null | head -1)
+          [ -n "$LRELEASE" ] || { echo "no lrelease found"; exit 1; }
+          echo "lrelease: $LRELEASE"
+          "$LRELEASE" /tmp/lang/calamares_ar.ts -qm /usr/share/calamares/translations/calamares_ar.qm
           ls -l /usr/share/calamares/translations/
           echo "ARABIC_CATALOGUE_BUILT=yes"
 
