@@ -9,6 +9,8 @@ name: debian preflight
 #                       headers, which is the decision the owner took on 2026-12-14
 #   binder-load       - and it LOADS: Debian's kernel boots under QEMU (TCG, no KVM on these
 #                       runners), the module is inserted inside the guest, /dev/binder is asserted
+#   binder-dkms       - and it installs through DKMS, and REBUILDS for a second kernel version,
+#                       which is the property we chose DKMS for
 # None of them proves an Android window: that needs a binder device and a booted system.
 
 on:
@@ -171,3 +173,31 @@ jobs:
           name: binder-load-guest-log
           path: /tmp/binder-load/qemu.log
           if-no-files-found: warn
+
+  binder-dkms:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install through DKMS against trixie's kernel
+        run: |
+          set -eux
+          sh scripts/binder-module/package.sh
+          dkms status
+          ls -l /lib/modules/*/updates/dkms/binder_linux.ko
+
+      - name: Rebuild for a second kernel version, which is why we chose DKMS
+        run: |
+          set -eux
+          echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
+          apt-get update
+          # A second kernel version to build against: the backports one.
+          apt-get install -y --no-install-recommends -t trixie-backports linux-headers-amd64
+          ls -d /usr/src/linux-headers-*-amd64 | grep -v common
+          dkms status
+          for K in $(dkms status | sed -n 's/^binder-linux\/\([^,]*\),.*/\1/p' | sort -u); do
+            echo "--- building for $K"
+            dkms build -m binder-linux -v 1.0 -k "$K"
+          done
+          dkms status
