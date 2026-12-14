@@ -137,9 +137,20 @@ Measured on 2026-12-14, in CI:
 - Compiling upstream `lang/calamares_ar.ts` (v3.3.14) with `lrelease` and installing it works, and the
   installer comes up in Arabic and right to left: the welcome page, the sidebar and the module labels are
   Arabic, with the language selector showing العربية.
-- **Upstream Arabic is 374 of 871 strings finished (42.9%)**. The rest fall back to English, which is why
-  the partition module's "There are no partitions to install on." is English in our own screenshot.
-  Finishing the strings a user actually meets is real, bounded work for our package, not a switch.
+- **Upstream Arabic is 374 of 871 strings finished (42.9%)**. The rest fall back to English, which is
+  why the partition module's "There are no partitions to install on." was English in our first
+  screenshot.
+- So we supply the flow ourselves. `scripts/installer/ar-flow.ts` carries our Arabic for the contexts a
+  person meets (welcome, locale, keyboard, partition and its dialogs, the user step, the summary, the
+  finish page). `scripts/installer/build-ar.sh` merges it into upstream's file, compiles it, and **fails
+  if any of our strings could not be placed**, so coverage cannot regress quietly.
+  Measured: **152 of 152 strings in the flow (100%), 447 of 882 in the whole file (50.7%)**. What is left
+  is outside the flow: the QML variants of the same pages, the Plasma look-and-feel, the debug tools.
+- **Qt's standard buttons stay English.** Calamares 3.3.14 never installs a Qt translator: its
+  `src/libcalamares/locale/Translation.cpp` has no reference to `qtbase_`, and a code search of the
+  project at that tag finds none. Installing `qt6-translations-l10n`, even under the region-suffixed
+  name, changes nothing - our own screenshots show Back / Next / Cancel in English. Fixing it is a small
+  patch to Calamares, which needs the owner's word before it goes anywhere. Issue #25.
 
 First boot or the installer also sets up Waydroid's service and image behind a progress screen.
 
