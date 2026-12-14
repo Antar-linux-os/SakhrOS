@@ -38,12 +38,22 @@ ls -l /dev/binder /dev/hwbinder /dev/vndbinder /dev/binderfs 2>&1 | head -12
 stage binder
 
 modprobe virtio_net || echo "GUEST_VIRTIO_NET=fail"
-echo "--- interfaces:"; ip link show 2>&1 | head -10
+echo "--- interfaces, from sysfs (no iproute2 needed):"
+ls -l /sys/class/net/ 2>&1 | head -10
+echo "--- kernel view:"; cat /proc/net/dev 2>&1 | head -6
+echo "--- driver:"; dmesg 2>/dev/null | grep -iE 'virtio_net|eth0' | tail -5
+if ! command -v ip >/dev/null 2>&1; then
+    echo "GUEST_IPROUTE2=missing"
+fi
 # QEMU's user-mode network is a fixed 10.0.2.0/24, so the address is set directly: no DHCP client to
 # depend on, and one less thing that can fail under emulation.
-ip link set eth0 up 2>/dev/null || true
-ip addr add 10.0.2.15/24 dev eth0 2>/dev/null || true
-ip route add default via 10.0.2.2 2>/dev/null || true
+IFACE=$(ls /sys/class/net/ | grep -v '^lo$' | head -1)
+echo "GUEST_IFACE=${IFACE:-none}"
+if [ -n "${IFACE:-}" ]; then
+    ip link set "$IFACE" up || echo "GUEST_LINK_UP=fail"
+    ip addr add 10.0.2.15/24 dev "$IFACE" || echo "GUEST_ADDR_ADD=fail"
+    ip route add default via 10.0.2.2 || echo "GUEST_ROUTE_ADD=fail"
+fi
 echo 'nameserver 10.0.2.3' > /etc/resolv.conf
 ip -4 addr show eth0 2>&1 | tail -3
 if getent hosts deb.debian.org >/dev/null 2>&1; then echo "GUEST_DNS=ok"; else echo "GUEST_DNS=fail"; fi
