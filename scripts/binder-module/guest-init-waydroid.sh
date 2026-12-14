@@ -5,6 +5,8 @@
 # Everything here runs inside the guest, on the guest's kernel. Under TCG (no KVM on these runners)
 # that is slow, and the point of the run is to measure how slow rather than to guess.
 echo "GUEST_KERNEL=$(uname -r)"
+# A watchdog, so a hang costs minutes rather than the whole job timeout.
+( sleep "${GUEST_WATCHDOG:-2400}"; echo "GUEST_WATCHDOG=fired"; sync; poweroff -f ) &
 T0=$(date +%s)
 stage() { echo "STAGE $1 $(( $(date +%s) - T0 ))s"; }
 
@@ -122,6 +124,14 @@ WINI
 
     # Android in the container, then the UI inside the compositor.
     T2=$(date +%s)
+    # Under systemd the container is a service. Without systemd running, the service's own command is
+    # started here in the background, which is the same daemon the unit would run.
+    UNIT_CMD=$(sed -n 's/^ExecStart=//p' /usr/lib/systemd/system/waydroid-container.service 2>/dev/null | head -1)
+    echo "WAYDROID_CONTAINER_UNIT=${UNIT_CMD:-none}"
+    if [ -n "${UNIT_CMD:-}" ] && ! systemctl is-active --quiet waydroid-container 2>/dev/null; then
+        sh -c "$UNIT_CMD" > /tmp/wd-container-daemon.log 2>&1 &
+        sleep 5
+    fi
     timeout 300 waydroid container start > /tmp/wd-container.txt 2>&1
     echo "WAYDROID_CONTAINER_EXIT=$?"
     sed 's/^/WAYDROID_CONTAINER: /' /tmp/wd-container.txt | tail -10

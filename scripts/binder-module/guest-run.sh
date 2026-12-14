@@ -145,7 +145,7 @@ chmod +x "$ROOT/root/guest-init.sh"
 # service, and `waydroid container start` talks to it, so a guest without systemd running answers
 # "WayDroid container is not listening" no matter what else is right. Measured in CI run 151992746923.
 SYSTEMD_BOOT=0
-if [ "$MODE" = "waydroid" ]; then
+if [ "$MODE" = "waydroid" ] && [ "${GUEST_SYSTEMD:-0}" = "1" ]; then
     SYSTEMD_BOOT=1
     mkdir -p "$ROOT/etc/systemd/system/multi-user.target.wants"
     cat > "$ROOT/etc/systemd/system/sakhros-test.service" <<'UNIT'
