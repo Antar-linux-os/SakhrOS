@@ -360,25 +360,23 @@ jobs:
           ls -l /usr/share/calamares/translations/
           echo "ARABIC_CATALOGUE_BUILT=yes"
 
-      - name: Launch it in Arabic under a headless compositor, and take a picture
+      - name: Launch it in Arabic under a headless display, and take a picture
         run: |
           set -eux
-          apt-get install -y --no-install-recommends weston dbus
-          export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
-          # The headless output has no size unless it is given one, and weston-screenshooter then
-          # asserts width > 0 instead of taking a picture.
-          weston --backend=headless-backend.so --socket=wayland-0 --width=1280 --height=800 \
-              --log=/tmp/weston.log &
-          i=0; while [ $i -lt 30 ] && [ ! -S "$XDG_RUNTIME_DIR/wayland-0" ]; do i=$((i+1)); sleep 1; done
-          export WAYLAND_DISPLAY=wayland-0
-          export QT_QPA_PLATFORM=wayland
-          mkdir -p /run/dbus; dbus-daemon --system --fork || true
+          # Xvfb rather than Weston: Calamares is Qt and Qt's xcb platform is a solved thing, while
+          # weston's headless output had no size and its screenshooter asserted width > 0. libxcb-cursor0
+          # is what Qt 6.5+ needs for the xcb plugin.
+          apt-get install -y --no-install-recommends xvfb libxcb-cursor0 imagemagick x11-utils
+          Xvfb :99 -screen 0 1280x800x24 > /tmp/xvfb.log 2>&1 &
+          sleep 3
+          export DISPLAY=:99
+          export QT_QPA_PLATFORM=xcb
           set +e
           timeout 240 calamares -l ar -d > /tmp/calamares.log 2>&1 &
           CALPID=$!
-          sleep 90
-          cd /tmp && weston-screenshooter; echo "SHOOT_EXIT=$?"
-          ls -l /tmp/weston-screenshot-*.png 2>/dev/null || echo "NO_FRAME"
+          sleep 75
+          import -window root /tmp/calamares-ar.png; echo "CAPTURE_EXIT=$?"
+          ls -l /tmp/calamares-ar.png 2>/dev/null || echo "NO_FRAME"
           echo "--- calamares said:"
           tail -40 /tmp/calamares.log || true
           kill $CALPID 2>/dev/null || true
@@ -388,7 +386,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: installer-arabic-frame
-          path: /tmp/weston-screenshot-*.png
+          path: /tmp/calamares-ar.png
           if-no-files-found: warn
 
       - name: Upload the log

@@ -93,7 +93,7 @@ if [ "$code" = "0" ]; then echo "RESULT=init-ok"
 [core]
 idle-time=0
 [output]
-name=headless
+name=headless-1
 mode=1280x800
 WINI
     # Waydroid's container talks to the system bus, its session to the session bus; without the first
