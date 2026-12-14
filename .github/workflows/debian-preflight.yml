@@ -274,6 +274,11 @@ jobs:
           # than a hand-run dkms build. The image postinst can fail late in a container (grub,
           # initramfs); the dkms hook runs before those, so the install exit code is recorded, not
           # trusted as the result.
+          # The rebuild for the new kernel extracts binder from that kernel's own source package, so it
+          # has to be installed before the kernel package triggers the hook.
+          SERIES=$(apt-cache policy -t trixie-backports linux-image-amd64 | sed -n 's/^ *Candidate: *\([0-9]*\.[0-9]*\).*/\1/p')
+          echo "NEW_SERIES=$SERIES"
+          apt-get install -y --no-install-recommends -t trixie-backports "linux-source-$SERIES"
           set +e
           apt-get install -y --no-install-recommends -t trixie-backports linux-image-amd64 linux-headers-amd64 > /tmp/kernel-upgrade.txt 2>&1
           echo "KERNEL_INSTALL_EXIT=$?"

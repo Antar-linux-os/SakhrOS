@@ -29,6 +29,8 @@ say() { printf '%s\n' "$*"; }
 say "== dependencies"
 apt-get update
 apt-get install -y --no-install-recommends build-essential bc bison flex libelf-dev libssl-dev kmod dkms linux-headers-amd64 linux-source
+# One linux-source per kernel series: the module is rebuilt from the sources that match the kernel it
+# is being built for, so a machine on a newer series needs that series' source package too.
 
 TARBALL=$(ls /usr/src/linux-source-*.tar.xz 2>/dev/null | head -1)
 [ -n "$TARBALL" ] || { say "STOP: no linux-source tarball"; exit 1; }
@@ -53,6 +55,9 @@ binder_linux-y := binder.o binder_alloc.o
 ccflags-y += -I$(src)
 MK
 
+cp "$(dirname "$0")/refresh-source.sh" "$SRC/refresh-source.sh" 2>/dev/null || true
+[ -f "$SRC/refresh-source.sh" ] || { say "STOP: refresh-source.sh did not land in $SRC"; exit 1; }
+
 cat > "$SRC/dkms.conf" <<MK
 PACKAGE_NAME="binder-linux"
 PACKAGE_VERSION="$VER"
@@ -60,6 +65,9 @@ BUILT_MODULE_NAME[0]="binder_linux"
 BUILT_MODULE_LOCATION[0]="."
 DEST_MODULE_LOCATION[0]="/updates/dkms"
 AUTOINSTALL="yes"
+# Binder sources belong to the kernel series they came from: 6.12 sources do not compile against 7.3
+# headers (CI caught security_release_secctx). PRE_BUILD re-extracts the matching sources first.
+PRE_BUILD="sh ./refresh-source.sh \${kernelver}"
 MAKE[0]="make -C \${kernel_source_dir} M=\${dkms_tree}/\${PACKAGE_NAME}/\${PACKAGE_VERSION}/build modules"
 CLEAN="make -C \${kernel_source_dir} M=\${dkms_tree}/\${PACKAGE_NAME}/\${PACKAGE_VERSION}/build clean"
 MK

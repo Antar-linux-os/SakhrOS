@@ -77,6 +77,12 @@ rm -rf "$WORK/root"
 for d in bin dev proc sys tmp; do mkdir -p "$WORK/root/$d"; done
 cp "$MOD" "$WORK/root/binder_linux.ko"
 cp "$(command -v busybox)" "$WORK/root/bin/busybox"
+# binderfs has no device nodes until something asks for one, and the guest has no Android init to do
+# it, so a tiny static helper does it instead.
+if command -v gcc >/dev/null 2>&1; then
+    gcc -static -O2 -o "$WORK/root/binderfs-add" scripts/binder-module/binderfs-add.c \
+        && say "== built the binderfs helper" || say "WARN: could not build the binderfs helper"
+fi
 cat > "$WORK/root/init" <<'INIT'
 #!/bin/busybox sh
 /bin/busybox mount -t proc none /proc
@@ -89,7 +95,25 @@ if /bin/busybox insmod /binder_linux.ko; then echo "GUEST_INSMOD=ok"; else echo 
 if [ -e /dev/binder ]; then echo "GUEST_BINDER=present"; else echo "GUEST_BINDER=absent"; fi
 if /bin/busybox grep -q binder /proc/filesystems; then echo "GUEST_BINDERFS=available"; else echo "GUEST_BINDERFS=absent"; fi
 /bin/busybox mkdir -p /dev/binderfs
-if /bin/busybox mount -t binder binder /dev/binderfs 2>/dev/null; then echo "GUEST_BINDERFS_MOUNT=ok"; else echo "GUEST_BINDERFS_MOUNT=fail"; fi
+if /bin/busybox mount -t binder binder /dev/binderfs 2>/dev/null; then
+    echo "GUEST_BINDERFS_MOUNT=ok"
+    /bin/busybox ls -l /dev/binderfs | /bin/busybox head -6
+    if [ -x /binderfs-add ]; then
+        made=""
+        for n in binder hwbinder vndbinder; do
+            if /binderfs-add /dev/binderfs/binder-control "$n"; then made="$made $n"; fi
+        done
+        echo "GUEST_BINDERFS_DEVICES=$made"
+        /bin/busybox ls -l /dev/binderfs | /bin/busybox head -10
+        # Waydroid and Android look for these names under /dev.
+        for n in binder hwbinder vndbinder; do
+            [ -e "/dev/binderfs/$n" ] && /bin/busybox ln -sf "/dev/binderfs/$n" "/dev/$n"
+        done
+        if [ -e /dev/binder ]; then echo "GUEST_BINDER=present"; else echo "GUEST_BINDER=absent"; fi
+    fi
+else
+    echo "GUEST_BINDERFS_MOUNT=fail"
+fi
 /bin/busybox dmesg | /bin/busybox tail -5
 /bin/busybox poweroff -f
 INIT

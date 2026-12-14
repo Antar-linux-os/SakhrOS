@@ -108,10 +108,14 @@ if [ "$MODE" = "dkms" ]; then
     mkdir -p "$ROOT/root/debs"
     chroot "$ROOT" apt-get install -y --download-only -t trixie-backports linux-image-amd64 linux-headers-amd64
     cp "$ROOT"/var/cache/apt/archives/*.deb "$ROOT/root/debs/" 2>/dev/null || true
-    NEW=$(ls "$ROOT"/root/debs/ | sed -n 's/^linux-image-\(6[^_]*\)_amd64\.deb$/\1/p' | head -1)
+    NEW=$(ls "$ROOT"/root/debs/ | sed -n 's/^linux-image-\([0-9][^_]*\)_amd64\.deb$/\1/p' | head -1)
     [ -n "$NEW" ] || { say "STOP: no second kernel version staged"; exit 1; }
     say "== second kernel: $NEW"
     printf '%s\n' "$NEW" > "$ROOT/root/new-kernel-version"
+    # The rebuild for the new kernel needs the source package of that kernel's series.
+    SERIES=$(printf '%s' "$NEW" | sed -n 's/^\([0-9]*\.[0-9]*\).*/\1/p')
+    chroot "$ROOT" apt-get install -y --no-install-recommends -t trixie-backports "linux-source-$SERIES" \
+        || say "WARN: no linux-source-$SERIES in the guest"
 fi
 
 cp "scripts/binder-module/guest-init-$MODE.sh" "$ROOT/root/guest-init.sh"
