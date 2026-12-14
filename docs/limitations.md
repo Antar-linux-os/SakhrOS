@@ -148,3 +148,21 @@ https://opensource.apple.com/
 **Can we work around it?** Partly. Apple's `libdispatch` is Apache-2.0 and GPL-3.0 compatible, so a
 permissively licensed component is the only shape a Darwin contribution could take. For the kernel
 itself the answer is a licence decision, and it gates the whole [Darwin research track](macos-layer.md).
+
+---
+
+## 14. Debian's kernel does not enable binder
+
+**Constraint.** Debian 13's kernel configuration has `# CONFIG_ANDROID_BINDER_IPC is not set`, in the
+main config and the cloud config alike.
+
+**What it means.** Waydroid cannot start on a stock Debian kernel. The Android pillar needs a kernel
+plan before it needs anything else: build the module from Debian's kernel source and ship it, or ship
+our own kernel image with the option enabled. This is the opposite of the Alpine base, whose kernel
+had binder built in, and it is the one place where the base move added work.
+
+**Where it comes from.** `debian/config/config` and `debian/config/config.cloud` of linux 7.3.8-1:
+https://sources.debian.org/src/linux/ . Waydroid's requirement:
+https://wiki.archlinux.org/title/Waydroid and https://waydro.id/ .
+
+**Can we work around it?** Yes, by shipping a driver. Step S2 in [roadmap.md](roadmap.md), issue #20.

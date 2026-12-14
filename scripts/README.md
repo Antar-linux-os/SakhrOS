@@ -5,8 +5,9 @@ nothing unless you pass `--apply`.
 
 | Script | Changes anything? | Status |
 |---|---|---|
+| `preflight.sh` | reads only; `--run-wine` runs a Windows binary in a temp prefix | **verified in CI on Debian 13** |
 | `check-host.sh` | no, reads only | verified on Linux x86_64 |
-| `waydroid-preflight.sh` | no, reads only | verified on Linux x86_64 (correctly reports not ready) and in the Alpine CI job |
+| `waydroid-preflight.sh` | no, reads only | Alpine-era gate, kept as the record of a closed investigation |
 | `waydroid-nested-session.sh` | starts labwc and leaves it running | **verified in CI** on Alpine 3.25, without Waydroid |
 | `waydroid-bootstrap.sh` | only with `--apply` | **experimental, never run end to end by this project** |
 
@@ -46,6 +47,22 @@ over a missing kernel feature wastes an evening. The init script name is discove
 
 If you run it, please open an issue with the machine, the output, and the memory Waydroid used.
 That report is worth more to this project than any code.
+
+## preflight.sh
+
+```sh
+sh scripts/preflight.sh              # Android and Windows verdicts
+sh scripts/preflight.sh --run-wine   # also executes a Windows binary
+```
+
+The current gate, for a Debian system: the base and its release, architecture, the kernel options
+Waydroid needs, whether a binder device exists, the session, Waydroid and its service unit, the
+Android image, Wine and its prefix, memory, disk and GPU. Two verdicts: `ANDROID_READY` and
+`WINDOWS_READY`, each with reasons. Exit 0 when both pass, 1 when a gate fails, 2 when the script
+itself broke.
+
+`.github/workflows/debian-preflight.yml` runs it on `debian:trixie` in three jobs: the Waydroid
+package from backports, Wine executing a Windows binary, and labwc nested in an X server.
 
 ## waydroid-preflight.sh
 

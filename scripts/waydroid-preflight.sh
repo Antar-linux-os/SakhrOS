@@ -1,5 +1,9 @@
 #!/bin/sh
-# waydroid-preflight.sh - can this system run the Android layer, right now?
+# waydroid-preflight.sh - the Alpine-era gate for the Android layer.
+#
+# The base moved to Debian on 2026-12-14, so this script is the record of a closed investigation
+# rather than the gate we run. It still works and still reports honestly. The current gate is
+# scripts/preflight.sh, which targets Debian. See docs/base-decision.md.
 #
 # Read-only: it inspects, prints and exits. It installs nothing, starts nothing, changes nothing.
 #

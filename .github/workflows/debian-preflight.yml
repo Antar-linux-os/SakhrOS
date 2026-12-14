@@ -1,0 +1,124 @@
+name: debian preflight
+
+# The base moved to Debian 13 (trixie) on the owner's instruction, 2026-12-14. These jobs prove the
+# compatibility layers on the base we now target, using Debian's own packages:
+#   packages          - Waydroid resolves from trixie-backports, with its service unit
+#   wine              - Wine installs and executes a Windows binary headlessly
+#   nested-compositor - labwc runs as an X11 client and renders a Wayland client
+# None of them proves an Android window: that needs a binder device and a booted system.
+
+on:
+  push:
+    branches: [ 'v0.1/**', 'debian/**' ]
+  pull_request:
+    paths: [ 'scripts/preflight.sh', 'scripts/waydroid-nested-session.sh', '.github/workflows/debian-preflight.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable Debian backports
+        run: |
+          set -eux
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates
+          echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
+          apt-get update
+
+      - name: Install Waydroid from backports
+        run: |
+          set -eux
+          apt-cache policy waydroid
+          apt-get install -y --no-install-recommends waydroid
+          waydroid --version || true
+          echo "--- service unit:"
+          ls -l /lib/systemd/system/waydroid-container.service || ls -l /usr/lib/systemd/system/waydroid-container.service || echo "no unit found"
+
+      - name: Run the preflight
+        run: |
+          set +e
+          sh scripts/preflight.sh > /tmp/preflight.txt 2>&1
+          code=$?
+          cat /tmp/preflight.txt
+          echo "preflight exit: $code"
+          grep -q '^WAYDROID=installed' /tmp/preflight.txt || { echo "FAIL: waydroid is not installed"; exit 1; }
+          if [ "$code" = "2" ]; then exit 2; fi
+          exit 0
+
+      - name: Upload the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-preflight-report
+          path: /tmp/preflight.txt
+          if-no-files-found: error
+
+  wine:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Wine and a headless X server
+        run: |
+          set -eux
+          apt-get update
+          apt-get install -y --no-install-recommends wine wine64 xvfb fonts-dejavu-core
+          wine --version
+          echo "--- installed size of wine64, KB:"
+          dpkg-query -W -f='${Installed-Size}\n' wine64 || true
+
+      - name: Prove a Windows binary runs headlessly
+        run: |
+          set +e
+          sh scripts/preflight.sh --run-wine > /tmp/preflight-wine.txt 2>&1
+          code=$?
+          cat /tmp/preflight-wine.txt
+          echo "preflight exit: $code"
+          grep -q 'WINE_EXEC=ok' /tmp/preflight-wine.txt || { echo "FAIL: Wine did not execute a Windows binary"; exit 1; }
+          if [ "$code" = "2" ]; then exit 2; fi
+          exit 0
+
+      - name: Upload the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-wine-report
+          path: /tmp/preflight-wine.txt
+          if-no-files-found: error
+
+  nested-compositor:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install X11, labwc and a Wayland client
+        run: |
+          set -eux
+          apt-get update
+          apt-get install -y --no-install-recommends xvfb labwc foot grim imagemagick fonts-dejavu-core
+
+      - name: Run labwc nested in X11 and render a Wayland client
+        run: |
+          set -eux
+          Xvfb :99 -screen 0 1280x800x24 > /tmp/xvfb.log 2>&1 &
+          sleep 2
+          export DISPLAY=:99
+          sh scripts/waydroid-nested-session.sh --client foot --screenshot /tmp/nested-wayland.png --wait 4
+          import -display :99 -window root /tmp/nested-x11-root.png
+          ls -l /tmp/nested-wayland.png /tmp/nested-x11-root.png
+
+      - name: Upload the evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-nested-compositor
+          path: |
+            /tmp/nested-wayland.png
+            /tmp/nested-x11-root.png
+          if-no-files-found: error
