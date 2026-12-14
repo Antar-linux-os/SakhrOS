@@ -363,6 +363,13 @@ jobs:
           ls -l /usr/share/calamares/translations/
           # Qt's own strings (Back / Next / Cancel) come from qtbase, not from Calamares.
           ls /usr/share/qt6/translations/qtbase_ar.qm && echo "QTBASE_AR=present" || echo "QTBASE_AR=missing"
+          # Qt looks for qtbase_<locale>.qm with the full locale name; Debian ships qtbase_ar.qm. The
+          # region-suffixed names are provided as copies so the standard buttons translate.
+          for loc in ar_EG ar_SA; do
+              [ -f "/usr/share/qt6/translations/qtbase_$loc.qm" ] || \
+                  cp /usr/share/qt6/translations/qtbase_ar.qm "/usr/share/qt6/translations/qtbase_$loc.qm" || true
+          done
+          ls -l /usr/share/qt6/translations/ | grep qtbase_ar || true
 
       - name: Launch it in Arabic under a headless display, and take a picture
         run: |
