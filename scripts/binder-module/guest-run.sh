@@ -94,9 +94,12 @@ cp -a "/lib/modules/$KV" "$ROOT/lib/modules/" || true
 
 # 3. Our module, built on the host for the guest kernel: the fallback where Debian ships none, and the
 #    thing DKMS installs in dkms mode.
-say "== building our module for $KV"
-KVER="$KV" sh scripts/binder-module/build.sh >/dev/null
+say "== building our module for $KV, with binderfs: it is the default now"
+KVER="$KV" WITH_BINDERFS=1 sh scripts/binder-module/build.sh >/dev/null
 cp /tmp/binder-module/build/binder_linux.ko "$ROOT/root/binder_linux.ko"
+# binderfs has no device nodes until something asks for one; the guest has no Android init, so this
+# helper asks. Built static here, since the guest has no compiler.
+gcc -static -O2 -o "$ROOT/root/binderfs-add" scripts/binder-module/binderfs-add.c
 
 if [ "$MODE" = "dkms" ]; then
     say "== staging our DKMS source tree, as package.sh assembles it"

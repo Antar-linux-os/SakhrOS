@@ -18,22 +18,23 @@ mount -t tmpfs tmp /dev/shm
 mount -t tmpfs tmp /tmp
 stage mounted
 
-# The module: Debian's own if the kernel ships one, ours if not.
-if modprobe binder_linux 2>/dev/null && [ -e /dev/binder ]; then
+# Our module first: it is the default because it brings binderfs, which Debian's does not.
+mkdir -p /dev/binderfs
+if insmod /root/binder_linux.ko 2>/dev/null && mount -t binder binder /dev/binderfs 2>/dev/null; then
+    echo "GUEST_BINDER_SOURCE=ours-binderfs"
+    echo "GUEST_BINDERFS_MOUNT=ok"
+    for n in binder hwbinder vndbinder; do
+        /root/binderfs-add /dev/binderfs/binder-control "$n" || echo "BINDERFS_ADD_FAIL=$n"
+        [ -e "/dev/binderfs/$n" ] && ln -sf "/dev/binderfs/$n" "/dev/$n"
+    done
+elif modprobe binder_linux 2>/dev/null && [ -e /dev/binder ]; then
     echo "GUEST_BINDER_SOURCE=debian"
-elif insmod /root/binder_linux.ko 2>/dev/null && [ -e /dev/binder ]; then
-    echo "GUEST_BINDER_SOURCE=ours"
+    echo "GUEST_BINDERFS_MOUNT=fail"
 else
     echo "GUEST_BINDER_SOURCE=none"
 fi
 if [ -e /dev/binder ]; then echo "GUEST_BINDER=present"; else echo "GUEST_BINDER=absent"; fi
-ls -l /dev/binder* /dev/vndbinder /dev/hwbinder 2>&1 | head -6
-mkdir -p /dev/binderfs
-if mount -t binder binder /dev/binderfs 2>/dev/null; then
-    echo "GUEST_BINDERFS_MOUNT=ok"; ls -l /dev/binderfs | head -6
-else
-    echo "GUEST_BINDERFS_MOUNT=fail"
-fi
+ls -l /dev/binder /dev/hwbinder /dev/vndbinder /dev/binderfs 2>&1 | head -12
 stage binder
 
 modprobe virtio_net || echo "GUEST_VIRTIO_NET=fail"
