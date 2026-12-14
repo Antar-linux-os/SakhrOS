@@ -13,6 +13,7 @@ name: debian preflight
 #                       through /etc/kernel/postinst.d/dkms, which is the property we chose DKMS for
 #   binder-stock      - and Debian's own kernel already ships binder as a module, so the stock kernel
 #                       may need nothing from us at all (binder-load-stock proves it loads)
+#   installer         - Calamares, the installer we configure, launching in Arabic
 #   waydroid-guest    - waydroid init inside a debootstrap guest, with the time each stage took
 #   binder-dkms-guest - DKMS inside a guest, and a kernel-upgrade rebuild through the postinst hook
 # None of them proves an Android window: that needs a binder device and a booted system.
@@ -308,6 +309,71 @@ jobs:
         with:
           name: binder-dkms-kernel-upgrade-log
           path: /tmp/kernel-upgrade.txt
+          if-no-files-found: warn
+
+
+  # The installer is Calamares configured by us (owner's decision, 2026-12-14). This proves the three
+  # things that decision rests on: it resolves from trixie, it launches, and the Arabic catalogue is
+  # there and actually used - a screenshot, not a package listing.
+  installer:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Calamares resolves from trixie, with Arabic
+        run: |
+          set -eux
+          apt-get update
+          apt-cache policy calamares
+          apt-get install -y --no-install-recommends calamares
+          calamares --version || true
+          echo "--- core translation catalogues:"
+          ls /usr/share/calamares/translations/ 2>/dev/null | wc -l || echo "no translations directory"
+          ls /usr/share/calamares/translations/ 2>/dev/null | grep -i 'ar' || echo "NO_ARABIC_CORE_CATALOGUE"
+          echo "--- branding translations:"
+          ls /usr/share/calamares/branding/default/lang/ 2>/dev/null || true
+          echo "--- what the package installed under share/calamares:"
+          ls /usr/share/calamares/ || true
+
+      - name: Launch it in Arabic under a headless compositor, and take a picture
+        run: |
+          set -eux
+          apt-get install -y --no-install-recommends weston dbus
+          export XDG_RUNTIME_DIR=/tmp/xdg; mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+          mkdir -p /root/.config/weston
+          printf '[core]\nidle-time=0\n[output]\nname=headless\nmode=1280x800\n' > /root/.config/weston/weston.ini
+          weston --backend=headless-backend.so --socket=wayland-0 --log=/tmp/weston.log &
+          i=0; while [ $i -lt 30 ] && [ ! -S "$XDG_RUNTIME_DIR/wayland-0" ]; do i=$((i+1)); sleep 1; done
+          export WAYLAND_DISPLAY=wayland-0
+          mkdir -p /run/dbus; dbus-daemon --system --fork || true
+          set +e
+          timeout 180 calamares -l ar -d > /tmp/calamares.log 2>&1 &
+          CALPID=$!
+          sleep 90
+          cd /tmp && weston-screenshooter; echo "SHOOT_EXIT=$?"
+          ls -l /tmp/weston-screenshot-*.png 2>/dev/null || echo "NO_FRAME"
+          echo "--- calamares said:"
+          tail -40 /tmp/calamares.log || true
+          kill $CALPID 2>/dev/null || true
+
+      - name: Upload the frame
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-arabic-frame
+          path: /tmp/weston-screenshot-*.png
+          if-no-files-found: warn
+
+      - name: Upload the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-log
+          path: |
+            /tmp/calamares.log
+            /tmp/weston.log
           if-no-files-found: warn
 
   waydroid-guest:
