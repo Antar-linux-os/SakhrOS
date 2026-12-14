@@ -153,18 +153,28 @@ itself the answer is a licence decision, and it gates the whole [Darwin research
 
 ---
 
-## 14. Debian's kernel does not enable binder
+## 14. Debian's kernel ships binder, but not binderfs
 
-**Constraint.** Debian 13's kernel configuration has `# CONFIG_ANDROID_BINDER_IPC is not set`, in the
-main config and the cloud config alike.
+**Constraint.** Debian 13's amd64 kernel has `CONFIG_ANDROID_BINDER_IPC=m` and ships
+`binder_linux.ko`, so `modprobe binder_linux` gives a `/dev/binder`. It has
+`# CONFIG_ANDROID_BINDERFS is not set`, so it cannot mount `/dev/binderfs` and cannot provide the
+several binder devices Waydroid's multi-instance support wants.
 
-**What it means.** Waydroid cannot start on a stock Debian kernel. The Android pillar needs a kernel
-plan before it needs anything else: build the module from Debian's kernel source and ship it, or ship
-our own kernel image with the option enabled. This is the opposite of the Alpine base, whose kernel
-had binder built in, and it is the one place where the base move added work.
+**Correction.** This section used to say Debian's kernel had no binder at all. That came from reading
+`debian/config/config` and `debian/config/config.cloud`, which both disable it; the amd64 flavour file
+`debian/config/amd64/config` enables it as a module, and that is the one `linux-image-amd64` is built
+from. The wrong version stood in this file and in issue #20 for part of a day, and it is left visible
+here so the same mistake is not repeated: check the flavour's own config, not the shared one.
 
-**Where it comes from.** `debian/config/config` and `debian/config/config.cloud` of linux 7.3.8-1:
-https://sources.debian.org/src/linux/ . Waydroid's requirement:
-https://wiki.archlinux.org/title/Waydroid and https://waydro.id/ .
+**What it means.** Waydroid's kernel prerequisite is met on stock Debian for the single-device case.
+The remaining gap is binderfs, which our own DKMS-built module can provide.
 
-**Can we work around it?** Yes, by shipping a driver. Step S2 in [roadmap.md](roadmap.md), issue #20.
+**Where it comes from.** `debian/config/amd64/config`, `debian/config/config` and
+`debian/config/config.cloud` of linux 6.12.117-1 and 6.12.121-1:
+https://sources.debian.org/src/linux/ . The shipped module and its config: CI job `binder-stock`. The
+load: CI job `binder-load-stock`. Waydroid's requirement: https://wiki.archlinux.org/title/Waydroid and
+https://waydro.id/ .
+
+**Can we work around it?** Yes. `modprobe binder_linux` first; our module with binderfs where the extra
+devices are needed. Step S2 in [roadmap.md](roadmap.md), issue #20.
+
