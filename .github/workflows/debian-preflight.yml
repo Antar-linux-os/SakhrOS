@@ -13,6 +13,8 @@ name: debian preflight
 #                       through /etc/kernel/postinst.d/dkms, which is the property we chose DKMS for
 #   binder-stock      - and Debian's own kernel already ships binder as a module, so the stock kernel
 #                       may need nothing from us at all (binder-load-stock proves it loads)
+#   waydroid-guest    - waydroid init inside a debootstrap guest, with the time each stage took
+#   binder-dkms-guest - DKMS inside a guest, and a kernel-upgrade rebuild through the postinst hook
 # None of them proves an Android window: that needs a binder device and a booted system.
 
 on:
@@ -270,4 +272,48 @@ jobs:
         with:
           name: binder-dkms-kernel-upgrade-log
           path: /tmp/kernel-upgrade.txt
+          if-no-files-found: warn
+
+  # A debootstrap guest with Debian's own kernel, running `waydroid init`. TCG only (no KVM on these
+  # runners), so the timings are emulator timings; the job exists to measure them rather than guess.
+  waydroid-guest:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Boot a Debian guest, load binder, run waydroid init with stage timings
+        run: |
+          set -eux
+          MODE=waydroid GUEST_TIMEOUT=9000 sh scripts/binder-module/guest-run.sh
+
+      - name: Upload the guest log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: waydroid-guest-log
+          path: /tmp/guest-waydroid/qemu.log
+          if-no-files-found: warn
+
+  # The fallback proven where it matters: DKMS inside a guest, then a second kernel package installed,
+  # which makes /etc/kernel/postinst.d/dkms rebuild the module for the new version.
+  binder-dkms-guest:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: DKMS inside the guest, then a kernel-upgrade rebuild
+        run: |
+          set -eux
+          MODE=dkms GUEST_TIMEOUT=9000 sh scripts/binder-module/guest-run.sh
+
+      - name: Upload the guest log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: binder-dkms-guest-log
+          path: /tmp/guest-dkms/qemu.log
           if-no-files-found: warn

@@ -1,0 +1,151 @@
+#!/bin/sh
+# guest-run.sh - boot a real Debian rootfs under QEMU (TCG, no KVM on these runners) and run one test
+# inside it, on the guest's own kernel.
+#
+#   MODE=waydroid sh scripts/binder-module/guest-run.sh   # waydroid init, with stage timings
+#   MODE=dkms     sh scripts/binder-module/guest-run.sh   # DKMS install, then a kernel-upgrade rebuild
+#
+# Why a whole guest: a container runs the host's kernel, so neither insmod nor a DKMS rebuild against
+# the running kernel means anything there. The guest is a debootstrap of Debian 13 with Debian's own
+# kernel, its own module tree and its own init, which is the closest thing to a user's machine that CI
+# can give us. Everything is slow under TCG; the point is to measure how slow, not to guess.
+#
+# Honest limits: no KVM, so these are emulator times and a real machine is far faster. The guest has no
+# GPU, so this proves the userspace side of Waydroid starting, not that Android draws a window.
+set -eu
+
+MODE="${MODE:-waydroid}"
+WORK="${WORK:-/tmp/guest-$MODE}"
+ROOT="$WORK/rootfs"
+IMG="$WORK/rootfs.img"
+LOG="$WORK/qemu.log"
+GUEST_TIMEOUT="${GUEST_TIMEOUT:-5400}"
+say() { printf '%s\n' "$*"; }
+
+case "$MODE" in
+    waydroid|dkms) ;;
+    *) say "STOP: MODE must be waydroid or dkms"; exit 1 ;;
+esac
+
+say "== dependencies"
+apt-get update
+apt-get install -y --no-install-recommends \
+    ca-certificates debootstrap e2fsprogs kmod xz-utils cpio busybox-static \
+    qemu-system-x86 \
+    build-essential bc bison flex libelf-dev libssl-dev \
+    linux-image-amd64 linux-headers-amd64 linux-source dkms
+
+# 1. The guest kernel. Debian's linux-image postinst skips writing /boot/vmlinuz inside a container,
+#    so the kernel comes out of the package when /boot has nothing.
+KERNEL=$(ls /boot/vmlinuz-* 2>/dev/null | head -1 || true)
+KV=$(ls -d /usr/src/linux-headers-*-amd64 2>/dev/null | sed 's|.*linux-headers-||' | grep -v common | head -1)
+[ -n "$KV" ] || { say "STOP: no kernel headers"; exit 1; }
+if [ -z "${KERNEL:-}" ]; then
+    say "== no /boot/vmlinuz (container): extracting from the package"
+    ( cd /tmp && apt-get download "linux-image-$KV" >/dev/null 2>&1 ) || true
+    DEB=$(ls /tmp/linux-image-*.deb 2>/dev/null | head -1)
+    [ -n "$DEB" ] || { say "STOP: could not download linux-image-$KV"; exit 1; }
+    rm -rf /tmp/kimg; mkdir -p /tmp/kimg; dpkg-deb -x "$DEB" /tmp/kimg
+    KERNEL=$(ls /tmp/kimg/boot/vmlinuz-* 2>/dev/null | head -1)
+fi
+[ -n "${KERNEL:-}" ] || { say "STOP: no kernel image"; exit 1; }
+say "== guest kernel: $KERNEL ($KV)"
+
+INITRD=$(ls /boot/initrd.img-* 2>/dev/null | head -1 || true)
+if [ -z "${INITRD:-}" ]; then
+    say "== no /boot/initrd (container): generating one, since ext4 and virtio are modules"
+    mkdir -p "$WORK"
+    INITRD="$WORK/initrd.img"
+    mkinitramfs -o "$INITRD" "$KV"
+fi
+say "== guest initramfs: $INITRD"
+
+# 2. The rootfs: a plain Debian 13, installed by Debian's own installer for Debian's own packages.
+say "== debootstrap trixie into $ROOT"
+rm -rf "$ROOT"; mkdir -p "$WORK"
+debootstrap --variant=minbase --include=ca-certificates,kmod,xz-utils,busybox-static,iproute2 \
+    trixie "$ROOT" http://deb.debian.org/debian
+
+cp /etc/resolv.conf "$ROOT/etc/resolv.conf"
+cat > "$ROOT/etc/apt/sources.list" <<'SL'
+deb http://deb.debian.org/debian trixie main
+deb http://deb.debian.org/debian-security trixie-security main
+SL
+mkdir -p "$ROOT/etc/apt/sources.list.d"
+echo 'deb http://deb.debian.org/debian trixie-backports main' > "$ROOT/etc/apt/sources.list.d/backports.list"
+chroot "$ROOT" apt-get update
+
+say "== installing the test's packages into the rootfs (on the host, at host speed)"
+case "$MODE" in
+    waydroid)
+        chroot "$ROOT" apt-get install -y --no-install-recommends -t trixie-backports waydroid
+        ;;
+    dkms)
+        chroot "$ROOT" apt-get install -y --no-install-recommends \
+            dkms build-essential bc bison flex libelf-dev libssl-dev "linux-headers-$KV"
+        ;;
+esac
+
+# The guest needs its own module tree: Debian compresses modules and modprobe needs modules.dep.
+mkdir -p "$ROOT/lib/modules"
+cp -a "/lib/modules/$KV" "$ROOT/lib/modules/" || true
+
+# 3. Our module, built on the host for the guest kernel: the fallback where Debian ships none, and the
+#    thing DKMS installs in dkms mode.
+say "== building our module for $KV"
+KVER="$KV" sh scripts/binder-module/build.sh >/dev/null
+cp /tmp/binder-module/build/binder_linux.ko "$ROOT/root/binder_linux.ko"
+
+if [ "$MODE" = "dkms" ]; then
+    say "== staging our DKMS source tree, as package.sh assembles it"
+    sh scripts/binder-module/package.sh >/dev/null 2>&1 || say "WARN: package.sh on the host failed; staging by hand"
+    if [ -d /usr/src/binder-linux-1.0 ]; then
+        cp -a /usr/src/binder-linux-1.0 "$ROOT/usr/src/"
+    else
+        say "STOP: no /usr/src/binder-linux-1.0 to stage"; exit 1
+    fi
+    say "== staging a second kernel, for the upgrade rebuild"
+    mkdir -p "$ROOT/root/debs"
+    chroot "$ROOT" apt-get install -y --download-only -t trixie-backports linux-image-amd64 linux-headers-amd64
+    cp "$ROOT"/var/cache/apt/archives/*.deb "$ROOT/root/debs/" 2>/dev/null || true
+    NEW=$(ls "$ROOT"/root/debs/ | sed -n 's/^linux-image-\(6[^_]*\)_amd64\.deb$/\1/p' | head -1)
+    [ -n "$NEW" ] || { say "STOP: no second kernel version staged"; exit 1; }
+    say "== second kernel: $NEW"
+    printf '%s\n' "$NEW" > "$ROOT/root/new-kernel-version"
+fi
+
+cp "scripts/binder-module/guest-init-$MODE.sh" "$ROOT/root/guest-init.sh"
+chmod +x "$ROOT/root/guest-init.sh"
+
+# 4. One ext4 image, so the guest boots a normal root filesystem rather than an initramfs holding the
+#    whole world in RAM. Debian's initramfs assembles it, the same way it would on a real machine.
+SIZE=$(( $(du -sm "$ROOT" | cut -f1) + 8192 ))
+say "== building the disk image (${SIZE}M)"
+rm -f "$IMG"
+truncate -s "${SIZE}M" "$IMG"
+mkfs.ext4 -F -q -d "$ROOT" "$IMG"
+
+say "== booting the guest under QEMU (TCG), timeout ${GUEST_TIMEOUT}s"
+set +e
+timeout "$GUEST_TIMEOUT" qemu-system-x86_64 \
+    -kernel "$KERNEL" -initrd "$INITRD" \
+    -append "root=/dev/vda rw console=ttyS0 init=/root/guest-init.sh panic=-1" \
+    -drive file="$IMG",format=raw,if=virtio,cache=unsafe \
+    -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
+    -m 6144 -smp 4 -nographic -no-reboot \
+    > "$LOG" 2>&1
+QEMU_EXIT=$?
+set -e
+say "== qemu exit: $QEMU_EXIT"
+
+say "== guest output"
+grep -aE 'GUEST|STAGE|RESULT|WAYDROID|DKMS|DHCP' "$LOG" | tail -60 || tail -40 "$LOG"
+
+if grep -aq '^RESULT=' "$LOG"; then
+    say "GUEST_RESULT=$(grep -a '^RESULT=' "$LOG" | tail -1 | cut -d= -f2)"
+    exit 0
+fi
+say "GUEST_RESULT=no-result"
+say "--- last 40 lines of the guest log:"
+tail -40 "$LOG" || true
+exit 1
