@@ -45,7 +45,8 @@ MOD=/tmp/binder-module/build/binder_linux.ko
 [ -f "$MOD" ] || { say "STOP: module not built"; exit 1; }
 
 say "== assembling the initramfs"
-rm -rf "$WORK"; mkdir -p "$WORK/root"/{bin,dev,proc,sys,tmp}
+rm -rf "$WORK"
+for d in bin dev proc sys tmp; do mkdir -p "$WORK/root/$d"; done
 cp "$MOD" "$WORK/root/binder_linux.ko"
 cp "$(command -v busybox)" "$WORK/root/bin/busybox"
 cat > "$WORK/root/init" <<'INIT'

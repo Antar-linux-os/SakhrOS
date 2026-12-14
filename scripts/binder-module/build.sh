@@ -39,7 +39,10 @@ if [ ! -d "$KBUILD" ]; then
     done
 fi
 [ -d "$KBUILD" ] || { say "STOP: no kernel headers tree found"; exit 1; }
-KVER=$(basename "$KBUILD" | sed 's/^linux-headers-//')
+case "$KBUILD" in
+    /lib/modules/*/build) KVER=$(printf '%s' "$KBUILD" | sed 's|^/lib/modules/||; s|/build$||') ;;
+    *)                    KVER=$(basename "$KBUILD" | sed 's/^linux-headers-//') ;;
+esac
 say "== kernel: $KVER"
 say "== kbuild: $KBUILD"
 say "== work:   $WORK"
