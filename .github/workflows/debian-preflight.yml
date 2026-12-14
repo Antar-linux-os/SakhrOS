@@ -377,8 +377,13 @@ jobs:
           sleep 3
           export DISPLAY=:99
           export QT_QPA_PLATFORM=xcb
+          echo "--- calamares options:"
+          calamares --help 2>&1 | head -20 || true
+          # 3.3 does not take "-l ar" (it answered "Unknown option 'l'"), so the language comes from the
+          # environment, which is what QLocale::system() reads.
+          export LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
           set +e
-          QT_DEBUG_PLUGINS=1 timeout 240 calamares -l ar -d > /tmp/calamares.log 2>&1 &
+          timeout 240 calamares -d > /tmp/calamares.log 2>&1 &
           CALPID=$!
           sleep 75
           import -window root /tmp/calamares-ar.png; echo "CAPTURE_EXIT=$?"
