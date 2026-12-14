@@ -5,6 +5,8 @@ name: debian preflight
 #   packages          - Waydroid resolves from trixie-backports, with its service unit
 #   wine              - Wine installs and executes a Windows binary headlessly
 #   desktop           - GNOME 48 installs, and the baseline cost of the desktop is recorded
+#   binder-module     - the Android binder driver builds as a module against Debian's own kernel
+#                       headers, which is the decision the owner took on 2026-12-14
 # None of them proves an Android window: that needs a binder device and a booted system.
 
 on:
@@ -130,3 +132,20 @@ jobs:
           name: debian-desktop-report
           path: /tmp/preflight-desktop.txt
           if-no-files-found: error
+
+  binder-module:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the binder module against Debian's kernel headers
+        run: |
+          set -eux
+          sh scripts/binder-module/build.sh
+
+      - name: Record what was built
+        run: |
+          set -eux
+          ls -l /tmp/binder-module/src/drivers/android/*.ko
+          modinfo /tmp/binder-module/src/drivers/android/binder_linux.ko | head -20

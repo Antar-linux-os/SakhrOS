@@ -61,9 +61,11 @@ repository carries `waydroid`, `waydroid-openrc`, `waydroid-systemd`, `waydroid-
 - https://pkgs.alpinelinux.org/packages?name=waydroid*&branch=v3.25&arch=x86_64
 - https://pkgs.alpinelinux.org/packages?name=waydroid*&branch=edge&arch=x86
 
-**Can we work around it?** Probably not even necessary. But "packaged for OpenRC" is not "verified
-by us on OpenRC", and this project will not claim the second until a person has run it and
-reported the result. Tracked as an issue.
+**Historical note:** this entry was written when the base was Alpine. The base moved to Debian on
+2026-12-14 ([base-decision.md](base-decision.md)); the Debian packaging is in entry 14 and the
+Waydroid package there is Debian's own.
+
+**Can we work around it?** It no longer applies to the base we ship.
 
 ---
 

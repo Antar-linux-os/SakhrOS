@@ -5,8 +5,9 @@
 # cannot determine prints unknown.
 #
 # Usage:
-#   sh scripts/preflight.sh              # read-only report
-#   sh scripts/preflight.sh --run-wine   # also execute a trivial Windows binary under Wine
+#   sh scripts/preflight.sh                 # read-only report
+#   sh scripts/preflight.sh --run-wine      # also execute a trivial Windows binary under Wine
+#   sh scripts/preflight.sh --load-binder   # also try to modprobe the binder module and re-check
 #
 # Exit codes: 0 = both gates pass, 1 = a gate fails (reasons printed), 2 = the script itself broke.
 #
@@ -16,11 +17,15 @@
 set -u
 
 RUN_WINE=0
-case "${1:-}" in
-    --run-wine) RUN_WINE=1 ;;
-    "")         RUN_WINE=0 ;;
-    *) echo "unknown option: $1 (try --run-wine)" >&2; exit 2 ;;
-esac
+LOAD_BINDER=0
+for arg in "$@"; do
+    case "$arg" in
+        --run-wine)    RUN_WINE=1 ;;
+        --load-binder) LOAD_BINDER=1 ;;
+        "")            : ;;
+        *) echo "unknown option: $arg (try --run-wine or --load-binder)" >&2; exit 2 ;;
+    esac
+done
 
 kv()   { printf '%-34s %s\n' "$1" "$2"; }
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -71,6 +76,26 @@ for f in /dev/binder /dev/hwbinder /dev/vndbinder /dev/binderfs /sys/fs/binder; 
     [ -e "$f" ] && BINDER=present
 done
 if [ "$BINDER" = no ] && have lsmod; then lsmod 2>/dev/null | grep -qE '^(binder_linux|binder|rust_binder)' && BINDER=module-loaded; fi
+# The module we build ourselves (scripts/binder-module/build.sh), if it is installed.
+if have modinfo && modinfo binder_linux >/dev/null 2>&1; then
+    kv "BINDER_MODULE=binder_linux" "$(modinfo -F version binder_linux 2>/dev/null || echo '')"
+else
+    kv "BINDER_MODULE=absent" ""
+fi
+
+# Opt-in: try to load it and re-check. This changes kernel state, so it never happens by default.
+if [ "$LOAD_BINDER" -eq 1 ] && [ "$BINDER" = no ]; then
+    if have modprobe; then
+        modprobe binder_linux 2>/dev/null || modprobe binder 2>/dev/null || true
+        for f in /dev/binder /dev/hwbinder /dev/vndbinder /dev/binderfs; do
+            [ -e "$f" ] && BINDER=present
+        done
+        if [ "$BINDER" = present ]; then kv "BINDER_LOAD=ok" "module loaded, device present"; else kv "BINDER_LOAD=failed" "modprobe binder_linux produced no device"; fi
+    else
+        kv "BINDER_LOAD=skipped" "modprobe not installed"
+    fi
+fi
+
 kv "BINDER=$BINDER" ""
 [ "$BINDER" = no ] && android_fail "no-binder-device"
 

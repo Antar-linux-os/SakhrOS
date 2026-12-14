@@ -20,7 +20,7 @@ configuration (sources.debian.org), not from memory:
 | `gnome-software` | 48.3-2 | replaced by our own store in v0.1 |
 | `labwc` | 0.8.3-1 | kept in the record: the nested-compositor path is closed |
 | `foot`, `grim`, `xvfb`, `imagemagick` | all present | the nested-compositor and screenshot tooling |
-| **binder in the kernel** | **NOT enabled**: `# CONFIG_ANDROID_BINDER_IPC is not set` | `debian/config/config` and `debian/config/config.cloud`, linux 7.3.8-1 |
+| **binder in the kernel** | **NOT enabled**: `# CONFIG_ANDROID_BINDER_IPC is not set` | `debian/config/config` and `debian/config/config.cloud`, checked in the 6.12.107-1 that trixie ships and again in 7.3.8-1 |
 
 ### The one thing Debian makes harder, and it is the Android pillar
 
