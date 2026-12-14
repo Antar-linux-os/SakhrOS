@@ -15,6 +15,24 @@ Arabic overview: [README.ar.md](README.ar.md)
 
 ---
 
+## It is a real Linux, and that is the difference that matters
+
+ChromeOS runs Android applications in a container too. The difference is what surrounds them: a
+ChromeOS device is an appliance. You install what the vendor allows, from the vendor's store, on a
+filesystem the vendor controls. SakhrOS is a **Linux distribution**: a package manager, a real
+filesystem, drivers, build tools, and thirty years of software.
+
+So every Linux application that exists for this distribution can be installed and run, beside the
+Android applications, under one shell. That is a larger difference than any single feature, and it
+is a fact about what a distribution is rather than a boast: an appliance is curated for you, a
+distribution is yours to use.
+
+It also sets the tone of this project. **Linux did not fail and is not being rescued here.** Linux
+is the reason any of this works: it owns the hardware, it has the drivers for machines nobody else
+still supports, and it is the layer that lends memory, files, network and GPU to everything above
+it. The Android layer and the macOS layer, where it exists, sit *inside* Linux rather than beside
+it.
+
 ## Why a distribution
 
 Combining Linux, Darwin and Android into one kernel is not possible, and this project does not
@@ -156,6 +174,7 @@ docs/limitations.md    constraints that cannot be engineered around today, each 
 docs/android-layer.md  Waydroid on our base: requirements, options, the init-system question
 docs/macos-layer.md    xnulinux and Darling: what they need, why neither is a working layer here yet
 docs/shell.md          Layer 3: what a unified shell can and cannot unify
+docs/prior-art.md      ChromiumOS components worth using, with the licence of each, checked
 CONTRIBUTING.md        how to help, and the honesty rules that apply to every claim in this repo
 NOTICE.md              upstream licences and what this project does not ship
 scripts/check-host.sh  read-only report on whether a machine can run each layer
