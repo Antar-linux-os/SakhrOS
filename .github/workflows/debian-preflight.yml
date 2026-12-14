@@ -14,6 +14,7 @@ name: debian preflight
 #   binder-stock      - and Debian's own kernel already ships binder as a module, so the stock kernel
 #                       may need nothing from us at all (binder-load-stock proves it loads)
 #   installer         - Calamares, the installer we configure, launching in Arabic
+#   installer-patched - our own Calamares build, which also loads Qt's translations
 #   waydroid-guest    - waydroid init inside a debootstrap guest, with the time each stage took
 #   binder-dkms-guest - DKMS inside a guest, and a kernel-upgrade rebuild through the postinst hook
 # None of them proves an Android window: that needs a binder device and a booted system.
@@ -424,6 +425,58 @@ jobs:
           path: |
             /tmp/calamares.log
             /tmp/weston.log
+          if-no-files-found: warn
+
+
+  # Our own Calamares build: the one change we cannot make from the outside is loading Qt's own
+  # translations, so the standard buttons follow the language. Long job - it builds Calamares.
+  installer-patched:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and install our patched Calamares
+        run: |
+          set -eux
+          sh scripts/installer/build-calamares-patched.sh /tmp/calamares-build
+
+      - name: Launch it in Arabic and assert Qt's translation is loaded
+        run: |
+          set -eux
+          apt-get install -y --no-install-recommends python3 qt6-l10n-tools qt6-translations-l10n \
+              xvfb imagemagick x11-utils locales \
+              libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
+              libxcb-render-util0 libxcb-image0 libxkbcommon-x11-0
+          mkdir -p /tmp/lang
+          curl -fsSL -o /tmp/lang/calamares_ar.ts \
+              https://raw.githubusercontent.com/calamares/calamares/v3.3.14/lang/calamares_ar.ts
+          sh scripts/installer/build-ar.sh /tmp/lang/calamares_ar.ts \
+              /usr/share/calamares/translations/calamares_ar.qm
+          touch /etc/locale.gen
+          grep -q '^ar_EG.UTF-8' /etc/locale.gen || echo 'ar_EG.UTF-8 UTF-8' >> /etc/locale.gen
+          locale-gen || true
+          Xvfb :99 -screen 0 1280x800x24 > /tmp/xvfb.log 2>&1 &
+          sleep 3
+          export DISPLAY=:99 QT_QPA_PLATFORM=xcb LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
+          set +e
+          timeout 240 calamares -d > /tmp/calamares.log 2>&1 &
+          sleep 75
+          import -window root /tmp/calamares-ar-patched.png; echo "CAPTURE_EXIT=$?"
+          tail -40 /tmp/calamares.log
+          set -e
+          grep -q 'Loaded Qt translation' /tmp/calamares.log
+          echo "QT_TRANSLATION_LOADED=yes"
+
+      - name: Upload the frame and the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-patched-frame
+          path: |
+            /tmp/calamares-ar-patched.png
+            /tmp/calamares.log
           if-no-files-found: warn
 
   waydroid-guest:
