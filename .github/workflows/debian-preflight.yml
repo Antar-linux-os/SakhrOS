@@ -224,6 +224,28 @@ jobs:
           path: /tmp/binder-load/qemu.log
           if-no-files-found: warn
 
+  # Debian's module gives /dev/binder but no binderfs (CONFIG_ANDROID_BINDERFS is not set). Ours can
+  # provide it, which is the one thing that makes our module more than a fallback for Waydroid.
+  binderfs-load:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Boot the guest with our module built with binderfs, and mount it
+        run: |
+          set -eux
+          MODE=binderfs sh scripts/binder-module/load-test-qemu.sh
+
+      - name: Upload the guest log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: binderfs-load-guest-log
+          path: /tmp/binder-load/qemu.log
+          if-no-files-found: warn
+
   binder-dkms:
     runs-on: ubuntu-latest
     container: debian:trixie

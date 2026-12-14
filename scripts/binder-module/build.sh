@@ -12,6 +12,12 @@
 # Usage:
 #   sh scripts/binder-module/build.sh            # build for the running kernel
 #   KVER=6.12.117-amd64 sh scripts/binder-module/build.sh
+#   WITH_BINDERFS=1 sh scripts/binder-module/build.sh    # also provide /dev/binderfs
+#
+# WITH_BINDERFS matters: Debian's shipped module has CONFIG_ANDROID_BINDERFS unset, so it offers only
+# /dev/binder. Waydroid needs binder,hwbinder and vndbinder to exist for its multi-device setup, which
+# is what binderfs provides. That is the reason our own module is worth keeping even though Debian now
+# ships binder.
 #
 # Status: proven to BUILD in CI against Debian 13's kernel headers. NOT yet proven to LOAD on a
 # booted Debian system - that is the next step and it needs hardware.
@@ -19,6 +25,7 @@
 set -eu
 
 KVER="${KVER:-$(uname -r)}"
+WITH_BINDERFS="${WITH_BINDERFS:-0}"
 WORK="${WORK:-/tmp/binder-module}"
 say() { printf '%s\n' "$*"; }
 
@@ -63,14 +70,21 @@ ls "$WORK/src/drivers/android" || { say "STOP: drivers/android not found in the 
 mkdir -p "$WORK/build"
 cp "$WORK"/src/drivers/android/binder.c "$WORK"/src/drivers/android/binder_alloc.c \
    "$WORK"/src/drivers/android/*.h "$WORK/build"/ 2>/dev/null || true
-# binderfs is left out on purpose: its symbols collide with the definitions Debian's headers already
-# provide, and Waydroid only needs the plain /dev/binder character device. If binderfs turns out to be
-# required, that is a separate patch to write, not a flag to flip.
-cat > "$WORK/build/Makefile" <<'MK'
+if [ "$WITH_BINDERFS" = "1" ]; then
+    cp "$WORK"/src/drivers/android/binderfs.c "$WORK/build"/ 2>/dev/null || {
+        say "STOP: no binderfs.c in the source tarball"; exit 1; }
+    cat > "$WORK/build/Makefile" <<'MK'
+obj-m := binder_linux.o
+binder_linux-y := binder.o binder_alloc.o binderfs.o
+ccflags-y += -I$(src) -DCONFIG_ANDROID_BINDERFS
+MK
+else
+    cat > "$WORK/build/Makefile" <<'MK'
 obj-m := binder_linux.o
 binder_linux-y := binder.o binder_alloc.o
 ccflags-y += -I$(src)
 MK
+fi
 
 say "== sources:"
 ls "$WORK/build" | head -20

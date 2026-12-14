@@ -9,6 +9,7 @@
 # Usage:
 #   sh scripts/binder-module/load-test-qemu.sh              # our DKMS module, built here
 #   MODE=stock sh scripts/binder-module/load-test-qemu.sh   # Debian's own shipped binder module
+#   MODE=binderfs sh scripts/binder-module/load-test-qemu.sh  # our module, built with binderfs
 # Output ends with GUEST_BINDER=present|absent and exits non-zero when absent.
 #
 # MODE=stock exists because Debian 13's amd64 kernel turns out to ship binder_linux as a module
@@ -61,7 +62,11 @@ if [ "$MODE" = "stock" ]; then
     modinfo "$SHIPPED" | head -12 || true
 else
     say "== building the module"
-    WORK=/tmp/binder-module KVER="$KVER" sh scripts/binder-module/build.sh
+    if [ "$MODE" = "binderfs" ]; then
+        WORK=/tmp/binder-module KVER="$KVER" WITH_BINDERFS=1 sh scripts/binder-module/build.sh
+    else
+        WORK=/tmp/binder-module KVER="$KVER" sh scripts/binder-module/build.sh
+    fi
     MOD=/tmp/binder-module/build/binder_linux.ko
 fi
 [ -f "$MOD" ] || { say "STOP: module not available"; exit 1; }
