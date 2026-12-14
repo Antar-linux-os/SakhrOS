@@ -7,6 +7,7 @@ nothing unless you pass `--apply`.
 |---|---|---|
 | `check-host.sh` | no, reads only | verified on Linux x86_64 |
 | `waydroid-preflight.sh` | no, reads only | verified on Linux x86_64 (correctly reports not ready) and in the Alpine CI job |
+| `waydroid-nested-session.sh` | starts labwc and leaves it running | **verified in CI** on Alpine 3.25, without Waydroid |
 | `waydroid-bootstrap.sh` | only with `--apply` | **experimental, never run end to end by this project** |
 
 ## check-host.sh
@@ -19,6 +20,18 @@ Reports the machine, the init system, whether the session is Wayland, the kernel
 needs, whether a binder driver is present, the GPU, and two verdicts: `WAYDROID_READY` and
 `MACOS_LAYER_AVAILABLE`. Where it cannot determine something it prints `unknown` rather than
 guessing.
+
+## waydroid-nested-session.sh
+
+```sh
+sh scripts/waydroid-nested-session.sh                  # start labwc nested in the X11 session
+sh scripts/waydroid-nested-session.sh --client foot --screenshot /tmp/n.png
+```
+
+The v0.1 path: the desktop is not replaced. labwc runs as an X11 client of the running LXQt session
+with software rendering, Waydroid becomes its client, and Android windows appear inside the existing
+desktop. Verified in CI on Alpine 3.25 with a Wayland client and screenshots; not yet with Waydroid
+itself, which needs a binder device.
 
 ## waydroid-bootstrap.sh
 

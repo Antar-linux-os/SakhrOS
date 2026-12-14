@@ -129,10 +129,12 @@ docs/limitations.md          constraints that cannot be engineered around, each 
 docs/shell.md                the desktop: what can and cannot be unified
 docs/prior-art.md            ChromiumOS components worth using, with the licence of each, checked
 docs/macos-layer.md          the Darwin research track: XNU and the BSD userland, and its licence gate
+docs/waydroid-runbook.md     the manual procedure for waydroid init on a booted system, untested
 CONTRIBUTING.md              how to help, and the honesty rules that apply to every claim
 NOTICE.md                    upstream licences and what this project does not ship
 scripts/check-host.sh        read-only report on a machine
 scripts/waydroid-preflight.sh  the gate: can this system run the Android layer right now
+scripts/waydroid-nested-session.sh  labwc nested in the X11 session (proven in CI)
 scripts/waydroid-bootstrap.sh  experimental Waydroid setup for Alpine
 LICENSE                      GPL-3.0 for this project's own code
 ```

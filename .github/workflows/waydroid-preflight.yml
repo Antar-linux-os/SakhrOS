@@ -40,6 +40,14 @@ jobs:
           echo "--- dependency tree of waydroid:"
           apk info -R waydroid || true
 
+      - name: Record the flags waydroid 1.6.3 actually takes
+        run: |
+          set +e
+          echo "--- waydroid init --help"
+          waydroid init --help 2>&1 || true
+          echo "--- waydroid --help"
+          waydroid --help 2>&1 | head -40 || true
+
       - name: Run the preflight
         run: |
           # This job's shell is sh, not bash, so no PIPESTATUS: write the report to a file and

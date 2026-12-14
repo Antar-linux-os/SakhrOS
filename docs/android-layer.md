@@ -54,7 +54,9 @@ machine, not a kernel project.
 
 | Claim | Status | What proves it |
 |---|---|---|
-| `waydroid init` completes on our base | **unverified** | one run on a booted system, output pasted into issue #10 |
+| The packages install on our Alpine version, and the OpenRC service is `waydroid-container` | **verified in CI** (run 49374256085) | done; recorded above |
+| A nested wlroots compositor runs inside the X11 session and renders a Wayland client | **verified in CI** (run 49374756788) | done; `scripts/waydroid-nested-session.sh` |
+| `waydroid init` completes on our base | **unverified** | one run on a booted system, per [waydroid-runbook.md](waydroid-runbook.md), output pasted into issue #10 |
 | `/dev/binder` (or binderfs) exists at runtime | **unverified** | `scripts/waydroid-preflight.sh` on the installed system, issue #9 |
 | An Android window appears as a normal window in multi-window mode | **unverified** | a screenshot, issue #1 item 1.5 |
 | Memory cost of the Android layer | **unverified**; the 4 GB figure in the docs is a planning floor, not a measurement | `free -h` and `waydroid status` after an application is open |

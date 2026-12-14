@@ -61,7 +61,13 @@ Wayland surfaces and needs a Wayland session.
   impossible, that migration comes back to the owner as a separate decision with its cost, and is not
   started on the way.
 
-**Proof:** a native window and an Android window appear as two windows in the same desktop. Issue #8.
+**Mechanism proven in CI on 2026-12-14** (run 49374756788): labwc runs as an X11 client of an X
+server on Alpine 3.25, renders a Wayland client, and both the nested compositor and the X root were
+captured as screenshots. The shipped script is `scripts/waydroid-nested-session.sh`, and the CI job
+calls that script rather than a copy of it.
+
+**Still unproven:** Waydroid itself inside that nested compositor, which needs a binder device and a
+booted system. Issue #8.
 
 ### S3. Waydroid installed and initialised on the base
 
@@ -69,7 +75,8 @@ Wayland surfaces and needs a Wayland session.
 Android image downloaded once. All packaged; nobody has run it on our base yet. Issue #10.
 
 **Proof:** `waydroid status` reports the session running, on a booted system, output pasted in the
-issue.
+issue. The exact procedure, its failure modes and the evidence to attach are in
+[waydroid-runbook.md](waydroid-runbook.md).
 
 ### S4. binder at runtime, not just in the config
 
