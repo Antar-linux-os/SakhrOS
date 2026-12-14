@@ -68,10 +68,38 @@ is which.
 | Android applications on Linux, sharing the kernel | **Waydroid** - https://waydro.id/ | Working, packaged widely, multi-window mode gives each Android window its own Wayland surface |
 | macOS applications on Linux, by loading the macOS kernel | **xnulinux** - https://github.com/AFK-surf/xnulinux/ | Real and running, but new, arm64-only, and it needs a macOS system disk the user makes on a Mac |
 | macOS applications on Linux, by translating the APIs | **Darling** - https://www.darlinghq.org/ | Long-running and incomplete: many command-line tools work, GUI support is in active development |
+| Linux + Android + one company's own shell, shipped at scale | **ChromeOS** (ARC/ARC++) - https://lwn.net/Articles/701964/ and https://chromium.googlesource.com/chromiumos/platform2/+/master/arc/container/bundle/README.md | Solved shape: Android applications run in a Linux container while the ChromeOS desktop runs normally, on millions of devices |
 | All three behind one shell, in one distribution | **nobody** | This is the project |
 
 On x86_64 the only macOS route today is **Darling, and it is incomplete**. Anyone who tells you
 macOS applications work today on x86 Linux is describing something they have not run.
+
+### How close is the prior art, honestly
+
+Closer than the brief implies, and the README should say so before anyone else does.
+
+**ChromeOS is the Linux kernel plus Android applications in a Linux container plus its own shell**,
+shipped by Google at scale since 2016. That is the same shape as layers 1 and 2 here, and it means
+"Linux + Android + a unified desktop" is not unprecedented: it is a solved shape that one company
+ships to millions of devices.
+
+Worth knowing, because it is a real design fork: ChromeOS later moved Android out of the container
+and into a virtual machine (ARCVM) for security and updatability
+(https://chromeos.dev/en/posts/making-android-runtime-on-chromeos-more-secure-and-easier-to-upgrade-with-arcvm,
+https://chromium.googlesource.com/chromiumos/platform2/+/HEAD/arc/README.md). Waydroid is the
+container approach, and this project is built on it. That difference is recorded here so nobody is
+surprised by it later.
+
+So what is actually uncommon in SakhrOS is not the composition. It is:
+
+- an **Arabic-first desktop**, designed right-to-left rather than translated into it, built for an
+  ordinary user rather than for a developer;
+- that composition, in a distribution whose owner's test is "can my non-technical friend use it".
+
+That is rare, and it is worth the work. **The part nobody has done is macOS applications on Linux,
+and that is the part this project is not doing on x86.** No claim in this repository should be read
+as "nobody has built this before": what nobody has built is the Arabic desktop on top of a
+composition ChromeOS has already proved.
 
 ## What is verified, what is planned, what does not work
 

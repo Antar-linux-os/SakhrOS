@@ -225,11 +225,13 @@ Almost nothing here is invention, and the docs should not imply otherwise:
 | A Wayland compositor on macOS | **Wawona** | study it as the mirror image |
 | Running macOS userspace on Linux by loading XNU | **xnulinux** (https://github.com/AFK-surf/xnulinux/) | integrate where it exists; arm64 only |
 | Running macOS software on Linux by translating APIs | **Darling** (https://www.darlinghq.org/) | the only macOS route on x86 today, and incomplete |
+| Linux + Android in a container + a vendor's own shell, at scale | **ChromeOS** ARC/ARC++ (https://lwn.net/Articles/701964/) | proof that layers 1 and 2 compose; also a design warning: Google later moved Android to a VM (ARCVM) |
 
-The genuinely new part is the **combination**: all three application sources behind one shell, in
-one distribution, with one installer and one look. Nobody has done that. Everything inside it
-exists somewhere already, which makes it integration work of a hard kind - not a research
-problem, except for macOS on x86, where the honest answer today is "not available".
+The combination of all three application sources behind one shell is uncommon rather than new, and
+one part of it is well trodden: ChromeOS has shipped Linux plus Android-in-a-container plus its own
+shell for years. What is genuinely rare is the desktop we are putting on top - Arabic-first,
+designed right-to-left, for an ordinary user rather than a developer. What is genuinely undone is
+macOS on Linux, and on x86_64 this project does not do it at all.
 
 ## 8. What is deliberately out of scope
 
