@@ -1,7 +1,8 @@
 # The Android layer (Waydroid)
 
-Status: **the kernel side is solved on Debian's amd64 kernel: binder ships as a module.** What is
-missing is binderfs, and `waydroid init` has not completed in our guest yet.
+Status: **the kernel side is ours to provide: our module with binderfs is the default**, because
+Debian's own kernel has binderfs off and Waydroid wants more than one binder device. `waydroid init`
+has not completed in our guest yet.
 
 ## Correction, 2026-12-14
 
@@ -34,26 +35,34 @@ Sources: https://github.com/waydroid/waydroid , https://docs.waydro.id/
 
 ### What Debian gives, and what it does not
 
-Debian's amd64 kernel ships `binder_linux.ko`. `modprobe binder_linux` is therefore the first thing to
-try, and on a stock Debian 13 system it is the whole of the kernel-side work.
+Debian's amd64 kernel ships `binder_linux.ko`, so `modprobe binder_linux` gives a `/dev/binder` on a
+stock Debian 13 system. What it does not give is **binderfs**: the shipped config has
+`# CONFIG_ANDROID_BINDERFS is not set`, and with binderfs off there is one device and nothing to hang
+`hwbinder` or `vndbinder` off. Waydroid wants those devices for its multi-instance setup, so our module
+provides binderfs and is the default.
 
-What Debian's module does not give is **binderfs**, because `CONFIG_ANDROID_BINDERFS` is unset. With
-binderfs compiled in, the module creates no `/dev/binder` of its own; instead a binderfs mount provides
-`binder-control`, and devices are created on demand (`BINDER_CTL_ADD`), which is what Android's init
-does at boot. Without binderfs there is one device, `/dev/binder`, and nothing to hang `hwbinder` or
-`vndbinder` off.
+With binderfs compiled in, the module creates no `/dev/binder` of its own; a binderfs mount provides
+`binder-control` instead, and each device is created on demand (`BINDER_CTL_ADD`), which is what
+Android's init does at boot. `scripts/binder-module/binderfs-add.c` does that in our tests because a
+test guest has no Android init to do it.
 
 Three options, in the order we now prefer them:
 
-- **A. Use Debian's module.** `modprobe binder_linux`, assert `/dev/binder`. Nothing to maintain, and it
-  follows Debian's kernel updates by itself. This is the default.
-- **B. Build our own module with binderfs**, DKMS-packaged, for the devices Debian's module cannot
-  provide. Kept as the tested fallback, and the answer if Waydroid's multi-instance support is needed.
-  Measured in CI: it builds, it loads, `/dev/binderfs` mounts, and binder, hwbinder and vndbinder can be
-  created in it. Rebuilding it for a kernel of a different series needs that series' source package;
-  see the note below.
+- **A. Our module, built with `WITH_BINDERFS=1`.** The default. Measured in CI: it builds, it loads, and
+  `/dev/binderfs` mounts. It is what gives binder, hwbinder and vndbinder. Cost: it has to be rebuilt
+  for each kernel, and rebuilding for a different kernel series needs that series' source package
+  (`linux-source-<series>`); the DKMS package extracts from the matching one.
+- **B. Debian's own module.** The fallback for anyone who does not need more than one binder device.
+  `modprobe binder_linux`, assert `/dev/binder`. Nothing to maintain, and it follows Debian's kernel
+  updates by itself. Measured in CI: it loads in a guest and `/dev/binder` appears.
 - **C. Ship our own kernel image.** Not chosen. It replaces the one part of the system Debian maintains
   best.
+
+### How long the test loop takes
+
+Measured in CI (run 49381269981): a full debootstrap of Debian 13, boot under QEMU with TCG, binder
+loaded, and `waydroid` started, in about 100 seconds. The loop is cheap, so measuring a thing is
+cheaper than reasoning about it.
 
 ### What is verified, and what is not
 

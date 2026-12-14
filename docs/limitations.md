@@ -167,7 +167,8 @@ from. The wrong version stood in this file and in issue #20 for part of a day, a
 here so the same mistake is not repeated: check the flavour's own config, not the shared one.
 
 **What it means.** Waydroid's kernel prerequisite is met on stock Debian for the single-device case.
-The remaining gap is binderfs, which our own DKMS-built module can provide.
+The devices Waydroid's multi-instance setup wants need binderfs, so our own module, built with
+`WITH_BINDERFS=1`, is the default and Debian's shipped module is the fallback.
 
 **Where it comes from.** `debian/config/amd64/config`, `debian/config/config` and
 `debian/config/config.cloud` of linux 6.12.117-1 and 6.12.121-1:
@@ -175,6 +176,6 @@ https://sources.debian.org/src/linux/ . The shipped module and its config: CI jo
 load: CI job `binder-load-stock`. Waydroid's requirement: https://wiki.archlinux.org/title/Waydroid and
 https://waydro.id/ .
 
-**Can we work around it?** Yes. `modprobe binder_linux` first; our module with binderfs where the extra
-devices are needed. Step S2 in [roadmap.md](roadmap.md), issue #20.
+**Can we work around it?** Yes, and we do: our module with binderfs is the default, Debian's module the
+fallback. Step S2 in [roadmap.md](roadmap.md), issue #20.
 
