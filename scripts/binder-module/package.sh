@@ -88,20 +88,27 @@ say "== assembling $SRC"
 rm -rf "$SRC"; mkdir -p "$SRC"
 cp "$WORK"/src/drivers/android/binder.c "$WORK"/src/drivers/android/binder_alloc.c "$WORK"/src/drivers/android/*.h "$SRC"/
 
-# binderfs is compiled in: Debian's own module has CONFIG_ANDROID_BINDERFS unset, so it offers one
-# device. Waydroid wants binder, hwbinder and vndbinder, which is what binderfs provides.
+# The module's object list comes from the kernel's own drivers/android/Makefile, so a kernel that
+# splits binder into more files than 6.12 did still builds. binderfs is added on top: Debian's own
+# module has CONFIG_ANDROID_BINDERFS unset and offers one device, while Waydroid wants binder, hwbinder
+# and vndbinder.
+OBJS=$(sed -n 's/^binder_linux-y[[:space:]]*+=[[:space:]]*//p' "$WORK/src/drivers/android/Makefile" 2>/dev/null | tr '\n' ' ')
+[ -n "$OBJS" ] || OBJS="binder.o binder_alloc.o"
+say "== objects from the kernel's Makefile: $OBJS"
+
 if [ "${WITH_BINDERFS:-1}" = "1" ]; then
     cp "$WORK"/src/drivers/android/binderfs.c "$SRC"/
-    cat > "$SRC/Makefile" <<'MK'
+    OBJS="$OBJS binderfs.o"
+    cat > "$SRC/Makefile" <<MK
 obj-m := binder_linux.o
-binder_linux-y := binder.o binder_alloc.o binderfs.o
-ccflags-y += -I$(src) -DCONFIG_ANDROID_BINDERFS
+binder_linux-y := $OBJS
+ccflags-y += -I\$(src) -DCONFIG_ANDROID_BINDERFS
 MK
 else
-    cat > "$SRC/Makefile" <<'MK'
+    cat > "$SRC/Makefile" <<MK
 obj-m := binder_linux.o
-binder_linux-y := binder.o binder_alloc.o
-ccflags-y += -I$(src)
+binder_linux-y := $OBJS
+ccflags-y += -I\$(src)
 MK
 fi
 
@@ -132,7 +139,11 @@ KVERS=$(
 
 for K in $KVERS; do
     say "== dkms build/install for $K"
-    dkms build   -m "$NAME" -v "$VER" -k "$K"
+    dkms build   -m "$NAME" -v "$VER" -k "$K" || {
+        say "BUILD_FAILED for $K; the compiler said:"
+        tail -40 "/var/lib/dkms/$NAME/$VER/build/make.log" || true
+        exit 1
+    }
     dkms install -m "$NAME" -v "$VER" -k "$K" --force
 done
 
