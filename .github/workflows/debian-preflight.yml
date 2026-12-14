@@ -366,13 +366,19 @@ jobs:
           # Xvfb rather than Weston: Calamares is Qt and Qt's xcb platform is a solved thing, while
           # weston's headless output had no size and its screenshooter asserted width > 0. libxcb-cursor0
           # is what Qt 6.5+ needs for the xcb plugin.
-          apt-get install -y --no-install-recommends xvfb libxcb-cursor0 imagemagick x11-utils
+          # The whole Qt xcb dependency set: with only libxcb-cursor0 Qt still reported "Could not load
+          # the Qt platform plugin xcb ... even though it was found", which is the message for a missing
+          # library inside the plugin rather than a missing plugin.
+          apt-get install -y --no-install-recommends \
+              xvfb imagemagick x11-utils \
+              libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
+              libxcb-render-util0 libxcb-image0 libxkbcommon-x11-0
           Xvfb :99 -screen 0 1280x800x24 > /tmp/xvfb.log 2>&1 &
           sleep 3
           export DISPLAY=:99
           export QT_QPA_PLATFORM=xcb
           set +e
-          timeout 240 calamares -l ar -d > /tmp/calamares.log 2>&1 &
+          QT_DEBUG_PLUGINS=1 timeout 240 calamares -l ar -d > /tmp/calamares.log 2>&1 &
           CALPID=$!
           sleep 75
           import -window root /tmp/calamares-ar.png; echo "CAPTURE_EXIT=$?"
