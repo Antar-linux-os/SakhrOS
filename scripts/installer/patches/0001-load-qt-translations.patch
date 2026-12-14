@@ -1,0 +1,58 @@
+From: SakhrOS <noreply@example.invalid>
+Subject: [PATCH] Load Qt's own translations at startup
+
+Calamares installs a translator for its own catalogue only, so Qt's standard strings - the buttons of
+QDialogButtonBox (Back / Next / Cancel) and a few others - stay in English whatever catalogue is
+installed. For a translated installer that is a visible half-translation.
+
+This loads qtbase_<locale> (falling back to the language without the region) from Qt's translations
+directory and installs it before the module manager runs.
+
+Prepared only, not sent upstream. See issue #25 in the SakhrOS repository.
+---
+diff --git a/src/calamares/CalamaresApplication.cpp b/src/calamares/CalamaresApplication.cpp
+--- a/src/calamares/CalamaresApplication.cpp
++++ b/src/calamares/CalamaresApplication.cpp
+@@ -30,6 +30,9 @@
+ #include <QDir>
+ #include <QFileInfo>
++#include <QLibraryInfo>
++#include <QLocale>
+ #include <QScreen>
+ #include <QTimer>
++#include <QTranslator>
+ 
+ /// @brief Convenience for "are the settings in debug mode"
+ static bool
+@@ -86,6 +89,30 @@ CalamaresApplication::init()
+     initBranding();
+ 
+     Calamares::installTranslator();
++
++    // Also load Qt's own translations: without them the standard dialog buttons stay English even
++    // when Calamares' catalogue is complete for the chosen language.
++    {
++        static QTranslator s_qtTranslator;
++        const QString localeName = QLocale().name();
++        const QString translationsDir = QLibraryInfo::path( QLibraryInfo::TranslationsPath );
++        const QStringList candidates { QStringLiteral( "qtbase_" ) + localeName,
++                                       QStringLiteral( "qtbase_" ) + localeName.left( 2 ) };
++        bool loaded = false;
++        for ( const QString& candidate : candidates )
++        {
++            if ( s_qtTranslator.load( candidate, translationsDir ) )
++            {
++                QCoreApplication::installTranslator( &s_qtTranslator );
++                cDebug() << "Loaded Qt translation" << candidate << "from" << translationsDir;
++                loaded = true;
++                break;
++            }
++        }
++        if ( !loaded )
++        {
++            cDebug() << "No Qt translation found for" << localeName << "in" << translationsDir;
++        }
++    }
+ 
+     setQuitOnLastWindowClosed( false );
+     setWindowIcon( QIcon( Calamares::Branding::instance()->imagePath( Calamares::Branding::ProductIcon ) ) );
