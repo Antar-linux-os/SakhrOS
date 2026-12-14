@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """apply-qt-translator.py - add Qt's own translations to Calamares' startup.
 
-Calamares installs a translator for its own catalogue only, so Qt's standard strings (Back / Next /
-Cancel) stay English whatever catalogue is installed. This inserts a small block into
-src/calamares/CalamaresApplication.cpp that loads qtbase_<locale> from Qt's translations directory.
+Calamares installs a translator for its own catalogue only, so Qt's own strings - QMessageBox and
+QFileDialog buttons, and the buttons QDialogButtonBox builds for a widget - stay English whatever
+Calamares catalogue is installed. This inserts a small block into src/calamares/CalamaresApplication.cpp
+that loads qtbase_<locale> from Qt's translations directory.
+
+What this does NOT fix, measured on Calamares 3.3.14: the Back / Next / Cancel buttons of the main window
+are QPushButtons created in CalamaresWindow.cpp, with their text taken from
+QCoreApplication::translate( CalamaresWindow::staticMetaObject.className(), "&Next", "@button" ). That
+context is an expression, not a string literal, so lupdate never extracts those calls and no catalogue in
+any language contains them. Fixing them is a separate change in CalamaresWindow.cpp (issue #27).
 
 Why a script and not only a patch file: a context patch against Debian's source failed one of its two
 hunks silently the first time (the build still succeeded, so the only symptom was a missing log line and

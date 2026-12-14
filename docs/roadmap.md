@@ -134,9 +134,19 @@ Measured on 2026-12-14, in CI:
 - Debian's package ships **no Arabic catalogue and no `/etc/calamares/settings.conf`**: it is the
   framework. Without settings Calamares refuses to start ("Cowardly refusing to continue startup without
   settings"). Our package therefore has to bring both the settings and the catalogue.
-- Compiling upstream `lang/calamares_ar.ts` (v3.3.14) with `lrelease` and installing it works, and the
-  installer comes up in Arabic and right to left: the welcome page, the sidebar and the module labels are
-  Arabic, with the language selector showing العربية.
+- Compiling upstream `lang/calamares_ar.ts` (v3.3.14) with `lrelease` works, and the installer comes up
+  in Arabic and right to left: the welcome page, the sidebar and the module labels are Arabic, with the
+  language selector showing العربية.
+- **Correction, measured 2026-12-15: that Arabic was not ours.** Calamares 3.3.14 loads its catalogue
+  from `<appDataDir>/lang/` and then from the copy compiled into the binary
+  (`src/libcalamares/utils/Retranslator.cpp`, `tryLoad()`), and `appDataDir()` is `/usr/share/calamares`
+  (`src/libcalamares/CalamaresConfig.h.in`). It never reads `/usr/share/calamares/translations/`, which
+  is where `build-ar.sh` had been installing ours. The log of run 49416514006 says
+  `.. Loaded QRC translation "calamares_" "ar_EG"` and shows no appdata line: every Arabic pixel in the
+  screenshots up to this date came from upstream's embedded catalogue, and our 447 strings were compiled,
+  round-tripped, and then loaded by nothing. `build-ar.sh` now writes
+  `/usr/share/calamares/lang/calamares_ar.qm` (with an `_ar_EG` copy for the exact locale name), and the
+  CI step fails unless the log line `Loaded appdata translation` appears (`CATALOGUE_LOADED=yes`).
 - **Upstream Arabic is 374 of 871 strings finished (42.9%)**. The rest fall back to English, which is
   why the partition module's "There are no partitions to install on." was English in our first
   screenshot.
@@ -146,17 +156,24 @@ Measured on 2026-12-14, in CI:
   if any of our strings could not be placed**, so coverage cannot regress quietly.
   Measured: **152 of 152 strings in the flow (100%), 447 of 882 in the whole file (50.7%)**. What is left
   is outside the flow: the QML variants of the same pages, the Plasma look-and-feel, the debug tools.
-- **One line still renders English although we translate it**: the partition requirement "There are no
-  partitions to install on." Our catalogue has it, the merge gate confirms it, and `build-ar.sh` now
-  round-trips the compiled `.qm` back to text with `lconvert` and finds the Arabic there
-  (`CATALOGUE_ROUNDTRIP=ok`). So the catalogue is not the problem: Calamares renders that one line from a
-  string it took before the translator was in place. It shows only on a machine with no disk, and it is
-  recorded in issue #26 rather than worked around.
-- **Qt's standard buttons stay English.** Calamares 3.3.14 never installs a Qt translator: its
-  `src/libcalamares/locale/Translation.cpp` has no reference to `qtbase_`, and a code search of the
-  project at that tag finds none. Installing `qt6-translations-l10n`, even under the region-suffixed
-  name, changes nothing - our own screenshots show Back / Next / Cancel in English. Fixing it is a small
-  patch to Calamares, which needs the owner's word before it goes anywhere. Issue #25.
+- **The partition requirement line** ("There are no partitions to install on.") renders English because
+  upstream's own Arabic file has it as `<translation type="unfinished"/>`. Our catalogue translates it and
+  the compiled `.qm` round-trips with the Arabic intact (`CATALOGUE_ROUNDTRIP=ok`); it will render once
+  our catalogue is the one Calamares loads, which the correction above fixes. Issue #26. An earlier note
+  here blamed the timing of the translator; that was wrong.
+- **Qt's own strings.** Calamares 3.3.14 never installs a Qt translator, so Qt's dialogs (QMessageBox,
+  QFileDialog, the buttons QDialogButtonBox builds) stay English. Debian ships `qtbase_ar.qm` only, with
+  no region-suffixed copies; Qt resolves the requested `qtbase_ar_EG` down to it. Our patch
+  (`scripts/installer/patches/0001-load-qt-translations.patch`, applied by anchor script) loads it, and
+  run 49416514006 logs `Loaded Qt translation "qtbase_ar_EG" from "/usr/share/qt6/translations"`. Debian's
+  Arabic covers `QPlatformTheme` `OK` ("حسنًا") and `Cancel` ("ألغِ") but not `Next`/`Back`. Prepared only,
+  not sent upstream; issue #25.
+- **The main window's Back / Next / Cancel are not Qt standard buttons.** `CalamaresWindow.cpp` creates
+  them as `QPushButton`s whose text comes from
+  `QCoreApplication::translate( CalamaresWindow::staticMetaObject.className(), "&Next", "@button" )`.
+  That context is an expression rather than a string literal, so lupdate never extracts those calls: no
+  catalogue in any language carries them, and neither ours nor Qt's can translate them. They need a
+  change in `CalamaresWindow.cpp`; that patch is prepared locally and not sent anywhere. Issue #27.
 
 First boot or the installer also sets up Waydroid's service and image behind a progress screen.
 

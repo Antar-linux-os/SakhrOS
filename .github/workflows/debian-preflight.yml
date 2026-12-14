@@ -353,15 +353,15 @@ jobs:
         run: |
           set -eux
           apt-get install -y --no-install-recommends python3 qt6-l10n-tools qt6-translations-l10n
-          mkdir -p /tmp/lang /usr/share/calamares/translations
+          mkdir -p /tmp/lang /usr/share/calamares/lang
           curl -fsSL -o /tmp/lang/calamares_ar.ts \
               https://raw.githubusercontent.com/calamares/calamares/v3.3.14/lang/calamares_ar.ts
           ls -l /tmp/lang/calamares_ar.ts
           # Fails if any string in our flow overlay could not be placed, so the coverage cannot regress
           # quietly. Prints the flow coverage and the whole-file figure.
           sh scripts/installer/build-ar.sh /tmp/lang/calamares_ar.ts \
-              /usr/share/calamares/translations/calamares_ar.qm
-          ls -l /usr/share/calamares/translations/
+              /usr/share/calamares/lang/calamares_ar.qm
+          ls -l /usr/share/calamares/lang/
           # Qt's own strings (Back / Next / Cancel) come from qtbase, not from Calamares.
           ls /usr/share/qt6/translations/qtbase_ar.qm && echo "QTBASE_AR=present" || echo "QTBASE_AR=missing"
           # Qt looks for qtbase_<locale>.qm with the full locale name; Debian ships qtbase_ar.qm. The
@@ -452,11 +452,11 @@ jobs:
               xvfb imagemagick x11-utils locales \
               libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
               libxcb-render-util0 libxcb-image0 libxkbcommon-x11-0
-          mkdir -p /tmp/lang
+          mkdir -p /tmp/lang /usr/share/calamares/lang
           curl -fsSL -o /tmp/lang/calamares_ar.ts \
               https://raw.githubusercontent.com/calamares/calamares/v3.3.14/lang/calamares_ar.ts
           sh scripts/installer/build-ar.sh /tmp/lang/calamares_ar.ts \
-              /usr/share/calamares/translations/calamares_ar.qm
+              /usr/share/calamares/lang/calamares_ar.qm
           touch /etc/locale.gen
           grep -q '^ar_EG.UTF-8' /etc/locale.gen || echo 'ar_EG.UTF-8 UTF-8' >> /etc/locale.gen
           locale-gen || true
@@ -471,6 +471,12 @@ jobs:
           set -e
           grep -q 'Loaded Qt translation' /tmp/calamares.log
           echo "QT_TRANSLATION_LOADED=yes"
+          # And prove OUR catalogue is the one on screen. Calamares logs "Loaded appdata translation" when
+          # it reads <appDataDir>/lang/, and "Loaded QRC translation" when it falls back to the copy built
+          # into the binary - which is what every run before 2026-12-15 did, because we installed the
+          # catalogue into translations/, a directory Retranslator.cpp never looks at.
+          grep -q 'Loaded appdata translation' /tmp/calamares.log
+          echo "CATALOGUE_LOADED=yes"
 
       - name: Upload the frame and the log
         if: always()

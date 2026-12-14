@@ -1,9 +1,17 @@
 From: SakhrOS <noreply@example.invalid>
 Subject: [PATCH] Load Qt's own translations at startup
 
-Calamares installs a translator for its own catalogue only, so Qt's standard strings - the buttons of
-QDialogButtonBox (Back / Next / Cancel) and a few others - stay in English whatever catalogue is
-installed. For a translated installer that is a visible half-translation.
+Calamares installs a translator for its own catalogue only. Qt's own strings - the standard buttons of
+QMessageBox and QFileDialog, the buttons QDialogButtonBox builds for a widget, and the like - are
+translated by qtbase_<locale>.qm, which nothing loads. For a translated installer that leaves Qt's
+dialogs in English.
+
+Measured, so this patch is not sold as more than it does: the Back / Next / Cancel buttons on the main
+window are NOT Qt standard buttons. CalamaresWindow.cpp creates them as QPushButtons and asks for their
+text with QCoreApplication::translate( CalamaresWindow::staticMetaObject.className(), "&Next", "@button" ).
+Because that context is an expression rather than a string literal, lupdate cannot extract those calls,
+so no catalogue in any language carries them and this patch cannot change them. They need a separate
+change (see issue #27 in the SakhrOS repository).
 
 This loads qtbase_<locale> (falling back to the language without the region) from Qt's translations
 directory and installs it before the module manager runs.

@@ -1,10 +1,17 @@
 #!/bin/sh
 # build-ar.sh - build the Arabic catalogue we ship for Calamares.
 #
-# Debian's calamares package ships no Arabic catalogue at all, and upstream's own Arabic file is 374 of
-# 871 strings finished (42.9%). This merges our flow overlay (ar-flow.ts) into upstream's file, compiles
+# Debian's calamares package ships no Arabic catalogue *file*; upstream's Arabic is compiled into the
+# binary instead (QRC), and it is 374 of 871 strings finished (42.9%). This merges our flow overlay (ar-flow.ts) into upstream's file, compiles
 # it, and prints what is translated where. It fails if any overlay entry could not be placed: a
 # translation that silently goes missing is worse than none.
+#
+# Where the compiled catalogue has to live, measured on Calamares 3.3.14 rather than assumed:
+# Retranslator.cpp tryLoad() looks in <appDataDir>/lang/ and then in the QRC embedded in the binary.
+# appDataDir() is CMAKE_INSTALL_FULL_DATADIR "/calamares" (CalamaresConfig.h.in), so /usr/share/calamares.
+# It never reads /usr/share/calamares/translations/, which is where this script used to write: the
+# catalogue was compiled, installed, round-tripped, and then loaded by nothing. All the Arabic in the
+# screenshots up to 2026-12-15 was upstream's QRC catalogue, not ours.
 #
 # Usage:
 #   sh scripts/installer/build-ar.sh [UPSTREAM.ts] [OUTPUT.qm]
@@ -12,7 +19,7 @@ set -eu
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 UPSTREAM="${1:-/tmp/calamares_ar.ts}"
-OUTPUT="${2:-/usr/share/calamares/translations/calamares_ar.qm}"
+OUTPUT="${2:-/usr/share/calamares/lang/calamares_ar.qm}"
 MERGED="${TMPDIR:-/tmp}/calamares_ar_merged.ts"
 
 say() { printf '%s\n' "$*"; }
@@ -33,6 +40,16 @@ fi
 mkdir -p "$(dirname "$OUTPUT")"
 "$LRELEASE" "$MERGED" -qm "$OUTPUT"
 ls -l "$OUTPUT"
+
+# Calamares asks for the exact locale name first ("calamares_ar_EG" under LANG=ar_EG.UTF-8) and lets Qt
+# shorten it to the language. Ship both names so neither route depends on that shortening.
+OUT_DIR=$(dirname "$OUTPUT")
+case "$(basename "$OUTPUT")" in
+    calamares_ar.qm)
+        cp "$OUTPUT" "$OUT_DIR/calamares_ar_EG.qm"
+        ls -l "$OUT_DIR/calamares_ar_EG.qm"
+        ;;
+esac
 
 # Compiling is not the same as keeping: round-trip the binary catalogue back to text and check that a
 # string we care about survived, so "the .qm has it" is evidence rather than an assumption.
