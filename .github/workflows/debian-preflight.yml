@@ -385,8 +385,11 @@ jobs:
           calamares --help 2>&1 | head -20 || true
           # 3.3 does not take "-l ar" (it answered "Unknown option 'l'"), so the language comes from the
           # environment, which is what QLocale::system() reads - and Qt needs a real UTF-8 locale, not C.
-          sed -i 's/^# *ar_EG.UTF-8/ar_EG.UTF-8/' /etc/locale.gen
-          locale-gen ar_EG.UTF-8 || true
+          apt-get install -y --no-install-recommends locales
+          touch /etc/locale.gen
+          grep -q '^ar_EG.UTF-8' /etc/locale.gen || echo 'ar_EG.UTF-8 UTF-8' >> /etc/locale.gen
+          locale-gen || localedef -i ar_EG -f UTF-8 ar_EG.UTF-8 || true
+          locale -a | grep -i ar_EG || echo "NO_AR_LOCALE"
           export LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
           set +e
           timeout 240 calamares -d > /tmp/calamares.log 2>&1 &
