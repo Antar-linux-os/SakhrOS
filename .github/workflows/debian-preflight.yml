@@ -7,6 +7,8 @@ name: debian preflight
 #   desktop           - GNOME 48 installs, and the baseline cost of the desktop is recorded
 #   binder-module     - the Android binder driver builds as a module against Debian's own kernel
 #                       headers, which is the decision the owner took on 2026-12-14
+#   binder-load       - and it LOADS: Debian's kernel boots under QEMU (TCG, no KVM on these
+#                       runners), the module is inserted inside the guest, /dev/binder is asserted
 # None of them proves an Android window: that needs a binder device and a booted system.
 
 on:
@@ -149,3 +151,23 @@ jobs:
           set -eux
           ls -l /tmp/binder-module/build/*.ko
           modinfo /tmp/binder-module/build/binder_linux.ko | head -20
+
+  binder-load:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Boot Debian's kernel under QEMU and load the module
+        run: |
+          set -eux
+          sh scripts/binder-module/load-test-qemu.sh
+
+      - name: Upload the guest log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: binder-load-guest-log
+          path: /tmp/binder-load/qemu.log
+          if-no-files-found: warn
