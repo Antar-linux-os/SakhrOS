@@ -53,6 +53,9 @@ have_headers() { ls -d /usr/src/linux-headers-"$SERIES".*-amd64 >/dev/null 2>&1;
 if ! have_headers; then
     apt_try "linux-headers-$SERIES-amd64" || true
 fi
+if ! have_headers; then
+    apt-get install -y --no-install-recommends linux-headers-amd64 || true
+fi
 # A series metapackage like linux-headers-7.3-amd64 does not exist on amd64; the headers come from
 # linux-headers-amd64 in whichever suite carries that series, so that one is installed explicitly from
 # backports when the plain install was a no-op (it already has the stable kernel's headers).
