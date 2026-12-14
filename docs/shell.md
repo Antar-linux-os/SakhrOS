@@ -1,88 +1,73 @@
-# Layer 3: the desktop shell
+# The desktop: a lightened GNOME in our style
 
-Status: **design only.** Nothing in this document is implemented in this repository. The shell is
-expected to be built on the sibling Sakhr project rather than from zero, because a working Arabic
-panel, menu, settings application and file manager already exist there for AntarLinuxOS.
+**The desktop is GNOME 48 on Debian 13, lightened and styled by us.** We do not build a shell. This
+page says exactly what is ours, what stops being ours, and what has to be measured.
 
-This is the layer that makes SakhrOS a product rather than a pile of containers, and it is also
-the layer where the project's promise is easiest to overstate. So it starts with what a unified
-shell can and cannot do.
+Decided by the project owner on 2026-12-14: a lightened version of GNOME, in our style.
 
-## What "unified" can mean, and cannot
+## What is ours
 
-| Property | Native apps | Android apps (Waydroid multi-window) |
+| Layer | What we ship | How it is proved |
 |---|---|---|
-| One window per application window | yes | yes |
-| Our decorations, focus rules, workspaces | yes | yes |
-| One launcher entry per app | yes | yes |
-| Shared keyboard shortcuts | yes | yes |
-| Our theme | yes | Android theme only |
-| Copy and paste between sources | yes | partial, through the container's clipboard bridge |
+| **Theme** | our colours, our typography, the Arabic font stack and its sizes, our wallpaper set, our mark | a screenshot of a fresh install, and the theme package named in the release notes |
+| **Defaults** | panel layout, favourites, Arabic as the session language, right-to-left behaviour, font sizes, dark/light choice | the `gsettings` values listed in the docs, applied by one package |
+| **The store** | our own store replacing GNOME Software, backed by apt instead of apk | the application opens, installs a package, and shows the result |
+| **The installer flow** | the sequence, the screens and the Arabic wording | a fresh install, no terminal |
+| **The session** | GNOME on Wayland, with our defaults applied at login | `XDG_SESSION_TYPE=wayland`, `XDG_CURRENT_DESKTOP=GNOME` |
 
-Both sources can be unified properly, and that is the whole window model. The one thing the shell
-cannot do is make an Android application look native: it themes itself.
+## What stops being code we maintain
 
-## The compositor
+- **The Sakhr shell**: panel, menu, quick settings, window management, its own session path. It stays
+  in its own repository as the reference for the look, and as the answer if we ever want our own shell
+  again - but it is no longer the desktop.
+- **The nested-compositor path**: labwc inside the X11 session. It existed to give Waydroid a Wayland
+  session without replacing the desktop; GNOME *is* a Wayland session, so the mechanism is closed. The
+  script and its CI proof stay as a record in [base-decision.md](base-decision.md).
+- **The window-model design** from the old architecture: GNOME owns window management now.
 
-A wlroots-family Wayland compositor, in the shape Sway demonstrates: one process owns the DRM/KMS
-outputs, the seats, the focus policy and the surfaces. On top of that, our own policy layer:
+The trade, plainly: we give up control of the window model, and we get a session that works, is
+maintained full time by people who do it well, and already satisfies the Android layer.
 
-- **window list**: one list, whatever the surface came from;
-- **focus**: last-focused, alt-tab across all sources, per-workspace;
-- **decoration**: server-side frames for clients that do not draw their own, so an Android window
-  and a native window get the same border;
-- **shortcuts**: a single keymap, so Super+E opens the file manager regardless of which application
-  is focused.
+## Lightening, and how it is measured
 
-Why Wayland and not X11: because Waydroid needs a Wayland session to present Android windows as
-real windows, and because a nested compositor is a box inside a box. This is the project's central
-engineering decision and it is recorded in [android-layer.md](android-layer.md).
+Lightening is real work and it is not asserted. The method:
 
-## The launcher
+1. **Baseline.** A clean Debian 13 GNOME install: the installed size of `gnome-shell` and
+   `gnome-software` from the CI `desktop` job, idle RAM after login (`free -m`, nothing open), and
+   ISO size.
+2. **Remove**, one category at a time, with a check after each:
+   - applications we do not ship (games, maps, weather, contacts, and the rest of what `gnome-core`
+     pulls in);
+   - extensions we do not load, plus the ones we add;
+   - background services we stop: tracker indexing, the software updater, the telemetry-adjacent ones;
+   - fonts and locales we do not need, keeping Arabic complete and correct.
+3. **Measure again** after each category, and keep the number that changed.
+4. **Publish both columns** - before and after - here, with the machine named.
 
-One index, three sources merged:
+A number in this table without a machine next to it is a claim, not a measurement.
 
-1. freedesktop `.desktop` entries from the native system;
-2. Waydroid's installed Android applications, queried from the container;
-3. our own applications (settings, store, installer).
+| Metric | Baseline | After lightening | Machine |
+|---|---|---|---|
+| Idle RAM after login | to be measured | to be measured | to be measured |
+| ISO size | to be measured | to be measured | to be measured |
+| Installed size of the desktop packages | recorded by the CI `desktop` job | - | Debian 13 container |
 
-One search field, one result list, one behaviour on click: ask the compositor for a window. Each
-entry carries a badge saying where it came from, because a user is entitled to know whether an
-application is native or inside a container.
+## The limit this choice accepts
 
-## Files
+A stripped GNOME will not run on a 768 MB machine. The shell process, its JavaScript runtime and the
+session's services cost more than that before an application opens. That is a consequence of choosing
+GNOME, stated here rather than discovered later. The answer for that hardware is a separate ultra-light
+edition, and it is not this one.
 
-The file manager is a native application over the Linux filesystem. It does not browse inside the
-Android container; that is Android's own file manager, launched as an Android application. We will
-not pretend a single tree exists, and we will not build a virtual union filesystem in the first
-version - it is a large amount of work that fails in confusing ways.
+## What must not break while lightening
 
-## Look and feel
+- **Arabic**: fonts, shaping, right-to-left layout in the shell, the panel and the store. A lightened
+  GNOME that renders Arabic badly is worse than a heavy one that renders it well.
+- **The Android layer's session**: Waydroid needs a Wayland session; removing a session component
+  carelessly can take that away.
+- **Recovery**: a user who removes something we shipped must still be able to log in.
 
-The owner's condition is that it looks good. "Good-looking" and "cheap to draw" still pull against
-each other, and the resolution is the one already established in the sibling project: no
-transparency by default, no compositor effect that costs a frame, animation that can be switched
-off entirely, and a look that does not resemble the toolkit it is built on. SakhrOS targets
-modern machines, but a desktop that feels slow never looks good.
+## Reference
 
-Theming across sources: our own applications and the shell follow our theme completely. Android
-applications follow Android theming. A consistent frame around each is achievable; a single visual
-language is not.
-
-## Single install
-
-One image, one installer, one first-run. Not "install a distribution, then configure a container,
-then load a kernel module". The installer prepares the Android container, and the user's first
-Android application opens without a terminal.
-
-This is Phase 4 and it is the hardest part to get right, because it is where every assumption
-above meets a real machine.
-
-## Reference projects
-
-- **Sway / wlroots** - compositor structure, protocol coverage, and how to keep policy separate
-  from mechanism.
-- **Waydroid multi-window** - the Android-to-Wayland boundary we depend on.
-- **Sakhr** - our own shell work for AntarLinuxOS: panel, menu, quick settings, file manager.
-
-We study and integrate; we do not fork them.
+- GNOME 48 in Debian 13: `gnome-core 1:48+2`, `gnome-software 48.3-2` (api.ftp-master.debian.org).
+- The old shell design, kept for the look and for history: the sibling Sakhr repository.

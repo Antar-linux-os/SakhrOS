@@ -16,7 +16,9 @@ configuration (sources.debian.org), not from memory:
 |---|---|---|
 | `wine` | **10.0~repack-6** | 11.0~repack-3 is in testing/unstable |
 | `waydroid` | **1.6.3+ds-3~bpo13+1** in trixie-backports | also 1.6.3+ds-3 in testing; backports must be enabled |
-| `labwc` | 0.8.3-1 | 0.20.3-1 in testing |
+| `gnome-core` (the desktop) | **1:48+2** | GNOME 48 |
+| `gnome-software` | 48.3-2 | replaced by our own store in v0.1 |
+| `labwc` | 0.8.3-1 | kept in the record: the nested-compositor path is closed |
 | `foot`, `grim`, `xvfb`, `imagemagick` | all present | the nested-compositor and screenshot tooling |
 | **binder in the kernel** | **NOT enabled**: `# CONFIG_ANDROID_BINDER_IPC is not set` | `debian/config/config` and `debian/config/config.cloud`, linux 7.3.8-1 |
 

@@ -1,158 +1,166 @@
 # Roadmap
 
 > **Four kinds of applications - Windows, Android, Linux, and Darwin - on one Arabic-first desktop,
-> open source.** Three are engineering (Wine, Waydroid, and Linux itself); Darwin is research with no
-> promises. The base is **Debian 13 (trixie)**.
+> open source.** Three are engineering (Wine, Waydroid, Linux itself); Darwin is research with no
+> promises. The base is **Debian 13 (trixie)** and the desktop is **a lightened GNOME in our style**.
 
 ## v0.1, stated once
 
-> **v0.1 is the Debian base + the Sakhr shell as the desktop + an Android window working + one
+> **v0.1 is the Debian base + a lightened GNOME in our style + an Android window working + one
 > x86_64 ISO.**
 
-Nothing else is in it. No Windows application in the definition of done, no macOS application layer
-at all, no ARM64, no edition split, no new compositor.
+Nothing else is in it: no Windows application in the definition of done, no macOS layer, no ARM64,
+no edition split.
 
 Owner's acceptance test: easy for an ordinary user, a good-looking interface.
 
-## What the base change means, honestly
+## The desktop decision, and what it changes
 
-The base moved from Alpine to Debian on the owner's instruction (2026-12-14). The reason is one line:
-Debian is glibc, and that removes the musl class of problems. What that costs and buys:
+The desktop is GNOME, lightened and styled by us - not a shell we build. That removes the hardest
+part of the old plan (our own compositor and window management) and hands us the session Waydroid
+needs, because GNOME is Wayland.
 
-| Thing | Status after the move |
+| What | After the decision |
 |---|---|
-| **The Sakhr shell** - panel, menu, settings, file manager, the look | **Transfers as-is.** It is Qt6 and our own code; it does not know what distribution it is on. |
-| **The installer flow** - the sequence a user goes through | **Transfers as a design.** The code has to be repackaged for Debian's installer tooling; the flow, the screens and the Arabic wording stay. |
-| **The store** | **Rebuilt.** It was a GUI over `apk`; on Debian it becomes a GUI over `apt`. Same idea, different plumbing. |
-| **Wine** | **Easier.** `wine` 10.0 is in trixie itself; on Alpine it was a community package built against musl. |
-| **Waydroid** | **Harder in one specific way:** Debian's kernel does **not** enable binder (`# CONFIG_ANDROID_BINDER_IPC is not set`), while Alpine's did. A kernel plan is now step one. |
-| **The nested-compositor mechanism** | **Transfers as-is** - it is a wlroots property, and it is re-proven on Debian in CI. |
-| **Everything musl** | **Gone.** Prebuilt binaries, proprietary applications and Wine's assumptions stop being a category of bug. |
+| **Theme**: colours, typography, the Arabic font stack, wallpaper, the mark | **Ours, and it is the visible product.** A GTK theme plus a set of defaults, not a fork |
+| **Defaults**: panel layout, favourites, font sizes, Arabic as the session language, RTL behaviour | **Ours**, as configuration we ship and can prove with a screenshot |
+| **The store** | **Ours**, replacing GNOME Software; the UI work from Sakhr carries over, the backend becomes apt |
+| **The installer flow** | **Ours as a flow and as Arabic wording**; the code is repackaged for Debian's tooling |
+| **The Sakhr shell itself** - panel, menu, window management, its own compositor path | **Stops being code we maintain.** Kept in its own repository as the reference for the look, and as the answer if we ever want our own shell again |
+| **The nested-compositor path** | **Closed.** GNOME is the Wayland session, so Waydroid has what it needs without a compositor inside a compositor |
 
-The full investigation of the Alpine base, with its measurements and its CI run ids, is kept in
-[base-decision.md](base-decision.md).
+The honest summary: we stop writing a desktop and start shipping one that looks and behaves like ours.
 
 ## Definition of done for v0.1
 
-1. One x86_64 ISO of a Debian 13 base boots to the Sakhr shell on a machine we have.
+1. One x86_64 ISO of a Debian 13 base boots to the styled GNOME session on a machine we have.
 2. An Android application opens as an ordinary window beside a native window.
 3. The installer works, and a user who has never seen Linux reaches the desktop without a terminal.
-4. The memory cost of the Android layer is measured and written down, replacing the planning figure.
-5. `scripts/preflight.sh` passes on the installed system.
-6. What does not work is listed in the release notes, with the same honesty as the docs.
+4. Idle RAM and ISO size are measured **before and after** the lightening, and both numbers are in
+   the docs.
+5. The memory cost of the Android layer is measured and written down, replacing the planning figure.
+6. `scripts/preflight.sh` passes on the installed system.
+7. What does not work is listed in the release notes, with the same honesty as the docs.
 
 ## Ordered steps
-
-Each step names what proves it. A step is done when the proof exists, not when the code is written.
 
 ### S1. What Debian provides (done)
 
 Measured on 2026-12-14 from Debian's package index and Debian's kernel configuration. Result in
-[base-decision.md](base-decision.md). The two headlines: everything the pillars need is packaged for
-trixie or trixie-backports, **and the kernel has no binder**, which inverts the situation the Alpine
-base had.
+[base-decision.md](base-decision.md). Headlines: Wine 10.0 and GNOME 48 are in trixie, Waydroid 1.6.3
+is in trixie-backports, **and the kernel has no binder**.
 
-### S2. A kernel with binder (the new first blocker)
+### S2. A kernel with binder (the first blocker)
 
-Waydroid cannot start without a binder driver. Debian does not enable it. Two honest options, in
-order of preference:
+Waydroid cannot start without a binder driver and Debian does not enable one. Two options, in order of
+preference:
 
-- **A. Build the module** from the Debian kernel source with `CONFIG_ANDROID_BINDER_IPC=m` and ship it
-  as a DKMS-style package. Keeps Debian's kernel, small to ship, needs care at every kernel update.
-- **B. Ship our own kernel image** with the option on. Heavier and slower to iterate, but it removes
-  the "did the module survive the update" question entirely.
+- **A. Build the module** from Debian's kernel source with `CONFIG_ANDROID_BINDER_IPC=m`, ship it as a
+  DKMS-style package. Keeps Debian's kernel; needs care at every kernel update.
+- **B. Ship our own kernel image** with the option on. Heavier, but it removes the update question.
 
-**Proof:** `ls /dev/binder*` on a booted Debian system built from our ISO, and
-`scripts/preflight.sh` reporting `BINDER=present`. Issue #20.
+**Proof:** `/dev/binder*` exists on a booted system from our ISO, and `scripts/preflight.sh` reports
+`BINDER=present`. Issue #20.
 
-### S3. Waydroid from Debian's own backports
+### S3. Waydroid from Debian's backports
 
-`apt install waydroid` with trixie-backports enabled, its service started, `waydroid init` completed.
-The package is Debian's, not ours.
+`apt install waydroid` with trixie-backports enabled, the service started, `waydroid init` completed.
 
-**Proof:** the CI `packages` job proves the package resolves and its unit exists; the runtime proof is
-`waydroid status` on a booted system. Issue #10.
+**Proof:** the CI `packages` job proves the package and its unit; `waydroid status` on a booted system
+proves the rest. Issue #10.
 
-### S4. The nested compositor on Debian
+### S4. An Android window, on a booted system
 
-The desktop is not replaced: labwc runs as an X11 client of the running session and Waydroid becomes
-its client. The mechanism is proven on Alpine and re-proven on Debian in CI
-(`scripts/waydroid-nested-session.sh`).
+The step CI cannot do: [waydroid-runbook.md](waydroid-runbook.md).
 
-**Proof:** a native window and an Android window as two windows in the same desktop. Issue #8.
+**Proof:** a frame of an Android window in the GNOME session, plus `waydroid status` and `free -h`.
 
-### S5. An Android window, on a booted system
+### S5. Lighten GNOME, and measure it
 
-The step CI cannot do. Procedure and evidence list: [waydroid-runbook.md](waydroid-runbook.md).
+Real work, and it is measured rather than asserted. The baseline comes first: the CI `desktop` job
+records the installed size of `gnome-shell` and `gnome-software` on a clean trixie, and the first ISO
+records idle RAM after login.
 
-**Proof:** a frame of an Android window in our desktop, plus `waydroid status` and `free -h`.
+What gets removed, decided by measurement and written down as a list:
 
-### S6. Where the images live (decided)
+- applications we do not ship (GNOME's games, maps, weather, contacts, and the rest of the
+  `gnome-core` defaults we do not want);
+- extensions we do not load, and the ones we add;
+- background services we stop (tracker indexing, the software updater, the telemetry-adjacent bits);
+- fonts and locales we do not need, keeping Arabic complete.
 
-Fetch at first run with a visible progress screen; if the images are already on the USB or at a path
-the user picks, use them and skip the download. The ISO stays small enough to raw-write from a phone,
-and an offline install stays possible.
+**Proof:** idle RAM and ISO size, before and after, as numbers in [shell.md](shell.md). Issue #21.
 
-### S7. One launcher, one window model
+### S6. The style package
 
-The Sakhr launcher indexes native, Android and (later) Windows applications; focus, shortcuts and
-decorations come from one place.
+One package that carries the theme, the fonts, the wallpaper, the mark, the panel defaults, Arabic as
+the session language, and our store in place of GNOME Software.
 
-**Proof:** the Super-key search finds an application from each source by name and opens it.
+**Proof:** a screenshot of a fresh install, and `gsettings` values listed in the docs. Issue #22.
+
+### S7. One launcher, one store
+
+GNOME's application grid shows native, Android and (later) Windows applications; our store installs
+native packages.
+
+**Proof:** an Android application appears in the grid and opens from it.
 
 ### S8. The installer prepares the layers, with no terminal
 
-First boot or the installer sets up Waydroid's service and image. The user sees a progress screen,
-not a shell.
+First boot or the installer sets up Waydroid's service and image behind a progress screen.
 
-**Proof:** a fresh install from the ISO on a machine that has never seen Linux.
+**Proof:** a fresh install on a machine that has never seen Linux.
 
 ### S9. Build one ISO and test it
 
 CI builds it; a VM run walks the definition of done; the release notes carry the limits.
 
-## The Windows pillar, outside v0.1
+## The limit this choice accepts
 
-Wine is easier on Debian than it was on Alpine, and it is already proven executing Windows code in CI.
+**A stripped GNOME will not run on a 768 MB machine.** GNOME's session, its shell process and its
+JavaScript runtime cost more than that before any application opens. That is a known consequence of
+choosing GNOME, it is stated here rather than discovered later, and the answer for that hardware is a
+separate ultra-light edition - not this one. v0.1 targets modern machines with 4 GB and up.
+
+## The Windows pillar, outside v0.1
 
 | # | Step | Proves |
 |---|---|---|
-| W1 | Wine installs on Debian 13 and executes a Windows binary headlessly | the `wine` job in `debian-preflight.yml`, `WINE_EXEC=ok` |
+| W1 | Wine installs on Debian 13 and executes a Windows binary headlessly | the `wine` CI job, `WINE_EXEC=ok` |
 | W2 | One named, freely available Windows application runs in the desktop | a frame of it, and its name in the docs |
 | W3 | A `.exe` from the file manager runs and appears in the launcher | a screenshot and the launcher entry |
 | W4 | The limits are written down: 32-bit, .NET, GPU-heavy | one tested example per limit |
 
 ## Research track, outside everything: Darwin
 
-XNU and the BSD userland Apple publishes as open source, and what of it could be built for x86_64.
 Scope, sources and the licence gate (APSL-2.0 does not combine with our GPL-3.0) are in
-[macos-layer.md](macos-layer.md). No dates, no place in v0.1.
-
-Going last costs nothing today: the closest commercial product, FlowOS, ships Mac support as a
-preview with two working applications, off by default - https://flowos.veloticstudios.com/apps .
+[macos-layer.md](macos-layer.md). No dates, no place in v0.1. Going last costs nothing today: the
+closest commercial product, FlowOS, ships Mac support as a preview with two working applications, off
+by default - https://flowos.veloticstudios.com/apps .
 
 ## What could stop v0.1
 
 - **binder on Debian.** If neither the module nor our own kernel proves stable, the Android pillar
-  slips and v0.1 becomes a Debian desktop with the Sakhr shell and Wine.
-- **The session.** If labwc nested in the desktop cannot host an Android window acceptably, the
-  fallback is a native Wayland session - a separate decision for the owner, not started on the way.
-- **ISO budget.** Wine and the Android images together are well over a gigabyte; what ships and what
-  is fetched is a product decision.
+  slips and v0.1 becomes a Debian desktop with the style package and Wine.
+- **Lightening GNOME without breaking it.** Removing a service that something else depends on is how a
+  desktop becomes unreliable; every removal needs its own check.
+- **ISO budget.** Wine and the Android images together are well over a gigabyte.
 
 ## Relationship to the issues
 
 | Issue | Step |
 |---|---|
-| #1 Linux + Android on one machine | S1-S5 |
-| #3 the unified shell | S4, S7 |
+| #1 Linux + Android on one machine | S1-S4 |
 | #4 one image, one install | S8, S9 |
-| #8 Waydroid requires a Wayland session | S4 |
-| #9 binder must be verified | S2 (now against Debian, where it is missing) |
+| #8 Waydroid requires a Wayland session | **closed by the desktop choice**: GNOME is Wayland |
+| #9 binder must be verified | S2 |
 | #10 Waydroid on our base | S3 |
 | #11 ARM-only Android apps on x86_64 | out of scope, documented |
 | #13 GPU support is uneven | risk above |
-| #14-#18 ChromiumOS components worth studying | after v0.1; sommelier (#14) informs S4 |
+| #14-#18 ChromiumOS components worth studying | after v0.1 |
 | #19 Darwin research track | beside everything, outside v0.1 |
 | #20 Debian kernel has no binder | S2 |
+| #21 lighten GNOME and measure it | S5 |
+| #22 the style package | S6 |
 | #2, #5, #6, #7, #12 | closed: macOS applications, Aqua and Cocoa were cut |
+| #3 the unified shell | **superseded**: the desktop is GNOME, styled by us |

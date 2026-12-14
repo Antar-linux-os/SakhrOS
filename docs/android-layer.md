@@ -16,7 +16,7 @@ Sources: https://github.com/waydroid/waydroid , https://docs.waydro.id/
 |---|---|---|
 | `waydroid` package | **1.6.3+ds-3~bpo13+1 in trixie-backports** (1.6.3+ds-3 in testing) | api.ftp-master.debian.org/madison |
 | LXC | packaged in Debian | Debian index |
-| A Wayland session | **not yet**: the Sakhr shell runs on X11 today; labwc is packaged (0.8.3) and the nested mechanism is proven in CI | [shell.md](shell.md), CI `nested-compositor` job |
+| A Wayland session | **satisfied by the desktop choice**: GNOME 48 runs Wayland, so Waydroid has the session it needs without a compositor inside a compositor | [shell.md](shell.md) |
 | **binder driver in the kernel** | **MISSING**: `# CONFIG_ANDROID_BINDER_IPC is not set` in `debian/config/config` and `debian/config/config.cloud` (linux 7.3.8-1) | sources.debian.org |
 | PSI, netfilter netlink, loop devices | present: `CONFIG_PSI=y`, `CONFIG_NF_CT_NETLINK=m`, `CONFIG_BLK_DEV_LOOP=m` | same config |
 | Android images | system 847.4 MB (vanilla) + vendor 189.8 MB, from Waydroid's own builds | SourceForge listing |
@@ -39,7 +39,7 @@ Not available: a Debian flavour that already has it. None does today.
 | Claim | Status | What proves it |
 |---|---|---|
 | `waydroid` resolves from trixie-backports with its service unit | **verified in CI** (the `packages` job) | run log |
-| The nested compositor runs on Debian and renders a Wayland client | **verified in CI** (the `nested-compositor` job) | screenshots in the run artifacts |
+| GNOME 48 installs on Debian 13 | **verified in CI** (the `desktop` job) | run log |
 | A binder device exists on a booted Debian system with our kernel plan | **unverified** | `scripts/preflight.sh` on the installed system |
 | `waydroid init` completes | **unverified** | [waydroid-runbook.md](waydroid-runbook.md) |
 | An Android window in the desktop | **unverified** | a frame, attached to issue #10 |

@@ -4,7 +4,7 @@ name: debian preflight
 # compatibility layers on the base we now target, using Debian's own packages:
 #   packages          - Waydroid resolves from trixie-backports, with its service unit
 #   wine              - Wine installs and executes a Windows binary headlessly
-#   nested-compositor - labwc runs as an X11 client and renders a Wayland client
+#   desktop           - GNOME 48 installs, and the baseline cost of the desktop is recorded
 # None of them proves an Android window: that needs a binder device and a booted system.
 
 on:
@@ -69,7 +69,7 @@ jobs:
         run: |
           set -eux
           apt-get update
-          apt-get install -y --no-install-recommends wine wine64 xvfb fonts-dejavu-core
+          apt-get install -y --no-install-recommends wine wine64 xvfb xauth fonts-dejavu-core
           wine --version
           echo "--- installed size of wine64, KB:"
           dpkg-query -W -f='${Installed-Size}\n' wine64 || true
@@ -92,33 +92,41 @@ jobs:
           path: /tmp/preflight-wine.txt
           if-no-files-found: error
 
-  nested-compositor:
+  # The desktop baseline for the lightening work: what GNOME 48 costs before we remove anything.
+  # Numbers, not impressions - the docs quote this job.
+  desktop:
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install X11, labwc and a Wayland client
+      - name: Install GNOME's shell and software centre
         run: |
           set -eux
           apt-get update
-          apt-get install -y --no-install-recommends xvfb labwc foot grim imagemagick fonts-dejavu-core
+          apt-get install -y --no-install-recommends gnome-shell gnome-software
+          echo "--- versions:"
+          gnome-shell --version || true
+          dpkg-query -W -f='gnome-software ${Version}\n' gnome-software || true
+          echo "--- installed size, KB:"
+          for p in gnome-shell gnome-software; do dpkg-query -W -f="$p \${Installed-Size}\n" "$p" || true; done
+          echo "--- total installed size of everything pulled in, KB:"
+          dpkg-query -W -f='${Installed-Size}\n' | awk '{s+=$1} END {print s}'
 
-      - name: Run labwc nested in X11 and render a Wayland client
+      - name: Run the preflight
         run: |
-          set -eux
-          Xvfb :99 -screen 0 1280x800x24 > /tmp/xvfb.log 2>&1 &
-          sleep 2
-          export DISPLAY=:99
-          sh scripts/waydroid-nested-session.sh --client foot --screenshot /tmp/nested-wayland.png --wait 4
-          import -display :99 -window root /tmp/nested-x11-root.png
-          ls -l /tmp/nested-wayland.png /tmp/nested-x11-root.png
+          set +e
+          sh scripts/preflight.sh > /tmp/preflight-desktop.txt 2>&1
+          code=$?
+          cat /tmp/preflight-desktop.txt
+          echo "preflight exit: $code"
+          grep -q '^GNOME_SHELL=installed' /tmp/preflight-desktop.txt || { echo "FAIL: gnome-shell is not installed"; exit 1; }
+          if [ "$code" = "2" ]; then exit 2; fi
+          exit 0
 
-      - name: Upload the evidence
+      - name: Upload the report
         uses: actions/upload-artifact@v4
         with:
-          name: debian-nested-compositor
-          path: |
-            /tmp/nested-wayland.png
-            /tmp/nested-x11-root.png
+          name: debian-desktop-report
+          path: /tmp/preflight-desktop.txt
           if-no-files-found: error

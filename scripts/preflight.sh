@@ -74,6 +74,16 @@ if [ "$BINDER" = no ] && have lsmod; then lsmod 2>/dev/null | grep -qE '^(binder
 kv "BINDER=$BINDER" ""
 [ "$BINDER" = no ] && android_fail "no-binder-device"
 
+# ---------- the desktop ----------
+kv "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unknown}" ""
+if have gnome-shell; then
+    kv "GNOME_SHELL=installed" "$(gnome-shell --version 2>/dev/null || echo 'version unknown')"
+else
+    kv "GNOME_SHELL=absent" ""
+fi
+have gnome-software && kv "GNOME_SOFTWARE=installed" "" || kv "GNOME_SOFTWARE=absent" ""
+have gsettings && kv "GSETTINGS=installed" "" || kv "GSETTINGS=absent" "the style package needs it"
+
 # ---------- session ----------
 kv "XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unknown}" ""
 if [ -n "${WAYLAND_DISPLAY:-}" ]; then kv "WAYLAND=yes" "$WAYLAND_DISPLAY"; else kv "WAYLAND=no" "WAYLAND_DISPLAY unset"; android_fail "no-wayland-session"; fi
@@ -114,7 +124,8 @@ if [ "$RUN_WINE" -eq 1 ]; then
     else
         TMPPREFIX=$(mktemp -d 2>/dev/null || echo /tmp/sakhros-wine-$$)
         RUNNER=""
-        have xvfb-run && RUNNER="xvfb-run -a"
+        # xvfb-run needs xauth; without it wine runs headless anyway, which is the point.
+        have xvfb-run && have xauth && RUNNER="xvfb-run -a"
         OUT=$(WINEPREFIX="$TMPPREFIX" WINEDEBUG=-all $RUNNER wine cmd /c echo SAKHROS_WINE_OK 2>&1)
         case "$OUT" in
             *SAKHROS_WINE_OK*) kv "WINE_EXEC=ok" "a Windows binary (cmd.exe) ran headlessly" ;;

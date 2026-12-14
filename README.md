@@ -40,7 +40,7 @@ form it already supports and giving the person in front of the screen one deskto
 | 1. Hardware and native apps | CPU, memory, storage, network, GPU, drivers, every Linux application | The Debian kernel and Debian's packages |
 | 2a. Windows applications | Windows apps as ordinary windows | Wine: the Windows API implemented on Linux, no emulator |
 | 2b. Android applications | Android apps as ordinary windows | Waydroid: a full Android system in an LXC container |
-| 3. Desktop | Windows, launcher, files, theming, install | The Sakhr shell |
+| 3. Desktop | Windows, launcher, files, theming, install | **A lightened GNOME in our style**: our theme, fonts, wallpaper, defaults, store and Arabic-first settings |
 
 The unifying contract is **Wayland**: native applications, X11 applications through XWayland, and
 Android applications through Waydroid's multi-window mode all arrive at the compositor as Wayland
@@ -121,7 +121,7 @@ docs/android-layer.md        what Waydroid needs on Debian, and the binder block
 docs/windows-layer.md        Wine on Debian: measured, proven in CI, and what it does not claim
 docs/architecture.md         the layers, the window model, the interfaces
 docs/limitations.md          constraints that cannot be engineered around, each with its source
-docs/shell.md                the desktop: what can and cannot be unified
+docs/shell.md                the desktop: a lightened GNOME, what is ours and what stops being ours
 docs/waydroid-runbook.md     the manual procedure for waydroid init on a booted system, untested
 docs/prior-art.md            ChromiumOS components worth using, with the licence of each, checked
 docs/macos-layer.md          the Darwin research track: XNU and the BSD userland, and its licence gate
