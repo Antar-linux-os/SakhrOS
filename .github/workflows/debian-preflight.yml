@@ -257,6 +257,10 @@ jobs:
           echo "KERNEL_INSTALL_EXIT=$?"
           set -e
           grep -iE 'dkms|binder|Setting up linux-image' /tmp/kernel-upgrade.txt | tail -40 || true
+          if grep -qi 'Autoinstall on .* failed' /tmp/kernel-upgrade.txt; then
+              echo "--- the autoinstall build failed; here is why:"
+              tail -40 /var/lib/dkms/binder-linux/1.0/build/make.log || true
+          fi
           echo "--- dkms status after the kernel install:"
           dkms status
           NEW=$(ls -d /usr/src/linux-headers-*-amd64 | grep -v -- '-common$' | sed 's|.*linux-headers-||' | sort -V | tail -1)

@@ -37,11 +37,15 @@ fi
 stage binder
 
 modprobe virtio_net 2>/dev/null || true
+# QEMU's user-mode network is a fixed 10.0.2.0/24, so the address is set directly: no DHCP client to
+# depend on, and one less thing that can fail under emulation.
 ip link set eth0 up 2>/dev/null || true
-udhcpc -i eth0 -q -n -t 20 > /tmp/dhcp.txt 2>&1
-echo "DHCP_EXIT=$?"; cat /tmp/dhcp.txt | tail -5
+ip addr add 10.0.2.15/24 dev eth0 2>/dev/null || true
+ip route add default via 10.0.2.2 2>/dev/null || true
+echo 'nameserver 10.0.2.3' > /etc/resolv.conf
 ip -4 addr show eth0 2>&1 | tail -3
-getent hosts deb.debian.org >/dev/null && echo "GUEST_DNS=ok" || echo "GUEST_DNS=fail"
+if getent hosts deb.debian.org >/dev/null 2>&1; then echo "GUEST_DNS=ok"; else echo "GUEST_DNS=fail"; fi
+if ping -c1 -W5 deb.debian.org >/dev/null 2>&1; then echo "GUEST_NET=ok"; else echo "GUEST_NET=fail"; fi
 stage network
 
 echo "WAYDROID_VERSION=$(waydroid --version 2>&1 | head -2)"
@@ -49,8 +53,10 @@ df -h / | tail -1
 free -m | head -2
 
 echo "== waydroid init starts"
-timeout "${WAYDROID_INIT_TIMEOUT:-5400}" waydroid init -f
+timeout "${WAYDROID_INIT_TIMEOUT:-5400}" waydroid init -f > /tmp/waydroid-init.txt 2>&1
 code=$?
+echo "--- waydroid init said (last 40 lines):"
+tail -40 /tmp/waydroid-init.txt
 stage waydroid-init
 echo "WAYDROID_INIT_EXIT=$code"
 if [ "$code" = "0" ]; then echo "RESULT=init-ok"
