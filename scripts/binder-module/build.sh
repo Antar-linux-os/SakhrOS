@@ -55,18 +55,22 @@ tar -xf "$SRC_TARBALL" -C "$WORK/src" --strip-components=1 'drivers/android' 'in
 
 ls "$WORK/src/drivers/android" || { say "STOP: drivers/android not found in the source tarball"; exit 1; }
 
-# 2. A standalone module build: Debian's in-tree Makefile builds binder as part of the kernel, so we
-#    give it an out-of-tree one.
-cat > "$WORK/src/drivers/android/Makefile.binder" <<'MK'
+# 2. A standalone module build. kbuild reads a file named `Makefile` in the module directory, so the
+#    sources move into their own directory with one.
+mkdir -p "$WORK/build"
+cp "$WORK"/src/drivers/android/*.c "$WORK"/src/drivers/android/*.h "$WORK/build"/ 2>/dev/null || true
+cat > "$WORK/build/Makefile" <<'MK'
 obj-m := binder_linux.o
 binder_linux-y := binder.o binder_alloc.o binderfs.o
 ccflags-y += -I$(src)
 MK
 
+say "== sources:"
+ls "$WORK/build" | head -20
+
 say "== building"
-make -C "$KBUILD" M="$WORK/src/drivers/android" \
-     -f Makefile.binder CONFIG_ANDROID_BINDER_IPC=m modules
+make -C "$KBUILD" M="$WORK/build" CONFIG_ANDROID_BINDER_IPC=m modules
 
 say "== result"
-ls -l "$WORK"/src/drivers/android/*.ko
-say "BUILT_OK=$(ls "$WORK"/src/drivers/android/*.ko | head -1)"
+ls -l "$WORK"/build/*.ko
+say "BUILT_OK=$(ls "$WORK"/build/*.ko | head -1)"

@@ -147,5 +147,5 @@ jobs:
       - name: Record what was built
         run: |
           set -eux
-          ls -l /tmp/binder-module/src/drivers/android/*.ko
-          modinfo /tmp/binder-module/src/drivers/android/binder_linux.ko | head -20
+          ls -l /tmp/binder-module/build/*.ko
+          modinfo /tmp/binder-module/build/binder_linux.ko | head -20
