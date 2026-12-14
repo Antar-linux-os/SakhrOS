@@ -51,7 +51,15 @@ apt_try() {
 have_headers() { ls -d /usr/src/linux-headers-"$SERIES".*-amd64 >/dev/null 2>&1; }
 
 if ! have_headers; then
-    apt_try "linux-headers-$SERIES-amd64" || apt_try linux-headers-amd64 || true
+    apt_try "linux-headers-$SERIES-amd64" || true
+fi
+# A series metapackage like linux-headers-7.3-amd64 does not exist on amd64; the headers come from
+# linux-headers-amd64 in whichever suite carries that series, so that one is installed explicitly from
+# backports when the plain install was a no-op (it already has the stable kernel's headers).
+if ! have_headers; then
+    if grep -q . /etc/apt/sources.list.d/backports.list 2>/dev/null; then
+        apt-get install -y --no-install-recommends -t trixie-backports linux-headers-amd64 || true
+    fi
 fi
 have_headers || { say "STOP: no headers for a $SERIES kernel (apt install linux-headers-$SERIES-amd64, or linux-headers-amd64 from backports)"; exit 1; }
 
