@@ -445,7 +445,10 @@ jobs:
       - name: Launch it in Arabic and assert Qt's translation is loaded
         run: |
           set -eux
-          apt-get install -y --no-install-recommends python3 qt6-l10n-tools qt6-translations-l10n \
+          # calamares-settings-debian supplies /etc/calamares/settings.conf; without it the binary
+          # refuses to start before it ever reaches our patch.
+          apt-get install -y --no-install-recommends calamares-settings-debian \
+              python3 qt6-l10n-tools qt6-translations-l10n \
               xvfb imagemagick x11-utils locales \
               libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
               libxcb-render-util0 libxcb-image0 libxkbcommon-x11-0

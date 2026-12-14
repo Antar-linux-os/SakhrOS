@@ -74,7 +74,7 @@ code=1
 attempt=1
 while [ "$attempt" -le 3 ]; do
     echo "WAYDROID_INIT_ATTEMPT=$attempt"
-    timeout "${WAYDROID_INIT_TIMEOUT:-5400}" waydroid init -f > /tmp/waydroid-init.txt 2>&1
+    timeout "${WAYDROID_INIT_TIMEOUT:-1800}" waydroid init -f > /tmp/waydroid-init.txt 2>&1
     code=$?
     echo "--- waydroid init said (last 40 lines):"
     sed 's/^/WAYDROID_INIT: /' /tmp/waydroid-init.txt | tail -40

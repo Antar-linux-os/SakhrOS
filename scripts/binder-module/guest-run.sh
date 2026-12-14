@@ -22,7 +22,9 @@ WORK="${WORK:-/tmp/guest-$MODE}"
 ROOT="$WORK/rootfs"
 IMG="$WORK/rootfs.img"
 LOG="$WORK/qemu.log"
-GUEST_TIMEOUT="${GUEST_TIMEOUT:-5400}"
+# The guest is a test, not a service: if it is still running after this, it is stuck and the job should
+# say so rather than sit in the queue for hours.
+GUEST_TIMEOUT="${GUEST_TIMEOUT:-2700}"
 say() { printf '%s\n' "$*"; }
 
 case "$MODE" in
