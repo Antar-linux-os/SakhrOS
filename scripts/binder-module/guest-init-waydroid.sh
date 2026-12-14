@@ -65,10 +65,21 @@ df -h / | tail -1
 free -m | head -2
 
 echo "== waydroid init starts"
-timeout "${WAYDROID_INIT_TIMEOUT:-5400}" waydroid init -f > /tmp/waydroid-init.txt 2>&1
-code=$?
-echo "--- waydroid init said (last 40 lines):"
-sed 's/^/WAYDROID_INIT: /' /tmp/waydroid-init.txt | tail -40
+# SourceForge sometimes hands back a truncated image, and waydroid then stops with "Downloaded system
+# image hash doesn't match". That is a transport failure, not a configuration one, so it is retried
+# rather than reported as a verdict. The attempt count is printed either way.
+code=1
+attempt=1
+while [ "$attempt" -le 3 ]; do
+    echo "WAYDROID_INIT_ATTEMPT=$attempt"
+    timeout "${WAYDROID_INIT_TIMEOUT:-5400}" waydroid init -f > /tmp/waydroid-init.txt 2>&1
+    code=$?
+    echo "--- waydroid init said (last 40 lines):"
+    sed 's/^/WAYDROID_INIT: /' /tmp/waydroid-init.txt | tail -40
+    [ "$code" = "0" ] && break
+    attempt=$((attempt+1))
+    sleep 10
+done
 stage waydroid-init
 echo "WAYDROID_INIT_EXIT=$code"
 if [ "$code" = "0" ]; then echo "RESULT=init-ok"
