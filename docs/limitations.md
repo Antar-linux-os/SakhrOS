@@ -7,8 +7,9 @@ the first thing that should change.
 Sources are external projects and their documentation; they were read on 2026-12-14.
 
 **A note on numbering.** Entries 1, 2, 3, 9 and 12 were removed on 2026-12-14 when the project owner
-cut the macOS layer from the project. The surviving entries keep their numbers so references in the
-issue tracker still resolve.
+cut the macOS application layer from the project. The surviving entries keep their numbers so
+references in the issue tracker still resolve, and entry 13 was added the same day for the Darwin
+research track.
 
 ---
 
@@ -127,3 +128,23 @@ consistent look would be false.
 so nobody promises it later.
 
 ---
+
+---
+
+## 13. Darwin's licence does not mix with ours
+
+**Constraint.** XNU and most of Darwin are under the Apple Public Source License 2.0. SakhrOS is
+GPL-3.0. The two cannot be combined into one work.
+
+**What it means.** A Darwin component cannot be linked into, or shipped as part of, our GPL-3.0 code.
+It could only live at arm's length - a separate program, or a separate kernel module the kernel loads
+at runtime - and whether that is acceptable is a legal question rather than an engineering one.
+
+**Where it comes from.** APSL-2.0 as recorded by SPDX: https://spdx.org/licenses/APSL-2.0.html , and
+the licence comparison showing FSF approval as a free-software licence alongside no GPL
+compatibility: https://en.wikipedia.org/wiki/Apple_Public_Source_License . Apple's source releases:
+https://opensource.apple.com/
+
+**Can we work around it?** Partly. Apple's `libdispatch` is Apache-2.0 and GPL-3.0 compatible, so a
+permissively licensed component is the only shape a Darwin contribution could take. For the kernel
+itself the answer is a licence decision, and it gates the whole [Darwin research track](macos-layer.md).

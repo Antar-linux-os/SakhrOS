@@ -52,10 +52,14 @@ reports 1.6.3 with the service `waydroid-container`. The real gap is the session
 The base is X11: `xorg-server`, `lxdm`, `lxqt-session`, `openbox`. Waydroid presents Android as
 Wayland surfaces and needs a Wayland session.
 
-- **For the smoke test:** `cage` nested inside the X11 session. Smallest change, worst desktop, one
-  afternoon to a fact.
-- **For the release:** a Wayland session (`labwc`, already packaged) running the Sakhr shell's Qt6
-  windows through `qt6-qtwayland`, with `xwayland` for anything still X11.
+- **The decision (owner, 2026-12-14): v0.1 does not replace the desktop.** LXQt stays on X11 and
+  Waydroid runs against a **nested wlroots compositor inside the existing session** - `labwc` runs as
+  an X11 client, which its own manual documents ("when labwc runs nested in another Wayland compositor
+  or an X11 server"). Android windows then appear inside the current desktop, and nothing about the
+  desktop changes for the user.
+- **Not in v0.1:** migrating the session to Wayland. If the nested path turns out to be genuinely
+  impossible, that migration comes back to the owner as a separate decision with its cost, and is not
+  started on the way.
 
 **Proof:** a native window and an Android window appear as two windows in the same desktop. Issue #8.
 
@@ -90,9 +94,13 @@ The image is ~1.0 GB compressed (847 MB system + 190 MB vendor, measured 2026-12
   files over 2 GB.
 - **Fetch it at first run:** small ISO, needs the network on first run, needs a visible progress step.
 
-Recommendation for v0.1: fetch at first run with a progress screen, revisit when the installer can
-show the download properly. The trade is offline reliability against ISO size, which is the owner's
-call.
+**Decided (owner, 2026-12-14): fetch at first run, with a visible progress screen** - the ISO has to
+stay small enough to raw-write to a stick from a phone app, and archive.org is the only place a very
+large file can live.
+
+**Plus an offline path in the same step:** if the two images are already present on the USB stick, or
+at a path the user picks, use them and skip the download. That keeps an offline install possible
+without growing the ISO, which is the whole point of the decision.
 
 ### S7. One window model, one launcher
 
@@ -124,6 +132,19 @@ CI builds the ISO; a VM run walks the definition of done; the release notes carr
   workarounds; software rendering is the fallback and it is slow.
 - **Image size.** See S6. A product decision, not an engineering one.
 
+## Research track, outside v0.1: Darwin
+
+One track sits beside the schedule and never inside it: **Darwin** - XNU and the BSD userland Apple
+publishes as open source - and what of it could be built for x86_64. Scope, sources, the licensing
+gate and the five questions are in [macos-layer.md](macos-layer.md).
+
+It has no dates and no place in the definition of done. It starts with a licence question, not a
+build: XNU is APSL-2.0 and SakhrOS is GPL-3.0, and those do not combine, so the first answer needed
+is whether a Darwin component can ship beside us at all. If that answer is no, the track ends there
+and v0.1 is unaffected.
+
+macOS applications, Aqua and Cocoa stay out of the project entirely - that was cut, and it stays cut.
+
 ## Relationship to the issues
 
 | Issue | Step |
@@ -137,4 +158,5 @@ CI builds the ISO; a VM run walks the definition of done; the release notes carr
 | #11 ARM-only Android apps on x86_64 | out of scope, documented |
 | #13 GPU support is uneven | risk above |
 | #14-#18 ChromiumOS components worth studying | after v0.1; sommelier (#14) informs S2 |
-| #2, #5, #6, #7, #12 | closed: the macOS layer was cut by the owner on 2026-12-14 |
+| #19 Darwin research track | beside the schedule, outside v0.1 |
+| #2, #5, #6, #7, #12 | closed: macOS applications, Aqua and Cocoa were cut by the owner; Darwin is tracked in #19 |

@@ -75,3 +75,53 @@ jobs:
           name: waydroid-preflight-report
           path: preflight-report.txt
           if-no-files-found: error
+
+  # The nested-compositor path the owner chose for v0.1: LXQt stays on X11, and labwc runs as an
+  # X11 client of the existing session, with Waydroid (later) as its client. This job proves the
+  # mechanism on the Alpine version we ship: labwc nested in an X server, a Wayland client rendered,
+  # and a screenshot of both the nested compositor and the X root as evidence.
+  nested-compositor:
+    runs-on: ubuntu-latest
+    container: alpine:3.25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install X11, labwc and a Wayland client
+        run: |
+          set -eux
+          apk add --no-cache xvfb labwc foot grim wayland-utils font-dejavu mesa-dri-gallium imagemagick
+
+      - name: Run labwc nested in X11 and render a Wayland client
+        run: |
+          set -eux
+          export XDG_RUNTIME_DIR=/tmp/xdg
+          mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+
+          Xvfb :99 -screen 0 1280x800x24 > /tmp/xvfb.log 2>&1 &
+          sleep 2
+          export DISPLAY=:99
+
+          # labwc as an X11 client of that server, software rendering, starting a terminal.
+          WLR_BACKENDS=x11 WLR_RENDERER=pixman labwc -S foot > /tmp/labwc.log 2>&1 &
+          for i in $(seq 1 30); do [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && break; sleep 1; done
+          if [ ! -S "$XDG_RUNTIME_DIR/wayland-0" ]; then echo "labwc did not create a socket"; cat /tmp/labwc.log; exit 1; fi
+          ls -l "$XDG_RUNTIME_DIR"
+
+          export WAYLAND_DISPLAY=wayland-0
+          echo "--- compositor as the client sees it:"
+          wayland-info | head -25
+
+          sleep 4
+          grim /tmp/nested-wayland.png
+          import -display :99 -window root /tmp/nested-x11-root.png
+          ls -l /tmp/nested-wayland.png /tmp/nested-x11-root.png
+
+      - name: Upload the evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: nested-compositor
+          path: |
+            /tmp/nested-wayland.png
+            /tmp/nested-x11-root.png
+            /tmp/labwc.log
+          if-no-files-found: error

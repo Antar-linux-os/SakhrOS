@@ -14,12 +14,17 @@ Arabic overview: [README.ar.md](README.ar.md)
 
 ## Scope, stated once
 
-SakhrOS is **Linux + Android + the Arabic shell**. That is the whole project.
+SakhrOS is **Linux + Android + the Arabic shell**. That is the whole project, and it is what v0.1
+ships.
 
-A macOS application layer was part of an earlier brief and was **cut by the project owner on
-2026-12-14**. It is not a goal, not on the roadmap, and not in this repository's plan. The reasoning
-that led to cutting it is in the git history rather than the docs, because it is no longer a decision
-anyone has to make.
+Two things sit outside it, and the boundary matters:
+
+- **macOS applications, Aqua, Cocoa: out.** Cut by the project owner on 2026-12-14 and staying cut.
+  Those pieces are proprietary or would need an enormous API reimplementation.
+- **Darwin itself - XNU and the BSD userland Apple publishes as open source: a research track**, with
+  no dates and no promises, outside v0.1's definition of done. Scope, sources and the licensing gate
+  are in [docs/macos-layer.md](docs/macos-layer.md). The gate comes first: XNU is APSL-2.0 and this
+  project is GPL-3.0, and those two do not combine.
 
 ## Why a distribution
 
@@ -108,6 +113,8 @@ Full table with sources: [docs/android-layer.md](docs/android-layer.md).
   only; there is no ARM translator and none is planned.
 - **A fully consistent look across Android and native applications.** The shell can give every window
   the same frame, focus and shortcuts; Android applications theme themselves.
+- **macOS applications: out of scope**, by the owner's decision, and not coming back through the
+  Darwin track.
 - **A bootable image: not built yet.**
 
 ## Repository layout
@@ -121,6 +128,7 @@ docs/architecture.md         the layers, the window model, the interfaces
 docs/limitations.md          constraints that cannot be engineered around, each with its source
 docs/shell.md                the desktop: what can and cannot be unified
 docs/prior-art.md            ChromiumOS components worth using, with the licence of each, checked
+docs/macos-layer.md          the Darwin research track: XNU and the BSD userland, and its licence gate
 CONTRIBUTING.md              how to help, and the honesty rules that apply to every claim
 NOTICE.md                    upstream licences and what this project does not ship
 scripts/check-host.sh        read-only report on a machine
