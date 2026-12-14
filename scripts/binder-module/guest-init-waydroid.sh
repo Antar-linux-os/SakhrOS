@@ -72,6 +72,24 @@ sed 's/^/WAYDROID_INIT: /' /tmp/waydroid-init.txt | tail -40
 stage waydroid-init
 echo "WAYDROID_INIT_EXIT=$code"
 if [ "$code" = "0" ]; then echo "RESULT=init-ok"
+    # Android itself, without a compositor: the container is the part that can run headless, and
+    # `waydroid session start` is recorded so the place it stops for want of a display is a measurement
+    # rather than a guess.
+    T1=$(date +%s)
+    timeout 1800 waydroid container start > /tmp/wd-container.txt 2>&1
+    echo "WAYDROID_CONTAINER_EXIT=$?"
+    sed 's/^/WAYDROID_CONTAINER: /' /tmp/wd-container.txt | tail -30
+    echo "STAGE container-start $(( $(date +%s) - T1 ))s"
+    timeout 120 waydroid status > /tmp/wd-status.txt 2>&1
+    echo "WAYDROID_STATUS_EXIT=$?"
+    sed 's/^/WAYDROID_STATUS: /' /tmp/wd-status.txt | tail -10
+    ls /run/waydroid 2>&1 | head -5
+    ls /var/lib/waydroid 2>&1 | head -10
+    T2=$(date +%s)
+    timeout 180 waydroid session start > /tmp/wd-session.txt 2>&1
+    echo "WAYDROID_SESSION_EXIT=$?"
+    sed 's/^/WAYDROID_SESSION: /' /tmp/wd-session.txt | tail -15
+    echo "STAGE session-start $(( $(date +%s) - T2 ))s"
 elif [ "$code" = "124" ]; then echo "RESULT=init-timeout"
 else echo "RESULT=init-fail"; fi
 ls -la /var/lib/waydroid 2>&1 | head -20
