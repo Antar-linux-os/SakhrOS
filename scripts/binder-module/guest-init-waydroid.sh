@@ -72,25 +72,70 @@ sed 's/^/WAYDROID_INIT: /' /tmp/waydroid-init.txt | tail -40
 stage waydroid-init
 echo "WAYDROID_INIT_EXIT=$code"
 if [ "$code" = "0" ]; then echo "RESULT=init-ok"
-    # Android itself, without a compositor: the container is the part that can run headless, and
-    # `waydroid session start` is recorded so the place it stops for want of a display is a measurement
-    # rather than a guess.
+    # Android itself needs a Wayland compositor, not a GPU. Weston's headless backend plus pixman is
+    # software rendering, which is exactly what a guest with no GPU can do. Under TCG this is slow; a
+    # slow frame is still a frame.
+    export XDG_RUNTIME_DIR=/run/user/0
+    mkdir -p "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
+    mkdir -p /root/.config/weston
+    cat > /root/.config/weston/weston.ini <<'WINI'
+[core]
+idle-time=0
+[output]
+name=headless
+mode=1280x800
+WINI
+    DBUS_INFO=$(dbus-daemon --session --fork --print-address=1 --print-pid=1 2>/dev/null)
+    export DBUS_SESSION_BUS_ADDRESS=$(printf '%s\n' "$DBUS_INFO" | head -1)
+    echo "DBUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-none}"
+
     T1=$(date +%s)
-    timeout 1800 waydroid container start > /tmp/wd-container.txt 2>&1
-    echo "WAYDROID_CONTAINER_EXIT=$?"
-    sed 's/^/WAYDROID_CONTAINER: /' /tmp/wd-container.txt | tail -30
-    echo "STAGE container-start $(( $(date +%s) - T1 ))s"
-    timeout 120 waydroid status > /tmp/wd-status.txt 2>&1
-    echo "WAYDROID_STATUS_EXIT=$?"
-    sed 's/^/WAYDROID_STATUS: /' /tmp/wd-status.txt | tail -10
-    ls /run/waydroid 2>&1 | head -5
-    ls /var/lib/waydroid 2>&1 | head -10
+    weston --backend=headless-backend.so --socket=wayland-0 --log=/tmp/weston.log \
+        > /tmp/weston.out 2>&1 &
+    WESTON_PID=$!
+    i=0
+    while [ $i -lt 60 ] && [ ! -S "$XDG_RUNTIME_DIR/wayland-0" ]; do i=$((i+1)); sleep 1; done
+    if [ -S "$XDG_RUNTIME_DIR/wayland-0" ]; then
+        echo "GUEST_WESTON=up after ${i}s"
+    else
+        echo "GUEST_WESTON=fail"; tail -20 /tmp/weston.log 2>/dev/null
+    fi
+    export WAYLAND_DISPLAY=wayland-0
+    echo "STAGE weston $(( $(date +%s) - T1 ))s"
+
+    # Android in the container, then the UI inside the compositor.
     T2=$(date +%s)
-    timeout 180 waydroid session start > /tmp/wd-session.txt 2>&1
-    echo "WAYDROID_SESSION_EXIT=$?"
-    sed 's/^/WAYDROID_SESSION: /' /tmp/wd-session.txt | tail -15
+    waydroid session start > /tmp/wd-session.txt 2>&1 &
+    SESSION_PID=$!
+    i=0; STATUS=""
+    while [ $i -lt 1200 ]; do
+        STATUS=$(waydroid status 2>&1)
+        case "$STATUS" in *"Session:	RUNNING"*|*"Session: RUNNING"*) break ;; esac
+        i=$((i+5)); sleep 5
+    done
+    echo "GUEST_WAYDROID_SESSION_WAIT=${i}s"
+    echo "WAYDROID_STATUS:"; printf '%s\n' "$STATUS" | sed 's/^/WAYDROID_STATUS: /'
     echo "STAGE session-start $(( $(date +%s) - T2 ))s"
-elif [ "$code" = "124" ]; then echo "RESULT=init-timeout"
+
+    T3=$(date +%s)
+    timeout 300 waydroid show-full-ui > /tmp/wd-ui.txt 2>&1 &
+    UI_PID=$!
+    # Give Android time to draw its first frames under emulation.
+    sleep "${ANDROID_FRAME_WAIT:-240}"
+    echo "WAYDROID_UI_LOG:"; sed 's/^/WAYDROID_UI: /' /tmp/wd-ui.txt 2>/dev/null | tail -10
+    cd /root
+    for n in 1 2 3; do
+        timeout 120 weston-screenshooter > /tmp/shot-$n.txt 2>&1
+        echo "SHOOT_$n=$?"
+        ls -l /root/weston-screenshot-*.png 2>/dev/null | tail -3
+        sleep 20
+    done
+    sed 's/^/SHOOT: /' /tmp/shot-1.txt 2>/dev/null | tail -5
+    echo "STAGE frames $(( $(date +%s) - T3 ))s"
+    ls -l /root/*.png 2>/dev/null || echo "GUEST_FRAMES=none"
+    for f in /root/weston-screenshot-*.png; do [ -f "$f" ] && echo "GUEST_FRAME_FILE=$f $(stat -c%s "$f")"; done
+    kill $SESSION_PID 2>/dev/null || true
+    kill $WESTON_PID 2>/dev/null || true
 else echo "RESULT=init-fail"; fi
 ls -la /var/lib/waydroid 2>&1 | head -20
 du -sh /var/lib/waydroid 2>/dev/null || true

@@ -82,7 +82,7 @@ say "== installing the test's packages into the rootfs (on the host, at host spe
 case "$MODE" in
     waydroid)
         chroot "$ROOT" apt-get install -y --no-install-recommends \
-            iputils-ping curl ca-certificates
+            iputils-ping curl ca-certificates weston dbus
         chroot "$ROOT" apt-get install -y --no-install-recommends -t trixie-backports waydroid
         ;;
     dkms)
@@ -160,6 +160,13 @@ say "== guest output"
 grep -aE 'GUEST|STAGE|RESULT|WAYDROID|DKMS|DHCP|interface' "$LOG" | tail -70 || tail -40 "$LOG"
 say "--- last 30 lines of the guest console:"
 tail -30 "$LOG" || true
+
+say "== frames out of the guest image"
+mkdir -p "$WORK/frames"
+for f in $(debugfs -R 'ls -l /root' "$IMG" 2>/dev/null | sed -n 's/.*\(weston-screenshot-[0-9]*\.png\).*/\1/p'); do
+    debugfs -R "dump /root/$f $WORK/frames/$f" "$IMG" >/dev/null 2>&1 && say "frame: $WORK/frames/$f ($(stat -c%s "$WORK/frames/$f") bytes)"
+done
+ls -l "$WORK/frames" 2>/dev/null || true
 
 if grep -aq '^RESULT=' "$LOG"; then
     say "GUEST_RESULT=$(grep -a '^RESULT=' "$LOG" | tail -1 | cut -d= -f2)"

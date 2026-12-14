@@ -317,6 +317,14 @@ jobs:
           path: /tmp/guest-waydroid/qemu.log
           if-no-files-found: warn
 
+      - name: Upload any frame the guest drew
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: waydroid-guest-frames
+          path: /tmp/guest-waydroid/frames
+          if-no-files-found: warn
+
   # The fallback proven where it matters: DKMS inside a guest, then a second kernel package installed,
   # which makes /etc/kernel/postinst.d/dkms rebuild the module for the new version.
   binder-dkms-guest:
