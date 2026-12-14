@@ -128,7 +128,7 @@ WINI
     # Wait for the container itself before asking for a session: without it the session answers
     # "WayDroid container is not listening".
     j=0; CST=""
-    while [ $j -lt 600 ]; do
+    while [ $j -lt "${CONTAINER_WAIT:-300}" ]; do
         CST=$(waydroid status 2>&1)
         case "$CST" in *"Container:"*"RUNNING"*) break ;; esac
         j=$((j+10)); sleep 10
@@ -138,7 +138,7 @@ WINI
     waydroid session start > /tmp/wd-session.txt 2>&1 &
     SESSION_PID=$!
     i=0; STATUS=""
-    while [ $i -lt "${SESSION_WAIT:-1200}" ]; do
+    while [ $i -lt "${SESSION_WAIT:-900}" ]; do
         STATUS=$(waydroid status 2>&1)
         case "$STATUS" in *"Session:	RUNNING"*|*"Session: RUNNING"*) break ;; esac
         # A line every minute, so a slow boot is visible in the log rather than a silent wait.
