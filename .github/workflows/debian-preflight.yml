@@ -351,7 +351,7 @@ jobs:
       - name: Build the Arabic catalogue from upstream's file plus our flow strings
         run: |
           set -eux
-          apt-get install -y --no-install-recommends qt6-l10n-tools qt6-translations-l10n
+          apt-get install -y --no-install-recommends python3 qt6-l10n-tools qt6-translations-l10n
           mkdir -p /tmp/lang /usr/share/calamares/translations
           curl -fsSL -o /tmp/lang/calamares_ar.ts \
               https://raw.githubusercontent.com/calamares/calamares/v3.3.14/lang/calamares_ar.ts
