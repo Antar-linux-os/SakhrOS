@@ -4,6 +4,11 @@ name: sakhr iso boot test
 # image was assembled; this is the part that proves the image runs. Separate workflow so it can be aimed at an
 # existing artifact without rebuilding one.
 on:
+  # Boot every image the build produces, without anyone remembering to aim it: the build workflow finishing is the
+  # trigger, and the run id comes from that event.
+  workflow_run:
+    workflows: ['sakhr iso']
+    types: [completed]
   push:
     paths:
       - '.github/workflows/iso-boot.yml'
@@ -30,7 +35,7 @@ jobs:
         with:
           name: sakhr-iso
           path: iso
-          run-id: ${{ inputs.run_id || '49519928130' }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '49519928130' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
 

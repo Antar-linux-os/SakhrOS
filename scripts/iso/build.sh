@@ -35,6 +35,15 @@ lb config noauto \
     --firmware-chroot false \
     --win32-loader false
 
+# Our boot menu. The splash is 640x480 because that is the VGA mode the menu runs in; the Debian logo and Debian's
+# version strings were baked into the stock splash, which is why the first boot test photographed Debian's product
+# name on a SakhrOS image (run 49523891890).
+if [ -d "$REPO_ROOT/iso/bootloaders" ]; then
+    mkdir -p config/bootloaders
+    cp -a "$REPO_ROOT/iso/bootloaders/." config/bootloaders/
+    say "== boot menu branding: $(ls "$REPO_ROOT"/iso/bootloaders/isolinux | tr '\n' ' ')"
+fi
+
 # What goes on it.
 mkdir -p config/package-lists
 cp "$REPO_ROOT/iso/packages.list" config/package-lists/sakhros.list.chroot
