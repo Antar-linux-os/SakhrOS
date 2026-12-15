@@ -181,6 +181,33 @@ def footer_on_screen(guest):
     return "xwininfo listed no window with WM_CLASS calamares, so the footer-button check could not run"
 
 
+def session_check(guest, label):
+    """Assert the machine has a session to offer and that gdm stays up.
+
+    The image that shipped no gnome-session passed every check that only looked at gdm being enabled: gdm3
+    started, logged "no session desktop files installed", trapped in libglib-2.0 and was restarted until
+    systemd gave up, and no greeter was ever painted. So a session desktop file has to exist, gdm has to be
+    active, and it has to still be active after a settle period. The shell's own state is printed either way:
+    on this emulator gnome-shell cannot get GL, so asserting the shell would be red for the emulator rather
+    than for the image, and a real machine is the only place that can answer it.
+    """
+    fails = []
+    out = guest.run("ls /usr/share/xsessions/*.desktop /usr/share/wayland-sessions/*.desktop 2>/dev/null",
+                    timeout=60) or ""
+    if ".desktop" not in out:
+        fails.append("%s: no session desktop file under /usr/share/xsessions or /usr/share/wayland-sessions, "
+                     "so gdm3 has no session to offer" % label)
+    out = guest.run("systemctl is-active gdm", timeout=60) or ""
+    if "active" not in out:
+        fails.append("%s: gdm is not active (%s)" % (label, out.strip()[-160:]))
+    guest.run("sleep 20", timeout=90)
+    out = guest.run("systemctl is-active gdm; echo -n SHELLS=; pgrep -c gnome-shell || echo 0", timeout=60) or ""
+    if "active" not in out:
+        fails.append("%s: gdm stopped within 20 seconds of starting (%s)" % (label, out.strip()[-160:]))
+    print("%s session state: %s" % (label, " | ".join(line for line in out.strip().splitlines() if line)))
+    return fails
+
+
 def walk_installer(guest):
     """Drive Calamares through every page and press install. Returns a failure string or None."""
     guest.run("sudo -n Xorg :0 -nolisten tcp > /tmp/xorg.log 2>&1 &", timeout=30)
@@ -264,6 +291,8 @@ def main():
             failures.append("FAIL: " + problem)
         else:
             print("PASS: live account %s logged in with its documented password" % LIVE_USER)
+            for problem in session_check(guest, "live"):
+                failures.append("FAIL: " + problem)
             problem = walk_installer(guest)
             if problem:
                 failures.append("FAIL: " + problem)
@@ -292,6 +321,8 @@ def main():
                     failures.append("FAIL: the installed system's os-release does not keep ID=debian")
                 else:
                     print("PASS: the installed system identifies itself as SakhrOS on a Debian base")
+                for problem in session_check(disk_guest, "installed"):
+                    failures.append("FAIL: " + problem)
         finally:
             disk_guest.stop()
 

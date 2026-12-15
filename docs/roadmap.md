@@ -267,14 +267,21 @@ from sector 2048 with 45,211,836 sectors (21.6 GB, ext4, bootable) and `/dev/vda
 (2.4 GB, swap). Installed size **3.62 GB in 55,256 files**. `/etc/os-release` on that disk said
 `Debian GNU/Linux 13 (trixie)`, not SakhrOS, which is now fixed in the build.
 
-**The graphical session is still unproven, on the installed disk as on the ISO.** Booting the installed system,
-the kernel prints "Display output is not active" and the framebuffer stays black: gdm3 takes the display and no
-greeter is ever painted. There are no gdm3 traps in that log, so on the installed system it is the greeter's
-session that fails rather than gdm3 dying. An X11 greeter is not an available alternative on this image: it ships
-no X server (`xserver-xorg`, `xserver-xorg-core`, `xinit` and `xvfb` are all absent; the only X is Xwayland), so
-disabling the Wayland session would remove the only path to a login screen rather than provide a second one. What a
-person on real hardware has to check, and what no emulator here can answer: gdm3 draws its greeter, the session
-logs in, and the bar and Arabic are on screen.
+**The graphical session was blocked by a missing package, not by emulation.** Corrected on 2026-12-15. The
+image shipped `gdm3` 48.0-2 and `gnome-shell` 48.7 but not the `gnome-session` package, so `/usr/share/xsessions`
+and `/usr/share/wayland-sessions` did not exist at all. `gdm3` logged `Gdm: GdmSession: no session desktop files
+installed, aborting...` and its main process exited with status 5/TRAP, a glib assertion, restarting until systemd
+gave up. That is why no greeter was ever painted, on the ISO and on the installed disk alike. Measured proof that
+this was the whole cause: writing one minimal `/usr/share/xsessions/gnome-xorg.desktop` in the live session and
+restarting `gdm` made it active at once, and it started Xorg on vt2 with `gdm-x-session` running
+`gnome-session --session=gnome-xorg`, autologging in as the live user. The build now ships `gnome-session`.
+
+What still fails after that is the shell, not the display manager: the session lands on GNOME's "لا! ثمة مشكلة."
+screen, with `gnome-session-check-accelerated: GL Helper exited with code 512` in the journal and Xorg saying
+"Refusing to try glamor on llvmpipe", GLX only through DRISWRAST. Mesa software rendering is present
+(`libgl1-mesa-dri`, `libegl-mesa0`, `libglx-mesa0`, `libgbm1`, all 25.0.7), so this is GL acceleration on an
+emulated GPU. What a person on real hardware has to check, and what no emulator here can answer: the greeter is
+drawn, the session logs in, and the bar and Arabic are on screen.
 
 Two smaller things the walk measured, recorded because they are behaviour and not defects: a disk that already
 carries partitions leaves Calamares offering only manual partitioning, so a second attempt needs the partition
@@ -290,7 +297,9 @@ uncorrected on the installed system rather than quietly tidied afterwards.
 udisks2, getty, reaches `graphical.target` and offers a login prompt on ttyS0 (boot tests 49540777089 and
 49548946954, serial logs kept as artifacts). It does not paint: `gdm3` aborts in a loop, trapping in libglib-2.0
 every two seconds from 54 s onward, and every screendump is a single colour. Giving the guest `virtio-vga` instead
-of the plain VGA device did not change it (boot test 49551624771, ten traps, two single-colour frames).
+of the plain VGA device did not change it (boot test 49551624771, ten traps, two single-colour frames). The cause
+is known now and is recorded above: no session desktop file, because `gnome-session` was missing. The trap is that
+assertion, not a graphics problem.
 
 So the desktop is verified where it can be verified - the container gate frames in S6 - and the image is verified
 to boot to a graphical target. What is **not** verified is a GNOME session started from the ISO. Until that is

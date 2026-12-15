@@ -197,6 +197,21 @@ def main():
             else:
                 print("PASS: our Arabic catalogue is installed")
 
+            # 4b. a session for the display manager to offer. Without a session desktop file gdm3 aborts with
+            # "no session desktop files installed" and traps in glib, so the image reaches no greeter at all. This
+            # is the defect that cost the desktop on every build before 2026-12-15.
+            guest.shell("ls /usr/share/xsessions/*.desktop /usr/share/wayland-sessions/*.desktop 2>/dev/null; "
+                        "echo SESSEND", r"SESSEND", 30)
+            text = guest.buf.decode("utf-8", "replace")
+            sessions = [line for line in text.split("SESSEND")[0].splitlines() if line.endswith(".desktop")]
+            if not sessions:
+                failures.append("FAIL: no session desktop file under /usr/share/xsessions or "
+                                "/usr/share/wayland-sessions, so gdm3 has no session to offer and the machine "
+                                "never reaches a greeter")
+            else:
+                print("PASS: the display manager has %d session(s) to offer: %s"
+                      % (len(sessions), ", ".join(sorted(set(sessions)))))
+
             # 5. the identity the installed system will carry.
             guest.shell("grep -E '^(NAME|PRETTY_NAME|ID)=' /etc/os-release; echo OSEND", r"OSEND", 30)
             text = guest.buf.decode("utf-8", "replace")

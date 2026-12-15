@@ -7,6 +7,12 @@ gnome-shell-extensions
 gnome-shell-extension-dash-to-panel
 gnome-shell-extension-appindicator
 gnome-session-bin
+# gnome-session itself, not just its helpers. Without it there is no /usr/share/xsessions and no
+# /usr/share/wayland-sessions on the image, and gdm3 aborts at startup with "Gdm: GdmSession: no session desktop
+# files installed, aborting...", then traps in libglib-2.0 until systemd gives up: no greeter on any machine, real
+# GPU or not. Measured on the live ISO on 2026-12-15, and fixed by this line; one session desktop file written by
+# hand made gdm start Xorg and a session immediately.
+gnome-session
 # A display manager, or nothing draws: the first image reached graphical.target with no session on it, because
 # gnome-session needs something to start it and live-config autologins into whatever DM is present.
 gdm3
