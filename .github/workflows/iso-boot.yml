@@ -1,0 +1,71 @@
+name: sakhr iso boot test
+
+# Boots an ISO we already built and reports whether it actually starts a live session. The build alone proves an
+# image was assembled; this is the part that proves the image runs. Separate workflow so it can be aimed at an
+# existing artifact without rebuilding one.
+on:
+  push:
+    paths:
+      - '.github/workflows/iso-boot.yml'
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The sakhr iso run whose artifact to boot
+        required: false
+        default: '49519928130'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sakhr-iso
+          path: iso
+          run-id: ${{ inputs.run_id || '49519928130' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+
+      - name: Boot it under QEMU and photograph the screen
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          ls -l iso
+          docker run --rm --privileged -v "$PWD":/repo -w /repo debian:trixie sh -c '
+            set -eux
+            apt-get update
+            apt-get install -y --no-install-recommends qemu-system-x86 ca-certificates
+            ISO=$(ls /repo/iso/*.iso | head -1)
+            echo "BOOTING=$ISO"
+            # No KVM on these runners: TCG, two cores, three gigabytes. The monitor drives a screendump at
+            # 300 s, which is past the point where a TCG live session should have reached the desktop, and
+            # then quits. The serial console keeps everything the machine said.
+            ( sleep 300; echo "screendump /repo/out/boot.ppm"; sleep 5; echo quit ) | \
+              timeout 480 qemu-system-x86_64 \
+                -m 3072 -smp 2 -cdrom "$ISO" -boot d \
+                -display none -monitor stdio -serial file:/repo/out/serial.log \
+                -no-reboot || true
+          '
+          ls -l out
+          echo '--- serial markers'
+          grep -aiE 'live-boot|live-config|systemd\[1\]|Reached target|Starting GNOME|gdm|login:|Welcome' out/serial.log | tail -30 || true
+          echo '--- last lines'
+          tail -20 out/serial.log || true
+          test -s out/serial.log || { echo 'FAIL: the machine said nothing'; exit 1; }
+          grep -qiE 'systemd\[1\]|live-boot' out/serial.log || { echo 'FAIL: no live system in the serial log'; exit 1; }
+
+      - name: Upload the serial log and the screen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakhr-iso-boot
+          path: out
+          if-no-files-found: warn
