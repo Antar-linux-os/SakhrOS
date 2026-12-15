@@ -102,6 +102,11 @@ case "$MODE" in
             libgl1-mesa-dri libegl1 libgles2 fonts-noto-core locales gettext gettext-base
         grep -qxF "ar_EG.UTF-8 UTF-8" "$ROOT/etc/locale.gen" || echo "ar_EG.UTF-8 UTF-8" >> "$ROOT/etc/locale.gen"
         chroot "$ROOT" locale-gen
+        # A real user, so the gate runs in a logind session instead of as root with no session. Running the
+        # shell as root gave "Could not get a proxy for user 0: User ID 0 is not logged in or lingering" and the
+        # shell died about 47 s in (guest run 49500396290) - the same failure the container has, for a
+        # different reason.
+        chroot "$ROOT" useradd -m -s /bin/sh sakhr || true
         ;;
 esac
 
@@ -156,12 +161,13 @@ if [ "$MODE" = "dex" ]; then
     # Our look, and the scripts that apply it, inside the guest at the same relative paths they have here, so
     # apply-dex.sh finds its own REPO_ROOT.
     say "== staging the theme and the desktop scripts into the guest"
-    rm -rf "$ROOT/root/sakhr"
-    mkdir -p "$ROOT/root/sakhr/scripts"
-    cp -a theme "$ROOT/root/sakhr/"
-    cp -a desktop "$ROOT/root/sakhr/"
-    cp -a scripts/desktop "$ROOT/root/sakhr/scripts/"
-    cp "scripts/desktop/guest-init-dex.sh" "$ROOT/root/guest-init.sh"
+    rm -rf "$ROOT/home/sakhr/sakhr"
+    mkdir -p "$ROOT/home/sakhr/sakhr/scripts"
+    cp -a theme "$ROOT/home/sakhr/sakhr/"
+    cp -a desktop "$ROOT/home/sakhr/sakhr/"
+    cp -a scripts/desktop "$ROOT/home/sakhr/sakhr/scripts/"
+    cp "scripts/desktop/guest-init-dex.sh" "$ROOT/home/sakhr/guest-init.sh"
+    chroot "$ROOT" chown -R sakhr:sakhr /home/sakhr
 else
     cp "scripts/binder-module/guest-init-$MODE.sh" "$ROOT/root/guest-init.sh"
 fi
@@ -183,10 +189,13 @@ Wants=dbus.service systemd-logind.service
 
 [Service]
 Type=oneshot
-RuntimeDirectory=sakhr-dex
-RuntimeDirectoryMode=0700
-Environment=XDG_RUNTIME_DIR=/run/sakhr-dex
-ExecStart=/root/guest-init.sh
+# User= plus PAMName=login is what makes logind treat this as a real session: without it the shell runs as
+# root, logind answers "User ID 0 is not logged in or lingering", and the shell tears itself down.
+User=sakhr
+PAMName=login
+Environment=HOME=/home/sakhr
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+ExecStart=/home/sakhr/guest-init.sh
 StandardOutput=journal+console
 StandardError=journal+console
 TTYPath=/dev/ttyS0
@@ -249,12 +258,12 @@ tail -30 "$LOG" || true
 say "== frames out of the guest image"
 mkdir -p "$WORK/frames"
 for f in $(debugfs -R 'ls -l /root' "$IMG" 2>/dev/null | sed -n 's/.*\(weston-screenshot-[0-9]*\.png\).*/\1/p') \
-         $(debugfs -R 'ls -l /root' "$IMG" 2>/dev/null | sed -n 's/.*\(dex-taskbar\.png\).*/\1/p') \
-         $(debugfs -R 'ls -l /root' "$IMG" 2>/dev/null | sed -n 's/.*\(dex-drawer\.png\).*/\1/p'); do
-    debugfs -R "dump /root/$f $WORK/frames/$f" "$IMG" >/dev/null 2>&1 && say "frame: $WORK/frames/$f ($(stat -c%s "$WORK/frames/$f") bytes)"
+         $(debugfs -R 'ls -l /home/sakhr' "$IMG" 2>/dev/null | sed -n 's/.*\(dex-taskbar\.png\).*/\1/p') \
+         $(debugfs -R 'ls -l /home/sakhr' "$IMG" 2>/dev/null | sed -n 's/.*\(dex-drawer\.png\).*/\1/p'); do
+    debugfs -R "dump /home/sakhr/$f $WORK/frames/$f" "$IMG" >/dev/null 2>&1 && say "frame: $WORK/frames/$f ($(stat -c%s "$WORK/frames/$f") bytes)"
 done
 for f in shell.log; do
-    debugfs -R "dump /root/$f $WORK/frames/$f" "$IMG" >/dev/null 2>&1 && say "log: $WORK/frames/$f"
+    debugfs -R "dump /home/sakhr/$f $WORK/frames/$f" "$IMG" >/dev/null 2>&1 && say "log: $WORK/frames/$f"
 done
 ls -l "$WORK/frames" 2>/dev/null || true
 

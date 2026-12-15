@@ -21,11 +21,22 @@ sh scripts/desktop/apply-dex.sh
 # shut itself down about 30 s in (run 1a2a858), before anything was photographed.
 gnome-shell --x11 > /tmp/shell.log 2>&1 &
 SHELL_PID=$!
-sleep 20
 
-# The picture first: the shell in this container is not guaranteed to stay up for long, and a frame of a live
-# session is worth more than an assertion about one that has already gone.
-import -window root /tmp/dex-taskbar.png
+# The picture first, and only once the shell has actually drawn. A fixed sleep produced a 313-byte single-colour
+# frame in the guest under TCG (run 49500396290, job 152389095466) because the shell there needed 15 s just to
+# reach "GNOME Shell started". A picture that is one colour is not a picture of anything, so this waits for a
+# frame with real content in it and says how long that took.
+waited=0
+colours=0
+while [ "$waited" -lt 120 ]; do
+    sleep 3
+    waited=$((waited + 3))
+    import -window root /tmp/dex-taskbar.png 2>/dev/null || continue
+    colours=$(identify -format '%k' /tmp/dex-taskbar.png 2>/dev/null || echo 0)
+    [ "${colours:-0}" -gt 60 ] && break
+done
+echo "SHELL_DRAWN_AFTER=${waited}s"
+echo "TASKBAR_COLOURS=$colours"
 echo "TASKBAR_BYTES=$(stat -c%s /tmp/dex-taskbar.png)"
 
 # Open the drawer the way a person does: a click on the apps button at the trailing end of the bar. Super+A never
