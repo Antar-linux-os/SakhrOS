@@ -17,9 +17,16 @@ sleep 3
 
 sh scripts/desktop/apply-dex.sh
 
-gnome-shell --x11 --replace > /tmp/shell.log 2>&1 &
+# No --replace: with it the shell logged "Lost or failed to acquire name org.gnome.Mutter.ServiceChannel" and
+# shut itself down about 30 s in (run 1a2a858), before anything was photographed.
+gnome-shell --x11 > /tmp/shell.log 2>&1 &
 SHELL_PID=$!
-sleep 30
+sleep 20
+
+# The picture first: the shell in this container is not guaranteed to stay up for long, and a frame of a live
+# session is worth more than an assertion about one that has already gone.
+import -window root /tmp/dex-taskbar.png
+echo "TASKBAR_BYTES=$(stat -c%s /tmp/dex-taskbar.png)"
 
 # Which language the shell itself believes it is in: the RTL question needs this as evidence, not a guess from a
 # picture.
@@ -38,9 +45,6 @@ for uuid in $(cat /tmp/sakhr-dex-uuids); do
     echo "EXT_LOADED=$uuid"
 done
 
-sleep 2
-import -window root /tmp/dex-taskbar.png
-echo "TASKBAR_BYTES=$(stat -c%s /tmp/dex-taskbar.png)"
 
 # Open the drawer the way a person does: a click on the apps button at the trailing end of the bar. Super+A never
 # reached the shell under Xvfb (no window manager to give the key focus), which is why the first "drawer" frame
