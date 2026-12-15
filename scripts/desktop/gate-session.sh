@@ -86,7 +86,7 @@ echo "DRAWER_METHOD=$method"
 # What the drawer is actually made of. Our theme rules for .window-picker and .workspace-thumbnails changed
 # nothing in the frame (runs 49503245735, 49503935073, 49504691518), so rather than keep guessing at class names
 # the gate asks the shell for the visible actors and their style classes.
-DUMP_JS='let out = []; let walk = (a, d) => { if (d > 8 || out.length > 60) return; try { if (a.visible) out.push(d + ":" + (a.name || "-") + "[" + (a.get_style_class_name ? a.get_style_class_name() : "") + "]" + (a.constructor ? a.constructor.name : "")); } catch (e) {} let kids = a.get_children ? a.get_children() : []; kids.forEach(c => walk(c, d + 1)); }; walk(Main.overview, 0); out.join(" ~ ")'
+DUMP_JS='let out = []; let walk = (a, d) => { if (d > 9 || out.length > 120) return; try { if (a.visible) { let b = a.get_transformed_extents ? a.get_transformed_extents().get_bounding_box() : null; out.push(d + ":" + (a.name || "-") + "[" + (a.get_style_class_name ? a.get_style_class_name() : "") + "]" + (a.constructor ? a.constructor.name : "") + (b ? "@" + Math.round(b.get_width()) + "x" + Math.round(b.get_height()) : "")); } } catch (e) {} let kids = a.get_children ? a.get_children() : []; kids.forEach(c => walk(c, d + 1)); }; walk(Main.layoutManager.overviewGroup, 0); out.join(" ~ ")'
 DUMP=$(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
     --method org.gnome.Shell.Eval "$DUMP_JS" 2>/dev/null || true)
 echo "DRAWER_ACTORS=$DUMP" | tr ',' ';' | cut -c1-3000
