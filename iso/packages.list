@@ -16,10 +16,11 @@ gnome-software
 gnome-disk-utility
 gnome-system-monitor
 firefox-esr
-# Fonts and language: Arabic first, with the Noto Arabic faces trixie actually ships.
+# Fonts and language: Arabic first, with the Noto Arabic faces trixie actually ships. fonts-hanazono (52 MiB of
+# CJK glyphs) was in the first build and is gone by the owner's call on 2026-12-15: an Arabic-first image needs
+# Arabic fonts, not a Japanese set.
 fonts-noto-core
 fonts-noto-color-emoji
-fonts-hanazono
 locales
 # gettext at build time: the desktop hook merges our Arabic catalogue corrections into the installed ones.
 gettext

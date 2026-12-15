@@ -127,4 +127,7 @@ if [ -d "$WORK/chroot" ] && command -v chroot >/dev/null 2>&1; then
     say "--- ten largest installed packages"
     chroot "$WORK/chroot" sh -c "dpkg-query -W -f='\${Installed-Size}\t\${Package}\n' 2>/dev/null | sort -rn | head -10" || true
 fi
+if command -v sha256sum >/dev/null 2>&1; then
+    say "ISO_SHA256=$(sha256sum "$ISO" | cut -d" " -f1)"
+fi
 say "ISO_RESULT=ok"

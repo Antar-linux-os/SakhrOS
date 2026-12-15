@@ -11,3 +11,17 @@ The build runs in `.github/workflows/iso.yml`, in a privileged Debian container 
 devices and bind-mounts `/proc`, `/sys` and `/dev` inside the chroot. It reports `ISO_MIB`, `SQUASHFS_MIB`, the
 number of installed packages and the ten largest ones, so the size can be stated with its contents rather than
 guessed at.
+
+## Size
+
+The first complete build measured 1,053 MiB of ISO and 987 MiB of squashfs, with 926 packages. Two packages
+dominate it, and they are the levers if the image ever needs to come down:
+
+| Package | Installed | Note |
+| --- | --- | --- |
+| libwine | ~725 MiB | the promise that Windows applications work out of the box; kept deliberately |
+| firefox-esr | ~294 MiB | the browser; the second lever |
+
+fonts-hanazono (52 MiB of CJK glyphs) was in the first build and was dropped on 2026-12-15: an Arabic-first image
+needs Arabic fonts, not a Japanese set. A smaller edition without Wine is a separate product decision, not a
+weakening of this one.
