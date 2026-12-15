@@ -17,7 +17,7 @@ on:
       run_id:
         description: The sakhr iso run whose artifact to boot
         required: false
-        default: '49535515609'
+        default: '49542944400'
 
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
         with:
           name: sakhr-iso
           path: iso
-          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '49535515609' }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '49542944400' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
 
