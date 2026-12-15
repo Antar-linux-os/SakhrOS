@@ -58,6 +58,34 @@ if [ -f "$REPO_ROOT/branding/sakhr/branding.desc" ]; then
     cp -a "$REPO_ROOT/branding/sakhr" config/includes.chroot/etc/calamares/branding-sakhr
 fi
 
+# Our Arabic catalogue for Calamares has to be in the image, not only compiled somewhere. build-ar.sh merges our
+# flow overlay into upstream's file and compiles it into /usr/share/calamares/lang/, the one directory Calamares
+# 3.3.14 actually reads (Retranslator.cpp tryLoad with appDataDir). The v0.1.0-pre image shipped no catalogue at
+# all - measured on the image: /usr/share/calamares holds only branding, helpers and qml, and
+# `find / -name 'calamares_ar*.qm'` returns nothing - so every Arabic pixel in it came from upstream's embedded
+# 42.9%, and our 447 strings were compiled by nothing, because the build never called this script. It is called
+# here, and a build that cannot produce the .qm fails instead of shipping an image without one.
+CALAMARES_TS_VERSION=${CALAMARES_TS_VERSION:-v3.3.14}
+CALAMARES_TS=${TMPDIR:-/tmp}/calamares_ar_${CALAMARES_TS_VERSION}.ts
+say "== upstream Arabic catalogue $CALAMARES_TS_VERSION"
+if command -v curl >/dev/null 2>&1; then
+    curl -fsSL -o "$CALAMARES_TS" \
+        "https://raw.githubusercontent.com/calamares/calamares/$CALAMARES_TS_VERSION/lang/calamares_ar.ts" \
+        || say "WARN: could not download upstream's catalogue"
+fi
+if [ -s "$CALAMARES_TS" ]; then
+    mkdir -p config/includes.chroot/usr/share/calamares/lang
+    sh "$REPO_ROOT/scripts/installer/build-ar.sh" "$CALAMARES_TS" \
+        "$PWD/config/includes.chroot/usr/share/calamares/lang/calamares_ar.qm" \
+        || { say "STOP: the Arabic catalogue could not be built"; exit 1; }
+    test -s config/includes.chroot/usr/share/calamares/lang/calamares_ar.qm \
+        || { say "STOP: build-ar.sh produced no catalogue"; exit 1; }
+    say "CATALOGUE_IN_IMAGE=$(ls config/includes.chroot/usr/share/calamares/lang/ | tr '\n' ' ')"
+else
+    say "STOP: no upstream Arabic catalogue; refusing to build an image without one"
+    exit 1
+fi
+
 # Arabic has to exist in the image before anything asks for it: the desktop hook verifies that the catalogue
 # returns our Arabic text, and gettext answers in English if ar_EG.UTF-8 was never generated (run 49508872033
 # stopped exactly there). Hooks run in name order, so this one is 0050 and the desktop hook is 0100.
@@ -84,6 +112,35 @@ printf 'sakhr\n' > /etc/hostname
 sed -i 's/^127\.0\.1\.1.*/127.0.1.1\tsakhr/' /etc/hosts 2>/dev/null || true
 IDENTITY
 chmod +x config/hooks/live/0060-sakhros-identity.hook.chroot
+
+# The installed system has to say it is SakhrOS. Measured on the disk the v0.1.0-pre installer produced,
+# /etc/os-release there read "Debian GNU/Linux 13 (trixie)", so anything that reads os-release - neighbourhood
+# detection, bug reports, neofetch, our own preflight - saw Debian and not the product. The Debian base stays
+# declared the way Debian expects it: ID stays debian (apt, debootstrap and every ID check keep working),
+# ID_LIKE stays debian, and VERSION_ID/VERSION/VERSION_CODENAME keep describing the trixie base. Our own fields
+# sit beside them, and PRETTY_NAME and NAME are ours because that is the line a person reads.
+mkdir -p config/includes.chroot/etc
+cat > config/includes.chroot/etc/os-release <<'OSREL'
+PRETTY_NAME="SakhrOS 0.1 (pre)"
+NAME="SakhrOS"
+VERSION="0.1 (pre) on Debian 13 (trixie)"
+VERSION_ID="13"
+VERSION_CODENAME=trixie
+ID=debian
+ID_LIKE=debian
+HOME_URL="https://github.com/Antar-linux-os/SakhrOS"
+SUPPORT_URL="https://github.com/Antar-linux-os/SakhrOS/issues"
+BUG_REPORT_URL="https://github.com/Antar-linux-os/SakhrOS/issues"
+DEBIAN_BASE="Debian GNU/Linux 13 (trixie)"
+SAKHROS_VERSION="0.1-pre"
+OSREL
+cat > config/includes.chroot/etc/lsb-release <<'LSBREL'
+DISTRIB_ID=SakhrOS
+DISTRIB_RELEASE=0.1-pre
+DISTRIB_CODENAME=trixie
+DISTRIB_DESCRIPTION="SakhrOS 0.1 (pre)"
+LSBREL
+
 
 # The hook that applies the desktop inside the image, so the live session starts as our desktop rather than as
 # stock GNOME with our files sitting unused on disk.
