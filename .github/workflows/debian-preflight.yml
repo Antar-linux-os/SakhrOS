@@ -678,7 +678,10 @@ jobs:
             xdotool mousemove 1576 877 click 1 || true
             sleep 4
             import -window root /tmp/dex-drawer.png
-            changed=$(compare -metric AE /tmp/dex-taskbar.png /tmp/dex-drawer.png null: 2>&1 | sed 's/ .*//')
+            # compare exits 1 when the images differ, which under set -e would kill the step - run 49489429016
+            # ended on exit 2 for exactly that reason.
+            changed=$(compare -metric AE /tmp/dex-taskbar.png /tmp/dex-drawer.png null: 2>&1 || true)
+            changed=$(printf '%s' "$changed" | sed 's/ .*//')
             echo "DRAWER_CLICK_CHANGED_PIXELS=$changed"
             case "$changed" in
                 ''|*[!0-9]*) changed=0 ;;
