@@ -221,6 +221,17 @@ actor tree from the shell also failed, returning the JS object and then nothing.
 be changed at all without a shell patch. The owner's call is to park it rather than spend more on a cosmetic
 surface: recorded here as a visual gap, next to the square corners, and not carried as a blocker.
 
+**The image boots a system; no desktop has been observed under QEMU (2026-12-15).** Measured, not inferred: the
+1,027 MiB image boots Debian live with systemd, D-Bus, systemd-logind, NetworkManager, polkit, accounts-daemon,
+udisks2, getty, reaches `graphical.target` and offers a login prompt on ttyS0 (boot tests 49540777089 and
+49548946954, serial logs kept as artifacts). It does not paint: `gdm3` aborts in a loop, trapping in libglib-2.0
+every two seconds from 54 s onward, and every screendump is a single colour. Giving the guest `virtio-vga` instead
+of the plain VGA device did not change it (boot test 49551624771, ten traps, two single-colour frames).
+
+So the desktop is verified where it can be verified - the container gate frames in S6 - and the image is verified
+to boot to a graphical target. What is **not** verified is a GNOME session started from the ISO. Until that is
+seen, an ISO is a file that boots, not a desktop anyone has watched come up.
+
 **The guest session certification did not happen (2026-12-15).** The QEMU guest gate was written, given a real
 logind session (User= plus PAMName=login), made to wait for a drawn frame instead of a fixed sleep, and given the
 missing staging files; it still never produced a frame in a run that finished. The last attempt, job 152410044338,
