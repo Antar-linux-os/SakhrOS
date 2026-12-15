@@ -221,11 +221,69 @@ actor tree from the shell also failed, returning the JS object and then nothing.
 be changed at all without a shell patch. The owner's call is to park it rather than spend more on a cosmetic
 surface: recorded here as a visual gap, next to the square corners, and not carried as a blocker.
 
-**Installing to a disk is untested (2026-12-15).** No installation from the v0.1.0-pre image to a blank disk has
-been completed or observed. Calamares is present and branded, and it has been photographed running in Arabic, but
-the install path has not been walked from this ISO. Until it is, the image is a live demo, not a system people can
-use: the release notes say live use only, from a stick on a spare machine or a VM with no real disk attached, and
-that is the same claim this file makes. Walking it is the next work item, ahead of anything cosmetic.
+**Installing to a disk, walked on 2026-12-15: it completes only after eight packages that are missing from the
+image are added by hand.** This is the honest account, in order, because the first version of it was wrong in a way
+worth recording.
+
+The walk was done on the published v0.1.0-pre image (sha256 `fcff6c6f…c05f0e`) under QEMU on a machine with no
+KVM: one vCPU, 1.2 GB for the guest, a blank 24 GB virtio disk. Calamares runs on Qt's `linuxfb` platform because
+the image has no X server at all, and it was driven on the real framebuffer with evdev input, page by page, in
+Arabic: welcome, locale (Africa/Cairo), keyboard (Arabic), partition (erase disk: ext4 21.6 GB + swap 2.4 GB,
+GRUB to the disk's MBR), users, summary, install.
+
+Four defects stopped it, each measured rather than suspected:
+
+1. **The image has no live account.** `live-config`'s user-setup component exits early when the `user-setup`
+   package is absent, and it is absent because the build passes `--apt-recommends false` and user-setup is only a
+   Recommends of live-config. `/etc/passwd` in the running live system has no `user`, and the documented live
+   password is rejected. The only way in was gdm3's autologin, which does not work under emulation, so the image
+   had no fallback at all.
+2. **No password is ever accepted.** Every attempt on the users page failed with "The password fails the
+   dictionary check - error loading dictionary" (libpwquality -22) and Next stayed disabled, even though
+   `users.conf` sets `minlen=0 minclass=0`. The image has no dictionary for libpwquality to load. Installing
+   `cracklib-runtime` makes the same password pass, which is the measurement that names the fix.
+3. **The install dies at `unpackfs`.** `squashfs-tools` is not on the image, so `unsquashfs` does not exist and
+   the job stops with "Failed to find unsquashfs". Checking every binary the jobs call, `grub-install`,
+   `grub-probe`, `mkfs.vfat` and `mtools` are missing as well; `os-prober`, `e2fsprogs`, `parted` and
+   `initramfs-tools` are present.
+4. **Our Arabic catalogue is not in the image.** `/usr/share/calamares` holds only `branding`, `helpers` and
+   `qml`, and `find / -name 'calamares_ar*.qm'` returns nothing. Every Arabic pixel on those pages came from
+   upstream's embedded catalogue at 42.9%, and the 447 strings `build-ar.sh` compiles were loaded by nothing,
+   because the build never called it.
+
+With those four fixed **in the live session only** (the published image is untouched), the walk completes: the
+installer's log ends with `completion: succeeded` and the finished page reads "انتهينا. ثُبِّت صخر 0.1 على
+حاسوبك." The installed disk, booted cold with no ISO attached, comes up on its own:
+
+```
+/dev/vda1: recovering journal
+/dev/vda1: clean, 55256/1414448 files, 949643/5651479 blocks
+SakhrOS v0.1 <hostname> ttyS0
+... login:
+```
+
+What it produced, read from the disk afterwards: an MBR partition table (`label-id 0x432104c2`), `/dev/vda1`
+from sector 2048 with 45,211,836 sectors (21.6 GB, ext4, bootable) and `/dev/vda2` with 5,117,764 sectors
+(2.4 GB, swap). Installed size **3.62 GB in 55,256 files**. `/etc/os-release` on that disk said
+`Debian GNU/Linux 13 (trixie)`, not SakhrOS, which is now fixed in the build.
+
+**The graphical session is still unproven, on the installed disk as on the ISO.** Booting the installed system,
+the kernel prints "Display output is not active" and the framebuffer stays black: gdm3 takes the display and no
+greeter is ever painted. There are no gdm3 traps in that log, so on the installed system it is the greeter's
+session that fails rather than gdm3 dying. An X11 greeter is not an available alternative on this image: it ships
+no X server (`xserver-xorg`, `xserver-xorg-core`, `xinit` and `xvfb` are all absent; the only X is Xwayland), so
+disabling the Wayland session would remove the only path to a login screen rather than provide a second one. What a
+person on real hardware has to check, and what no emulator here can answer: gdm3 draws its greeter, the session
+logs in, and the bar and Arabic are on screen.
+
+Two smaller things the walk measured, recorded because they are behaviour and not defects: a disk that already
+carries partitions leaves Calamares offering only manual partitioning, so a second attempt needs the partition
+table wiped first; and the locale page defaults to the GeoIP location, which on this network meant America/New_York
+until it was set to Egypt on the map.
+
+The keyboard and pointer of the automation double every keystroke, so the account the installer created in this
+run is `ssaakkhhrr` with a doubled password. That is a defect of the harness, not of the image, and it was left
+uncorrected on the installed system rather than quietly tidied afterwards.
 
 **The image boots a system; no desktop has been observed under QEMU (2026-12-15).** Measured, not inferred: the
 1,027 MiB image boots Debian live with systemd, D-Bus, systemd-logind, NetworkManager, polkit, accounts-daemon,

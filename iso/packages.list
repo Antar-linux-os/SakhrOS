@@ -54,6 +54,11 @@ dosfstools
 mtools
 cracklib-runtime
 user-setup
+# An X server, on purpose. GNOME 48 on Debian 13 still carries the X11 session, and this product is aimed partly
+# at weak and old machines, where a GPU or a driver that cannot do Wayland leaves a Wayland-only image with no
+# fallback at all. The default session stays Wayland; "GNOME on Xorg" is a second entry in the session menu.
+# It also makes an X11 greeter possible, which is the one thing that can be tested for on an emulator with no GPU.
+xserver-xorg
 # The compatibility pillar that does not need a kernel module.
 wine
 wine64
