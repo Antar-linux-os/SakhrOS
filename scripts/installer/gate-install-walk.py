@@ -29,11 +29,15 @@ SCREEN = "/tmp/gate-walk-screen.png"
 SCREEN_W = 1280
 SCREEN_H = 800
 
-# Page geometry of Calamares at 1280x800 on this image, measured on 2026-12-15 by walking it by hand.
-NEXT = (1145, 771)
-NEXT_WELCOME = (1153, 771)
-MAP_EGYPT = (771, 184)
-ERASE_DISK = (203, 84)
+# Page geometry of Calamares at 1280x800 with matchbox placing the window, measured on 2026-12-15 by walking the
+# 6a0b6cc image by hand and reading the frames back. The window fills the screen and carries a title bar, so the
+# footer sits at y=776 and the page content starts about 22 px lower than it did on the unmanaged fullscreen run.
+NEXT = (1135, 776)
+NEXT_WELCOME = (1135, 776)
+MAP_EGYPT = (771, 204)          # measured: the click put the marker on Cairo and the locale became Africa/Cairo
+ERASE_DISK = (211, 108)         # measured on the partition page of the same run
+# The user page has not been walked on this layout yet: these are still the unmanaged-run values and must be
+# re-measured before the walk is trusted end to end.
 FIELD_NAME = (300, 72)
 FIELD_LOGIN = (300, 166)
 FIELD_HOST = (300, 259)
