@@ -498,7 +498,10 @@ jobs:
       - name: Boot a Debian guest, load binder, run waydroid init with stage timings
         run: |
           set -eux
-          MODE=waydroid GUEST_TIMEOUT=9000 sh scripts/binder-module/guest-run.sh
+          # GUEST_SYSTEMD=1 is what installs sakhros-test.service and the waydroid container unit; without
+          # it the guest boots to graphical.target and idles, and the test never runs at all (jobs
+          # 152096077305 and 152105379248 spent 75 minutes doing exactly that on 2026-12-15).
+          MODE=waydroid GUEST_SYSTEMD=1 GUEST_TIMEOUT=3600 sh scripts/binder-module/guest-run.sh
 
       - name: Upload the guest log
         if: always()

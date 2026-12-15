@@ -89,6 +89,23 @@ proves the rest. Issue #10.
 
 The step CI cannot do: [waydroid-runbook.md](waydroid-runbook.md).
 
+**Where this stands, measured 2026-12-15: no Android window has ever been produced in CI.** What the CI
+guest runs do prove is that `waydroid init` completes: run 49383076306 printed `RESULT=init-ok` after
+114-157 s, with our binder module loaded and `/dev/binderfs` carrying binder, hwbinder and vndbinder
+(issue #17). Everything past that stops at the same two lines - `WAYDROID_UI: WayDroid container is not
+listening` from our probe and `Session: STOPPED` from `waydroid status` - because the container daemon does
+not come up inside a TCG guest.
+
+Two attempts on the night of 2026-12-14/15 (jobs 152096077305 and 152105379248) were **void, not failed**:
+the workflow did not pass `GUEST_SYSTEMD=1`, so no test unit was installed, the guest booted to
+`graphical.target` and idled, and `guest-init.sh` never ran - its console log has no `GUEST_` marker at all.
+The step now passes it, and `guest-run.sh` exits with `GUEST_RAN=none` instead of `GUEST_RESULT=no-result`
+when a guest never ran the test, so a void run cannot be mistaken for a failing one again.
+
+**So the Android window is a hardware task from here.** It needs a real kernel with binder loaded, a Wayland
+session and a GPU; a TCG runner has none of the three. It stays unproven until the runbook is walked on a
+machine and the frame comes back.
+
 **Proof:** a frame of an Android window in the GNOME session, plus `waydroid status` and `free -h`.
 
 ### S5. Lighten GNOME, and measure it

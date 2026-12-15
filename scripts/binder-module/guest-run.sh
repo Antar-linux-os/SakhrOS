@@ -213,6 +213,16 @@ if grep -aq '^RESULT=' "$LOG"; then
     say "GUEST_RESULT=$(grep -a '^RESULT=' "$LOG" | tail -1 | cut -d= -f2)"
     exit 0
 fi
+# A guest that booted but never ran guest-init.sh looks identical to a failing test unless we say so:
+# that is how two attempts on 2026-12-15 were spent watching a systemd guest idle to graphical.target.
+if ! grep -aq 'GUEST_' "$LOG"; then
+    say "GUEST_RAN=none"
+    say "STOP: the guest never executed guest-init.sh - no GUEST_ marker in the console log."
+    say "      For MODE=waydroid this means GUEST_SYSTEMD=1 was not passed, so no test unit was installed."
+    say "--- last 40 lines of the guest log:"
+    tail -40 "$LOG" || true
+    exit 1
+fi
 say "GUEST_RESULT=no-result"
 say "--- last 40 lines of the guest log:"
 tail -40 "$LOG" || true
