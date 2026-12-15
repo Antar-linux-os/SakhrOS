@@ -25,12 +25,18 @@ on:
   pull_request:
     paths: [ 'scripts/preflight.sh', 'scripts/waydroid-nested-session.sh', '.github/workflows/debian-preflight.yml' ]
   workflow_dispatch:
+    inputs:
+      desktop_only:
+        description: Run only the two DeX desktop checks
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   packages:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
@@ -72,6 +78,7 @@ jobs:
           if-no-files-found: error
 
   wine:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
@@ -107,6 +114,7 @@ jobs:
   # The desktop baseline for the lightening work: what GNOME 48 costs before we remove anything.
   # Numbers, not impressions - the docs quote this job.
   desktop:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
@@ -144,6 +152,7 @@ jobs:
           if-no-files-found: error
 
   binder-module:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
@@ -161,6 +170,7 @@ jobs:
           modinfo /tmp/binder-module/build/binder_linux.ko | head -20
 
   binder-load:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     timeout-minutes: 30
@@ -186,6 +196,7 @@ jobs:
   # debian/config/amd64/config sets CONFIG_ANDROID_BINDER_IPC=m). If that module loads, the stock
   # kernel needs no DKMS module of ours and the Android pillar's first blocker is not one.
   binder-stock:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
@@ -207,6 +218,7 @@ jobs:
           echo "BINDER_IN_DEBIAN_KERNEL=yes"
 
   binder-load-stock:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     timeout-minutes: 30
@@ -229,6 +241,7 @@ jobs:
   # Debian's module gives /dev/binder but no binderfs (CONFIG_ANDROID_BINDERFS is not set). Ours can
   # provide it, which is the one thing that makes our module more than a fallback for Waydroid.
   binderfs-load:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     timeout-minutes: 30
@@ -249,6 +262,7 @@ jobs:
           if-no-files-found: warn
 
   binder-dkms:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     steps:
@@ -325,6 +339,7 @@ jobs:
   # box. The Arabic strings exist upstream (lang/calamares_ar.ts); this job compiles them with lrelease
   # and installs them, which is the "configured by us" part of the decision.
   installer:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     timeout-minutes: 30
@@ -478,6 +493,7 @@ jobs:
   # Our own Calamares build: the one change we cannot make from the outside is loading Qt's own
   # translations, so the standard buttons follow the language. Long job - it builds Calamares.
   installer-patched:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     timeout-minutes: 150
@@ -566,6 +582,7 @@ jobs:
           if-no-files-found: warn
 
   waydroid-guest:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     timeout-minutes: 300
@@ -682,6 +699,7 @@ jobs:
   # The fallback proven where it matters: DKMS inside a guest, then a second kernel package installed,
   # which makes /etc/kernel/postinst.d/dkms rebuild the module for the new version.
   binder-dkms-guest:
+    if: ${{ !inputs.desktop_only }}
     runs-on: ubuntu-latest
     container: debian:trixie
     timeout-minutes: 300

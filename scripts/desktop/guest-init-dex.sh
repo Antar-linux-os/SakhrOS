@@ -6,6 +6,7 @@
 # (run 1a2a858: "Lost or failed to acquire name org.gnome.Mutter.ServiceChannel", then a mutter X11 barrier
 # assertion). That is a session without logind or a session manager. This guest has both.
 #
+# This is a systemd guest with Xvfb and its own session bus, not a hardware login.
 # It writes its pictures to /root, which guest-run.sh pulls out of the image with debugfs.
 set -u
 
@@ -17,7 +18,7 @@ cd /root/sakhr || { echo "DEX_RESULT=fail"; exit 1; }
 
 # The same session script the container job uses: it starts Xvfb, applies our look, asserts the extensions
 # through the shell's own D-Bus, opens the drawer and photographs both states.
-sh scripts/desktop/gate-session.sh
+dbus-run-session -- sh scripts/desktop/gate-session.sh
 rc=$?
 echo "GUEST_GATE_EXIT=$rc"
 
@@ -31,3 +32,4 @@ else
     echo "DEX_RESULT=fail"
 fi
 sync
+systemctl --no-block poweroff

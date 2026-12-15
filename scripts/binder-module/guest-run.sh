@@ -95,11 +95,13 @@ case "$MODE" in
         # The desktop gate needs the session, the pinned extensions and the same tools the container job uses.
         # Installed here on the host, at host speed; only the session itself runs under TCG.
         chroot "$ROOT" apt-get install -y --no-install-recommends \
-            gnome-shell gnome-shell-extensions gnome-shell-extension-dash-to-panel \
-            gnome-shell-extension-appindicator gnome-session-bin gnome-settings-daemon \
+            gnome-shell=48.7-0+deb13u2 gnome-shell-extensions=48.2-1 \
+            gnome-shell-extension-dash-to-panel=68-2 gnome-shell-extension-appindicator=59-4 gnome-session-bin gnome-settings-daemon \
             nautilus gnome-terminal gnome-control-center gnome-software firefox-esr \
             xvfb x11-utils imagemagick xdotool dbus dbus-x11 dconf-cli \
             libgl1-mesa-dri libegl1 libgles2 fonts-noto-core locales
+        grep -qxF "ar_EG.UTF-8 UTF-8" "$ROOT/etc/locale.gen" || echo "ar_EG.UTF-8 UTF-8" >> "$ROOT/etc/locale.gen"
+        chroot "$ROOT" locale-gen
         ;;
 esac
 
@@ -171,6 +173,24 @@ SYSTEMD_BOOT=0
 if { [ "$MODE" = "waydroid" ] || [ "$MODE" = "dex" ]; } && [ "${GUEST_SYSTEMD:-0}" = "1" ]; then
     SYSTEMD_BOOT=1
     mkdir -p "$ROOT/etc/systemd/system/multi-user.target.wants"
+    if [ "$MODE" = "dex" ]; then
+        cat > "$ROOT/etc/systemd/system/sakhros-test.service" <<'DEX_UNIT'
+[Unit]
+Description=SakhrOS desktop gate
+After=dbus.service systemd-logind.service
+Wants=dbus.service systemd-logind.service
+
+[Service]
+Type=oneshot
+RuntimeDirectory=sakhr-dex
+RuntimeDirectoryMode=0700
+Environment=XDG_RUNTIME_DIR=/run/sakhr-dex
+ExecStart=/root/guest-init.sh
+StandardOutput=journal+console
+StandardError=journal+console
+TTYPath=/dev/ttyS0
+DEX_UNIT
+    else
     cat > "$ROOT/etc/systemd/system/sakhros-test.service" <<'UNIT'
 [Unit]
 Description=SakhrOS guest test
@@ -187,11 +207,13 @@ TTYPath=/dev/ttyS0
 [Install]
 WantedBy=multi-user.target
 UNIT
+    fi
     ln -sf /etc/systemd/system/sakhros-test.service \
         "$ROOT/etc/systemd/system/multi-user.target.wants/sakhros-test.service"
-    # The container service the waydroid client talks to.
-    ln -sf /usr/lib/systemd/system/waydroid-container.service \
-        "$ROOT/etc/systemd/system/multi-user.target.wants/waydroid-container.service" 2>/dev/null || true
+    if [ "$MODE" = "waydroid" ]; then
+        ln -sf /usr/lib/systemd/system/waydroid-container.service \
+            "$ROOT/etc/systemd/system/multi-user.target.wants/waydroid-container.service" 2>/dev/null || true
+    fi
 fi
 
 # 4. One ext4 image, so the guest boots a normal root filesystem rather than an initramfs holding the
@@ -230,10 +252,23 @@ for f in $(debugfs -R 'ls -l /root' "$IMG" 2>/dev/null | sed -n 's/.*\(weston-sc
          $(debugfs -R 'ls -l /root' "$IMG" 2>/dev/null | sed -n 's/.*\(dex-drawer\.png\).*/\1/p'); do
     debugfs -R "dump /root/$f $WORK/frames/$f" "$IMG" >/dev/null 2>&1 && say "frame: $WORK/frames/$f ($(stat -c%s "$WORK/frames/$f") bytes)"
 done
-for f in dex-shell.log; do
+for f in shell.log; do
     debugfs -R "dump /root/$f $WORK/frames/$f" "$IMG" >/dev/null 2>&1 && say "log: $WORK/frames/$f"
 done
 ls -l "$WORK/frames" 2>/dev/null || true
+
+if [ "$MODE" = "dex" ]; then
+    if grep -aq 'DEX_RESULT=ok' "$LOG" && [ -s "$WORK/frames/dex-taskbar.png" ] &&
+        [ -s "$WORK/frames/dex-drawer.png" ] && [ "$QEMU_EXIT" -eq 0 ]; then
+        say "GUEST_RESULT=dex-ok"
+        exit 0
+    fi
+    if ! grep -aq 'GUEST_INIT=dex' "$LOG"; then
+        say "GUEST_RAN=none"
+    fi
+    say "GUEST_RESULT=dex-not-proven"
+    exit 1
+fi
 
 if grep -aq '^RESULT=' "$LOG"; then
     say "GUEST_RESULT=$(grep -a '^RESULT=' "$LOG" | tail -1 | cut -d= -f2)"

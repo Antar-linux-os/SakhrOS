@@ -130,22 +130,16 @@ else
 fi
 
 # ---- the taskbar -------------------------------------------------------------------------------------------
-# Dash to Panel: bottom of the screen, full width, launcher centred, running applications shown with their
-# indicator dots, and the status area on the trailing edge. In an RTL session the trailing edge is the left, and
-# the shell mirrors the panel itself; the frame is what checks that, not this script.
 D2P=org.gnome.shell.extensions.dash-to-panel
-set_key "$D2P" panel-position "'BOTTOM'"
-set_key "$D2P" panel-lengths "[100]"
-set_key "$D2P" panel-sizes "[46]"
-# The position vocabulary is the extension's own (src/panelPositions.js in 68-2): stackedTL, stackedBR,
-# centered, centerMonitor. The first attempt used "centered-monitor" and "stackedTR", which are not in that list,
-# so dash-to-panel ignored the whole value and laid the bar out its own way (frame from run 66050fd).
-# In Arabic the start is the right and the trailing edge is the left. GNOME did NOT mirror the panel by itself
-# with LANG=ar_EG.UTF-8 (frame from run 49488786138: clock and power on the right), so the sides are set here
-# rather than hoped for: status area stacked on the left, apps button on the right, running applications centred.
-set_key "$D2P" panel-element-positions \
-    "'{\"leftButton\":[{\"element\":\"dateMenu\",\"visible\":true,\"position\":\"stackedTL\"},{\"element\":\"systemMenu\",\"visible\":true,\"position\":\"stackedTL\"},{\"element\":\"desktopButton\",\"visible\":true,\"position\":\"stackedTL\"}],\"centerButton\":[{\"element\":\"taskbar\",\"visible\":true,\"position\":\"centerMonitor\"}],\"rightButton\":[{\"element\":\"showAppsButton\",\"visible\":true,\"position\":\"stackedBR\"}]}'"
-    "'{\"leftButton\":[{\"element\":\"dateMenu\",\"visible\":true,\"position\":\"stackedTL\"},{\"element\":\"systemMenu\",\"visible\":true,\"position\":\"stackedTL\"},{\"element\":\"desktopButton\",\"visible\":true,\"position\":\"stackedTL\"}],\"centerButton\":[{\"element\":\"taskbar\",\"visible\":true,\"position\":\"centered-monitor\"}],\"rightButton\":[{\"element\":\"showAppsButton\",\"visible\":true,\"position\":\"stackedTR\"}]}'"
+# Dash to Panel 68-2's panelSettings.js reads a JSON object of per-monitor values and permits an index
+# fallback. Target monitor 0 for the single-display v0.1 check. The value is an ordered array, as in
+# panelPositions.js: stackedTL is physical left, centerMonitor is centred, and stackedBR is physical right.
+# In Arabic, the clock and status area are on the trailing (left) edge; the apps button is on the right.
+set_key "$D2P" panel-positions "'{\"0\":\"BOTTOM\"}'"
+set_key "$D2P" panel-lengths "'{\"0\":100}'"
+set_key "$D2P" panel-sizes "'{\"0\":46}'"
+layout='{"0":[{"element":"desktopButton","visible":true,"position":"stackedTL"},{"element":"dateMenu","visible":true,"position":"stackedTL"},{"element":"systemMenu","visible":true,"position":"stackedTL"},{"element":"rightBox","visible":true,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":false,"position":"stackedTL"},{"element":"centerBox","visible":false,"position":"stackedTL"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"showAppsButton","visible":true,"position":"stackedBR"}]}'
+set_key "$D2P" panel-element-positions "'$layout'"
 set_key "$D2P" group-apps "true"
 set_key "$D2P" show-running-apps "true"
 set_key "$D2P" show-apps-icon "true"
@@ -174,8 +168,6 @@ set_key "$D2P" trans-use-custom-opacity "true"
 set_key "$D2P" trans-panel-opacity "1.0"
 set_key "$D2P" trans-use-custom-gradient "false"
 
-# The drawer opens with the apps button; Super+A is the keyboard route to the same full-screen grid, and the
-# gate uses it so the picture does not depend on where the button landed.
 say "== dash-to-panel keys this version has:"
 gsettings list-keys "$D2P" 2>/dev/null | tr '\n' ' ' || say "(schema missing)"
 say ""
