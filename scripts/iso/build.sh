@@ -49,6 +49,21 @@ if [ -f "$REPO_ROOT/branding/sakhr/branding.desc" ]; then
     cp -a "$REPO_ROOT/branding/sakhr" config/includes.chroot/etc/calamares/branding-sakhr
 fi
 
+# Arabic has to exist in the image before anything asks for it: the desktop hook verifies that the catalogue
+# returns our Arabic text, and gettext answers in English if ar_EG.UTF-8 was never generated (run 49508872033
+# stopped exactly there). Hooks run in name order, so this one is 0050 and the desktop hook is 0100.
+cat > config/hooks/live/0050-sakhros-locale.hook.chroot <<'LOCALE'
+#!/bin/sh
+set -eu
+for loc in "ar_EG.UTF-8 UTF-8" "en_US.UTF-8 UTF-8"; do
+    grep -qxF "$loc" /etc/locale.gen 2>/dev/null || printf '%s\n' "$loc" >> /etc/locale.gen
+done
+locale-gen
+# The live session's default language, and the same one the installer and the desktop are checked in.
+printf 'LANG=ar_EG.UTF-8\n' > /etc/default/locale
+LOCALE
+chmod +x config/hooks/live/0050-sakhros-locale.hook.chroot
+
 # The hook that applies the desktop inside the image, so the live session starts as our desktop rather than as
 # stock GNOME with our files sitting unused on disk.
 mkdir -p config/hooks/live
