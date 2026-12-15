@@ -83,9 +83,35 @@ set_key org.gnome.desktop.screensaver picture-uri "'file://$WALLPAPER'"
 set_key org.gnome.shell.extensions.user-theme name "'Sakhr'"
 
 # Extensions: ours are the Debian packages in desktop/extensions.txt. Nothing else is enabled.
-set_key org.gnome.shell enabled-extensions \
-    "['dash-to-panel@jderose9.github.io', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'ubuntu-appindicators@ubuntu.com']"
-set_key org.gnome.shell disable-user-extensions "false"
+#
+# The uuids are ASKED FOR, not assumed: the first version of this script hardcoded
+# 'dash-to-panel@jderose9.github.io' and the shell answered GetExtensionInfo with an empty dict, because that is
+# not the uuid Debian's package installs (run 49481030140). gnome-extensions list is the authority.
+UUIDS_OUT="${UUIDS_OUT:-/tmp/sakhr-dex-uuids}"
+: > "$UUIDS_OUT"
+if command -v gnome-extensions >/dev/null 2>&1; then
+    INSTALLED=$(gnome-extensions list 2>/dev/null || true)
+    printf '%s\n' "$INSTALLED" | sed 's/^/EXT_INSTALLED=/'
+    ENABLED_LIST=""
+    for want in dash-to-panel user-theme appindicator; do
+        uuid=$(printf '%s\n' "$INSTALLED" | grep -m1 -- "$want" || true)
+        if [ -z "$uuid" ]; then
+            say "STOP: no installed extension matching '$want' - check desktop/extensions.txt against the packages"
+            exit 1
+        fi
+        printf '%s\n' "$uuid" >> "$UUIDS_OUT"
+        ENABLED_LIST="$ENABLED_LIST '$uuid',"
+    done
+    ENABLED_LIST="[${ENABLED_LIST%,}]"
+    say "== enabling: $ENABLED_LIST"
+    set_key org.gnome.shell enabled-extensions "$ENABLED_LIST"
+    set_key org.gnome.shell disable-user-extensions "false"
+    say "== uuids written to $UUIDS_OUT:"
+    cat "$UUIDS_OUT"
+else
+    say "STOP: no gnome-extensions command, so the extension uuids cannot be discovered"
+    exit 1
+fi
 
 # ---- the taskbar -------------------------------------------------------------------------------------------
 # Dash to Panel: bottom of the screen, full width, launcher centred, running applications shown with their

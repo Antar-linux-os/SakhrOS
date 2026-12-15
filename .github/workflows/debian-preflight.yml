@@ -633,8 +633,9 @@ jobs:
             sh scripts/desktop/apply-dex.sh
             gnome-shell --x11 --replace > /tmp/shell.log 2>&1 &
             sleep 30
-            # Loaded, not installed: ask the shell itself about each uuid. state 1 is ENABLED.
-            for uuid in dash-to-panel@jderose9.github.io user-theme@gnome-shell-extensions.gcampax.github.com ubuntu-appindicators@ubuntu.com; do
+            # Loaded, not installed: ask the shell itself about each uuid, and take the uuids from the system
+            # rather than from my memory of them - apply-dex.sh wrote the ones it found to this file.
+            for uuid in $(cat /tmp/sakhr-dex-uuids); do
                 info=$(gdbus call --session --dest org.gnome.Shell.Extensions \
                     --object-path /org/gnome/Shell/Extensions \
                     --method org.gnome.Shell.Extensions.GetExtensionInfo "$uuid" 2>&1 || true)
