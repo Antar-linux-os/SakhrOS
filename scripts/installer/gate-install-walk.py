@@ -177,6 +177,13 @@ def footer_on_screen(guest):
                     "buttons are not all on screen, so the install cannot be started with the mouse"
                     % (w, h, x, y, SCREEN_W, SCREEN_H))
         print("PASS: the Calamares window %dx%d at +%d+%d fits the %dx%d screen" % (w, h, x, y, SCREEN_W, SCREEN_H))
+        # The title bar is the first thing a person sees. Calamares builds it as "%1 Installer" from the branding's
+        # productName (CalamaresWindow.cpp, v3.3.14 line 404), which drops the version, so assert the version is
+        # actually there rather than merely that a window exists.
+        title = guest.run("DISPLAY=:0 xprop -id %s WM_NAME 2>/dev/null" % wid, timeout=30) or ""
+        if "0.1" not in title:
+            return ("the window title carries no version: %s" % title.strip()[-160:])
+        print("PASS: the window title carries the version: %s" % title.strip()[-160:])
         return None
     return "xwininfo listed no window with WM_CLASS calamares, so the footer-button check could not run"
 
@@ -219,7 +226,10 @@ def walk_installer(guest):
     # would have to look at comes back black.
     guest.run("DISPLAY=:0 xset -dpms s off", timeout=30)
     # Start it the way a person does, through the launcher, so the installer session gets its window manager.
-    guest.run("DISPLAY=:0 sudo -n /usr/local/bin/sakhr-installer > /tmp/calamares.log 2>&1 &", timeout=30)
+    # The locale has to be pinned: started from a C-locale shell the installer draws English buttons while our
+    # branding text is still Arabic, and a walk that photographs that would call an English UI a pass.
+    guest.run("DISPLAY=:0 sudo -n env LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 "
+              "/usr/local/bin/sakhr-installer > /tmp/calamares.log 2>&1 &", timeout=30)
     time.sleep(45)
     client = api.connect("127.0.0.1::5902")
     client.timeout = 60
