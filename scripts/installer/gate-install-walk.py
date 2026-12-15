@@ -270,8 +270,11 @@ def walk_installer(guest):
     # Start it the way a person does, through the launcher, so the installer session gets its window manager.
     # The locale has to be pinned: started from a C-locale shell the installer draws English buttons while our
     # branding text is still Arabic, and a walk that photographs that would call an English UI a pass.
-    guest.run("DISPLAY=:0 sudo -n env LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 "
-              "/usr/local/bin/sakhr-installer > /tmp/calamares.log 2>&1 &", timeout=30)
+    # Started as the live user, the way the menu starts it, with no sudo in front. Debian's wrapper elevates through
+    # pkexec itself, and pkexec refuses to run when it is already root: the walk's own sudo made the launcher exit
+    # on the spot, leaving no window and no log. The Arabic default cannot come from this environment either,
+    # because pkexec resets it; that is what /etc/environment in the image is for.
+    guest.run("DISPLAY=:0 /usr/local/bin/sakhr-installer > /tmp/calamares.log 2>&1 &", timeout=30)
     # Wait for the window itself rather than for a fixed sleep: the pages below are clicked by coordinate, and a
     # click into an empty screen does nothing and looks like a page that ignored the mouse.
     seen = False
