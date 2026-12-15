@@ -33,20 +33,20 @@ jobs:
           # WORK is inside the bind mount: the first build that worked wrote its ISO to the container's own /tmp,
           # which vanished with the container (run 49511706158 produced 1053 MiB and the job still failed).
           docker run --rm --privileged \
-            -v "$PWD":/repo -w /repo -e WORK=/repo/.iso-work \
+            -v "$PWD":/repo -w /repo -e WORK=/repo/iso-work \
             debian:trixie \
             sh -c 'apt-get update && apt-get install -y --no-install-recommends live-build xorriso squashfs-tools ca-certificates && sh scripts/iso/build.sh' 2>&1 | tee /tmp/iso-build.log
           grep -E '^ISO_|^SQUASHFS_|^PACKAGES=|^ISO_RESULT' /tmp/iso-build.log || true
           # A build that produced no image must not report success.
-          test -n "$(ls -1 .iso-work/*.iso 2>/dev/null)" || { echo 'FAIL: no ISO was produced'; exit 1; }
-          test "$(stat -c%s "$(ls -1 .iso-work/*.iso | head -1)")" -gt 104857600 || { echo 'FAIL: ISO smaller than 100 MiB'; exit 1; }
+          test -n "$(ls -1 iso-work/*.iso 2>/dev/null)" || { echo 'FAIL: no ISO was produced'; exit 1; }
+          test "$(stat -c%s "$(ls -1 iso-work/*.iso | head -1)")" -gt 104857600 || { echo 'FAIL: ISO smaller than 100 MiB'; exit 1; }
 
       - name: Report what is in it
         if: always()
         run: |
           set -eu
           echo '--- sizes'
-          ls -l .iso-work/*.iso || true
+          ls -l iso-work/*.iso || true
           grep -E '^ISO_|^SQUASHFS_|^PACKAGES=' /tmp/iso-build.log || true
           echo '--- ten largest packages'
           sed -n '/ten largest installed packages/,/ISO_RESULT/p' /tmp/iso-build.log || true
@@ -57,9 +57,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sakhr-iso
-          path: .iso-work/*.iso
-          if-no-files-found: warn
+          path: iso-work/*.iso
+          if-no-files-found: error
           compression-level: 0
+          include-hidden-files: true
 
       - name: Upload the build log
         if: always()

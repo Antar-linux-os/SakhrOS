@@ -221,6 +221,14 @@ actor tree from the shell also failed, returning the JS object and then nothing.
 be changed at all without a shell patch. The owner's call is to park it rather than spend more on a cosmetic
 surface: recorded here as a visual gap, next to the square corners, and not carried as a blocker.
 
+**The guest session certification did not happen (2026-12-15).** The QEMU guest gate was written, given a real
+logind session (User= plus PAMName=login), made to wait for a drawn frame instead of a fixed sleep, and given the
+missing staging files; it still never produced a frame in a run that finished. The last attempt, job 152410044338,
+ran past an hour without an artifact and was cancelled rather than left running all day. So the extension-loaded
+assertion and the Arabic catalogue check are proven **in the container** (where the shell shuts itself down about
+30 seconds in) and **not** in a systemd guest. One honest gap, stated rather than papered over: the desktop is
+verified by frame in a container session, not yet by a full session with systemd.
+
 ### S9. Build one ISO and test it
 
 CI builds it; a VM run walks the definition of done; the release notes carry the limits.
