@@ -1,0 +1,62 @@
+name: sakhr install gate
+
+# The gate the published image needed and did not have. It boots the ISO it is aimed at, logs in on the
+# serial console as the live account, and asserts - by executing them - the five things the v0.1.0-pre image
+# got wrong: no live account, no unsquashfs and friends, no libpwquality dictionary, no Arabic catalogue, and
+# an installed system that called itself Debian. See scripts/installer/gate-install.py for the checks and the
+# measured failure behind each one.
+on:
+  workflow_run:
+    workflows: ['sakhr iso']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The sakhr iso run whose artifact to gate
+        required: false
+        default: '49542944400'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  install-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sakhr-iso
+          path: iso
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '49542944400' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+
+      - name: Gate the image
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          ls -l iso
+          docker run --rm --privileged --network host -v "$PWD":/repo -w /repo debian:trixie sh -c '
+            set -eux
+            apt-get update
+            apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils python3 ca-certificates
+            ISO=$(ls /repo/iso/*.iso | head -1)
+            echo "GATING=$ISO"
+            python3 scripts/installer/gate-install.py "$ISO" /repo/out/gate-disk.qcow2 2>&1 | tee /repo/out/gate.log
+            rc=$(grep -c "^GATE_RESULT=passed" /repo/out/gate.log || true)
+            cp /tmp/gate-serial.log /repo/out/ 2>/dev/null || true
+            test "$rc" -ge 1
+          '
+
+      - name: Upload the gate log and the guest console
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakhr-install-gate
+          path: out
+          if-no-files-found: warn
