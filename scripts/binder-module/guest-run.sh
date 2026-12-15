@@ -171,7 +171,11 @@ if [ "$MODE" = "dex" ]; then
 else
     cp "scripts/binder-module/guest-init-$MODE.sh" "$ROOT/root/guest-init.sh"
 fi
-chmod +x "$ROOT/root/guest-init.sh"
+if [ "$MODE" = "dex" ]; then
+    chmod +x "$ROOT/home/sakhr/guest-init.sh"
+else
+    chmod +x "$ROOT/root/guest-init.sh"
+fi
 
 # The waydroid test runs as a systemd unit rather than as init: Waydroid's container is a systemd
 # service, and `waydroid container start` talks to it, so a guest without systemd running answers
