@@ -39,22 +39,47 @@ echo "SHELL_DRAWN_AFTER=${waited}s"
 echo "TASKBAR_COLOURS=$colours"
 echo "TASKBAR_BYTES=$(stat -c%s /tmp/dex-taskbar.png)"
 
-# Open the drawer the way a person does: a click on the apps button at the trailing end of the bar. Super+A never
-# reached the shell under Xvfb (no window manager to give the key focus), which is why the first "drawer" frame
-# was really the overview.
-xdotool mousemove 1576 877 click 1 || true
-sleep 4
-import -window root /tmp/dex-drawer.png
-changed=$(compare -metric AE /tmp/dex-taskbar.png /tmp/dex-drawer.png null: 2>&1 || true)
-changed=$(printf '%s' "$changed" | tr -cd 0-9)
-[ -n "$changed" ] || changed=0
-echo "DRAWER_CLICK_CHANGED_PIXELS=$changed"
-if [ "$changed" -lt 1000 ]; then
-    echo "CLICK_DID_NOTHING=1 - trying Super+A"
+# Open the drawer. Three routes, tried in order, each checked by whether the screen actually changed: the shell's
+# own entry point over D-Bus, a click on the apps button at the trailing end of the bar, and Super+A. The click
+# used to be aimed at a hard-coded (1576, 877), but the screen here is not the 1600x900 Xvfb was asked for - the
+# root window is 1429x804 - so the pointer was clamped into the corner and the overview opened instead of the
+# grid (run 49501159136).
+drawer_open() {
+    import -window root /tmp/dex-drawer.png 2>/dev/null || return 1
+    changed=$(compare -metric AE /tmp/dex-taskbar.png /tmp/dex-drawer.png null: 2>&1 || true)
+    changed=$(printf '%s' "$changed" | tr -cd 0-9)
+    [ -n "$changed" ] || changed=0
+    echo "DRAWER_CHANGED_PIXELS=$changed"
+    [ "$changed" -gt 1000 ]
+}
+
+method=none
+if gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
+        --method org.gnome.Shell.Eval 'Main.overview.showApps(); Main.overview.show();' 2>/dev/null | grep -q true; then
+    sleep 4
+    drawer_open && method=eval-showapps
+fi
+
+if [ "$method" = none ]; then
+    geom=$(xdotool getdisplaygeometry 2>/dev/null || echo "1600 900")
+    sw=${geom% *}; sh=${geom#* }
+    xdotool mousemove $((sw - 22)) $((sh - 24)) click 1 || true
+    sleep 4
+    if drawer_open; then
+        method=click
+        # from the desktop the first click opens the overview; a second one on the button switches to the grid
+        xdotool mousemove $((sw - 22)) $((sh - 24)) click 1 || true
+        sleep 4
+        drawer_open
+    fi
+fi
+
+if [ "$method" = none ]; then
     xdotool key --clearmodifiers super+a || true
     sleep 4
-    import -window root /tmp/dex-drawer.png
+    drawer_open && method=key
 fi
+echo "DRAWER_METHOD=$method"
 echo "DRAWER_BYTES=$(stat -c%s /tmp/dex-drawer.png)"
 
 test "$(stat -c%s /tmp/dex-taskbar.png)" -gt 20000
@@ -63,7 +88,14 @@ test "$(stat -c%s /tmp/dex-drawer.png)" -gt 20000
 
 # Which language the shell itself believes it is in: the RTL question needs this as evidence, not a guess from a
 # picture.
-tr '\0' '\n' < "/proc/$SHELL_PID/environ" | grep -E '^(LANG|LC_ALL|LANGUAGE)=' | sed 's/^/SHELL_ENV=/' || true
+if [ -r "/proc/$SHELL_PID/environ" ]; then
+    tr '\0' '\n' < "/proc/$SHELL_PID/environ" | grep -E '^(LANG|LC_ALL|LANGUAGE)=' | sed 's/^/SHELL_ENV=/' || true
+    echo "SHELL_ALIVE=yes"
+else
+    # The container's shell shuts itself down about 30 s in; a missing /proc entry used to abort this script
+    # under set -e and cost us the assertions that follow.
+    echo "SHELL_ALIVE=no (exited before the assertions; see /tmp/shell.log)"
+fi
 # And whether the shell's own Arabic catalogue is where gettext looks for it.
 ls -l /usr/share/locale/ar/LC_MESSAGES/gnome-shell.mo 2>/dev/null | sed 's/^/SHELL_CATALOGUE=/' || echo "SHELL_CATALOGUE=missing"
 
