@@ -90,7 +90,18 @@ set_key org.gnome.shell.extensions.user-theme name "'Sakhr'"
 UUIDS_OUT="${UUIDS_OUT:-/tmp/sakhr-dex-uuids}"
 : > "$UUIDS_OUT"
 if command -v gnome-extensions >/dev/null 2>&1; then
+    # gnome-extensions list came back empty in a container as root (run 49483799677), so the extension
+    # directories are read directly as well. A directory name IS the uuid.
     INSTALLED=$(gnome-extensions list 2>/dev/null || true)
+    for dir in /usr/share/gnome-shell/extensions/*/ \
+               /usr/local/share/gnome-shell/extensions/*/ \
+               "${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"/*/; do
+        [ -d "$dir" ] && INSTALLED="$INSTALLED
+$(basename "$dir")"
+    done
+    INSTALLED=$(printf '%s\n' "$INSTALLED" | sed '/^$/d' | sort -u)
+    say "== extension directories on this system:"
+    ls -1 /usr/share/gnome-shell/extensions/ 2>/dev/null || say "(no system extension directory)"
     printf '%s\n' "$INSTALLED" | sed 's/^/EXT_INSTALLED=/'
     ENABLED_LIST=""
     for want in dash-to-panel user-theme appindicator; do
