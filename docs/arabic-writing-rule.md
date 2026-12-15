@@ -43,3 +43,15 @@ none; the check is cheap enough to repeat:
 
 The Antar shell's Arabic sweep belongs to that repository's own agent. That shell is not part of SakhrOS, and
 its wording does not transfer here.
+
+## Arabic we render outside GNOME and Calamares becomes artwork
+
+A tool that does not shape Arabic will draw isolated letters in the wrong order and call it text. The boot splash
+did exactly that on 2026-12-15: ImageMagick's `-annotate` produced ص خ ر standing apart and left to right, which is
+wrong twice, and it was the first thing a person would see on the image.
+
+The rule: if the tool cannot shape Arabic, do not give it the string. Render the word once with a shaper that can -
+`convert pango:'<span font="Noto Sans Arabic 140">صخر</span>'` uses Pango and shapes correctly - look at the result
+at full size, and put the resulting image into the layout. The Latin text around it can stay text.
+
+That applies to anything outside GNOME and Calamares: boot splash, docs images, marketing frames, icons.
