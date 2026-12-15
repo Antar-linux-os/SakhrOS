@@ -372,6 +372,19 @@ jobs:
           done
           ls -l /usr/share/qt6/translations/ | grep qtbase_ar || true
 
+      - name: Put our branding in front of Debian's
+        run: |
+          set -eux
+          # The theme's Arabic family, from src/core/theme.cpp in the Sakhr repository, is Noto Sans Arabic
+          # UI. It comes from Debian, so the installer depends on the font package rather than carrying a
+          # font file. fc-match prints which family actually answered, which is the honest thing to record.
+          apt-get install -y --no-install-recommends fonts-noto-core fontconfig
+          fc-match "Noto Sans Arabic UI" | sed 's/^/FONT_MATCH=/'
+          # Copies branding/sakhr into /etc/calamares/branding/sakhr and sets `branding: sakhr` in
+          # settings.conf, which is what replaces the Debian swirl and the Debian product name.
+          sh scripts/installer/install-branding.sh
+          grep -n '^branding:' /etc/calamares/settings.conf
+
       - name: Launch it in Arabic under a headless display, and take a picture
         run: |
           set -eux
@@ -402,19 +415,28 @@ jobs:
           set +e
           timeout 240 calamares -d > /tmp/calamares.log 2>&1 &
           CALPID=$!
-          sleep 75
+          # Two pictures: the welcome page carries the product name and the welcome artwork, and the later
+          # page carries the sidebar, which is where the old logo lived.
+          sleep 25
+          import -window root /tmp/calamares-welcome.png; echo "WELCOME_CAPTURE_EXIT=$?"
+          sleep 50
           import -window root /tmp/calamares-ar.png; echo "CAPTURE_EXIT=$?"
-          ls -l /tmp/calamares-ar.png 2>/dev/null || echo "NO_FRAME"
+          ls -l /tmp/calamares-ar.png /tmp/calamares-welcome.png 2>/dev/null || echo "NO_FRAME"
           echo "--- calamares said:"
           tail -40 /tmp/calamares.log || true
           kill $CALPID 2>/dev/null || true
+          set -e
+          grep -q 'branding/sakhr/branding.desc' /tmp/calamares.log
+          echo "BRANDING_COMPONENT=sakhr"
 
-      - name: Upload the frame
+      - name: Upload the frames
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: installer-arabic-frame
-          path: /tmp/calamares-ar.png
+          path: |
+            /tmp/calamares-ar.png
+            /tmp/calamares-welcome.png
           if-no-files-found: warn
 
       - name: Upload the log
@@ -457,6 +479,9 @@ jobs:
               https://raw.githubusercontent.com/calamares/calamares/v3.3.14/lang/calamares_ar.ts
           sh scripts/installer/build-ar.sh /tmp/lang/calamares_ar.ts \
               /usr/share/calamares/lang/calamares_ar.qm
+          apt-get install -y --no-install-recommends fonts-noto-core fontconfig
+          fc-match "Noto Sans Arabic UI" | sed 's/^/FONT_MATCH=/'
+          sh scripts/installer/install-branding.sh
           touch /etc/locale.gen
           grep -q '^ar_EG.UTF-8' /etc/locale.gen || echo 'ar_EG.UTF-8 UTF-8' >> /etc/locale.gen
           locale-gen || true
@@ -465,10 +490,14 @@ jobs:
           export DISPLAY=:99 QT_QPA_PLATFORM=xcb LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
           set +e
           timeout 240 calamares -d > /tmp/calamares.log 2>&1 &
-          sleep 75
+          sleep 25
+          import -window root /tmp/calamares-welcome-patched.png; echo "WELCOME_CAPTURE_EXIT=$?"
+          sleep 50
           import -window root /tmp/calamares-ar-patched.png; echo "CAPTURE_EXIT=$?"
           tail -40 /tmp/calamares.log
           set -e
+          grep -q 'branding/sakhr/branding.desc' /tmp/calamares.log
+          echo "BRANDING_COMPONENT=sakhr"
           grep -q 'Loaded Qt translation' /tmp/calamares.log
           echo "QT_TRANSLATION_LOADED=yes"
           # And prove OUR catalogue is the one on screen. Calamares logs "Loaded appdata translation" when
@@ -485,6 +514,7 @@ jobs:
           name: installer-patched-frame
           path: |
             /tmp/calamares-ar-patched.png
+            /tmp/calamares-welcome-patched.png
             /tmp/calamares.log
           if-no-files-found: warn
 

@@ -1,0 +1,46 @@
+---
+# The Calamares branding component for SakhrOS.
+#
+# Every string here is Arabic first, because the installer runs in Arabic and right to left. The product
+# name is written here rather than translated, so it reads the same whatever catalogue is loaded.
+#
+# Colours are the desktop's own tokens, copied from the Sakhr theme (docs/design-tokens.md, section
+# "bottom panel" and "start menu") rather than picked here. See README.md next to this file for the exact
+# lines and the commit they came from.
+componentName:   sakhr
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 900px,600px
+windowPlacement: center
+
+strings:
+    productName:         صخر
+    shortProductName:    صخر
+    version:             0.1
+    shortVersion:        0.1
+    versionedName:       صخر 0.1
+    shortVersionedName:  صخر 0.1
+    bootloaderEntryName: SakhrOS
+    productUrl:          https://github.com/Antar-linux-os/SakhrOS
+    supportUrl:          https://github.com/Antar-linux-os/SakhrOS/issues
+    knownIssuesUrl:      https://github.com/Antar-linux-os/SakhrOS/issues
+    releaseNotesUrl:     https://github.com/Antar-linux-os/SakhrOS/blob/main/docs/roadmap.md
+
+sidebar: widget
+navigation: widget
+
+images:
+    # The palm mark, 151x151, white on transparent: the file from the Sakhr repository, unchanged.
+    # Calamares draws it in an 80x80 label at the top of the sidebar, so it is downscaled, never upscaled.
+    productLogo:         "palm.png"
+    productIcon:         "palm.png"
+    # The desktop's own artwork, 312x312, the emblem in grey on its black field: also unchanged from the
+    # Sakhr repository. It is small for this page; see README.md.
+    productWelcome:      "wallpaper.jpg"
+
+style:
+    SidebarBackground:        "#1c1e20"
+    SidebarBackgroundCurrent: "#2c2f32"
+    SidebarText:              "#c6cbd1"
+    SidebarTextCurrent:       "#e3e6e9"

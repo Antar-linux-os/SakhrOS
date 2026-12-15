@@ -1,0 +1,10 @@
+/* The installer's font is the desktop's font.
+ *
+ * The family list is the one the Sakhr theme sets in src/core/theme.cpp, arabicFont(): "Noto Sans Arabic UI"
+ * first, then "Noto Sans Arabic". It is repeated here because Calamares has no branding key for a font and
+ * reads its stylesheet instead. If the theme changes that list, change it here too; nothing else in this file
+ * should carry a look of its own.
+ */
+* {
+    font-family: "Noto Sans Arabic UI", "Noto Sans Arabic", sans-serif;
+}
