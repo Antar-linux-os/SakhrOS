@@ -28,8 +28,8 @@ GUEST_TIMEOUT="${GUEST_TIMEOUT:-2700}"
 say() { printf '%s\n' "$*"; }
 
 case "$MODE" in
-    waydroid|dkms) ;;
-    *) say "STOP: MODE must be waydroid or dkms"; exit 1 ;;
+    waydroid|dkms|dex) ;;
+    *) say "STOP: MODE must be waydroid, dkms or dex"; exit 1 ;;
 esac
 
 say "== dependencies"
@@ -91,6 +91,16 @@ case "$MODE" in
         chroot "$ROOT" apt-get install -y --no-install-recommends \
             dkms build-essential bc bison flex libelf-dev libssl-dev "linux-headers-$KV"
         ;;
+    dex)
+        # The desktop gate needs the session, the pinned extensions and the same tools the container job uses.
+        # Installed here on the host, at host speed; only the session itself runs under TCG.
+        chroot "$ROOT" apt-get install -y --no-install-recommends \
+            gnome-shell gnome-shell-extensions gnome-shell-extension-dash-to-panel \
+            gnome-shell-extension-appindicator gnome-session-bin gnome-settings-daemon \
+            nautilus gnome-terminal gnome-control-center gnome-software firefox-esr \
+            xvfb x11-utils imagemagick xdotool dbus dbus-x11 dconf-cli \
+            libgl1-mesa-dri libegl1 libgles2 fonts-noto-core locales
+        ;;
 esac
 
 # The guest needs its own module tree: Debian compresses modules and modprobe needs modules.dep.
@@ -140,14 +150,25 @@ if [ "$MODE" = "dkms" ]; then
     fi
 fi
 
-cp "scripts/binder-module/guest-init-$MODE.sh" "$ROOT/root/guest-init.sh"
+if [ "$MODE" = "dex" ]; then
+    # Our look, and the scripts that apply it, inside the guest at the same relative paths they have here, so
+    # apply-dex.sh finds its own REPO_ROOT.
+    say "== staging the theme and the desktop scripts into the guest"
+    rm -rf "$ROOT/root/sakhr"
+    mkdir -p "$ROOT/root/sakhr/scripts"
+    cp -a theme "$ROOT/root/sakhr/"
+    cp -a scripts/desktop "$ROOT/root/sakhr/scripts/"
+    cp "scripts/desktop/guest-init-dex.sh" "$ROOT/root/guest-init.sh"
+else
+    cp "scripts/binder-module/guest-init-$MODE.sh" "$ROOT/root/guest-init.sh"
+fi
 chmod +x "$ROOT/root/guest-init.sh"
 
 # The waydroid test runs as a systemd unit rather than as init: Waydroid's container is a systemd
 # service, and `waydroid container start` talks to it, so a guest without systemd running answers
 # "WayDroid container is not listening" no matter what else is right. Measured in CI run 151992746923.
 SYSTEMD_BOOT=0
-if [ "$MODE" = "waydroid" ] && [ "${GUEST_SYSTEMD:-0}" = "1" ]; then
+if { [ "$MODE" = "waydroid" ] || [ "$MODE" = "dex" ]; } && [ "${GUEST_SYSTEMD:-0}" = "1" ]; then
     SYSTEMD_BOOT=1
     mkdir -p "$ROOT/etc/systemd/system/multi-user.target.wants"
     cat > "$ROOT/etc/systemd/system/sakhros-test.service" <<'UNIT'
@@ -204,8 +225,13 @@ tail -30 "$LOG" || true
 
 say "== frames out of the guest image"
 mkdir -p "$WORK/frames"
-for f in $(debugfs -R 'ls -l /root' "$IMG" 2>/dev/null | sed -n 's/.*\(weston-screenshot-[0-9]*\.png\).*/\1/p'); do
+for f in $(debugfs -R 'ls -l /root' "$IMG" 2>/dev/null | sed -n 's/.*\(weston-screenshot-[0-9]*\.png\).*/\1/p') \
+         $(debugfs -R 'ls -l /root' "$IMG" 2>/dev/null | sed -n 's/.*\(dex-taskbar\.png\).*/\1/p') \
+         $(debugfs -R 'ls -l /root' "$IMG" 2>/dev/null | sed -n 's/.*\(dex-drawer\.png\).*/\1/p'); do
     debugfs -R "dump /root/$f $WORK/frames/$f" "$IMG" >/dev/null 2>&1 && say "frame: $WORK/frames/$f ($(stat -c%s "$WORK/frames/$f") bytes)"
+done
+for f in dex-shell.log; do
+    debugfs -R "dump /root/$f $WORK/frames/$f" "$IMG" >/dev/null 2>&1 && say "log: $WORK/frames/$f"
 done
 ls -l "$WORK/frames" 2>/dev/null || true
 

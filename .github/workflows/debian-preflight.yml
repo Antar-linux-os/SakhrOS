@@ -654,6 +654,31 @@ jobs:
             /tmp/shell.log
           if-no-files-found: warn
 
+  # The desktop gate where it counts: a real Debian guest with systemd and logind, the same machinery the binder
+  # jobs use. The container gate stays as the quick visual check; this one is the certification, because a shell
+  # that shuts itself down 30 seconds in cannot certify anything.
+  desktop-dex-guest:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Boot a Debian guest and run the desktop gate inside it
+        run: |
+          set -eux
+          MODE=dex GUEST_SYSTEMD=1 GUEST_TIMEOUT=5400 sh scripts/binder-module/guest-run.sh
+
+      - name: Upload the frames, the guest log and the shell log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-dex-guest-frames
+          path: |
+            /tmp/guest-dex/frames
+            /tmp/guest-dex/qemu.log
+          if-no-files-found: warn
+
   # The fallback proven where it matters: DKMS inside a guest, then a second kernel package installed,
   # which makes /etc/kernel/postinst.d/dkms rebuild the module for the new version.
   binder-dkms-guest:
