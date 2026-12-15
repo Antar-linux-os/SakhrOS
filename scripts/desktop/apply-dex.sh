@@ -44,16 +44,25 @@ done
 # GNOME 45 and later ship the stylesheet inside a GResource rather than as a file - measured in run 49479624374,
 # where none of the three paths above existed on trixie and this script stopped. Extract it instead.
 if [ -z "$STOCK" ] && command -v gresource >/dev/null 2>&1; then
+    # GNOME 48 on trixie does not ship a single gnome-shell.css: the theme GResource carries gnome-shell-dark.css,
+    # gnome-shell-light.css and gnome-shell-high-contrast.css. Extracting only the old name produced a stock file
+    # of a few hundred bytes, so the theme we installed was our overrides and nothing else - which is why the
+    # drawer kept GNOME's own background and why a rule for a GNOME 48 actor had no visible effect (run
+    # 49503935073: "theme installed at /usr/share/themes/Sakhr (5568 bytes of shell css)").
     for res in /usr/share/gnome-shell/gnome-shell-theme.gresource \
-               /usr/lib/gnome-shell/gnome-shell-theme.gresource \
-               /usr/share/gnome-shell/gnome-shell-theme.gresource; do
+               /usr/lib/gnome-shell/gnome-shell-theme.gresource; do
         [ -f "$res" ] || continue
-        if gresource extract "$res" /org/gnome/shell/theme/gnome-shell.css > /tmp/stock-gnome-shell.css 2>/dev/null; then
-            STOCK=/tmp/stock-gnome-shell.css
-            say "== extracted the stock stylesheet from $res"
-            break
-        fi
-        say "== $res did not carry /org/gnome/shell/theme/gnome-shell.css; it carries:"
+        for member in /org/gnome/shell/theme/gnome-shell-dark.css \
+                      /org/gnome/shell/theme/gnome-shell.css \
+                      /org/gnome/shell/theme/gnome-shell-light.css; do
+            if gresource extract "$res" "$member" > /tmp/stock-gnome-shell.css 2>/dev/null &&
+               [ "$(wc -c < /tmp/stock-gnome-shell.css)" -gt 20000 ]; then
+                STOCK=/tmp/stock-gnome-shell.css
+                say "== extracted the stock stylesheet $member from $res ($(wc -c < "$STOCK") bytes)"
+                break 2
+            fi
+        done
+        say "== $res carries no usable stylesheet; it carries:"
         gresource list "$res" 2>/dev/null | grep -i 'css$' | head -5 || true
     done
 fi
