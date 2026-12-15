@@ -92,7 +92,9 @@
  * frame rather than silent. */
 .window-picker,
 .workspace-thumbnails {
-    visibility: hidden;
+    /* St's CSS does not implement visibility: the first version of this rule used it and the frame came out
+     * identical (run 49503245735, 71,894 bytes against 71,572). opacity is the property St does honour. */
+    opacity: 0;
 }
 
 /* the drawer's search field, in the start menu's own search tokens */
