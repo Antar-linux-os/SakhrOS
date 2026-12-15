@@ -148,6 +148,17 @@ D2P=org.gnome.shell.extensions.dash-to-panel
 # fallback. Target monitor 0 for the single-display v0.1 check. The value is an ordered array, as in
 # panelPositions.js: stackedTL is physical left, centerMonitor is centred, and stackedBR is physical right.
 # In Arabic, the clock and status area are on the trailing (left) edge; the apps button is on the right.
+# Dash to Panel pops its own "has been updated" notification the first time it sees a version it has not
+# recorded, which lands in the middle of the first frame a person sees (run 49501625869). Mark the installed
+# version as already seen, so nothing of ours shows a notification we did not write.
+D2P_UUID=$(grep -m1 dash-to-panel "$UUIDS_OUT" || true)
+D2P_META="/usr/share/gnome-shell/extensions/${D2P_UUID}/metadata.json"
+if [ -n "$D2P_UUID" ] && [ -f "$D2P_META" ]; then
+    D2P_VERSION=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$D2P_META" | head -1)
+    if [ -n "$D2P_VERSION" ]; then
+        set_key "$D2P" extension-version "$D2P_VERSION"
+    fi
+fi
 set_key "$D2P" panel-positions "'{\"0\":\"BOTTOM\"}'"
 set_key "$D2P" panel-lengths "'{\"0\":100}'"
 # Element order, left to right in physical pixels. dash-to-panel 68-2 takes an ordered array per monitor, and the
