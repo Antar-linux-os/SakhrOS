@@ -71,8 +71,9 @@ cat > config/hooks/live/0100-sakhros-desktop.hook.chroot <<'HOOK'
 #!/bin/sh
 set -eu
 cd /usr/local/lib/sakhros
-# The same script the gate runs, applied to the image's own root filesystem.
-sh scripts/desktop/apply-dex.sh
+# The same script the gate runs, applied to the image's own root filesystem. It writes gsettings and dconf, which
+# need a session bus; a hook has none, so it gets one for the length of the script - the same way the gate does.
+dbus-run-session -- sh scripts/desktop/apply-dex.sh
 # Our installer branding, over Debian's settings.conf, so the live image's installer is ours and in Arabic.
 if [ -f /usr/local/lib/sakhros/branding/sakhr/branding.desc ]; then
     mkdir -p /etc/calamares/branding
