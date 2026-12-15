@@ -159,6 +159,7 @@ if [ "$MODE" = "dex" ]; then
     rm -rf "$ROOT/root/sakhr"
     mkdir -p "$ROOT/root/sakhr/scripts"
     cp -a theme "$ROOT/root/sakhr/"
+    cp -a desktop "$ROOT/root/sakhr/"
     cp -a scripts/desktop "$ROOT/root/sakhr/scripts/"
     cp "scripts/desktop/guest-init-dex.sh" "$ROOT/root/guest-init.sh"
 else
