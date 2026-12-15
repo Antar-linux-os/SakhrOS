@@ -183,7 +183,10 @@ cat > /usr/local/bin/sakhr-installer <<'LAUNCH'
 # Run the installer with a window manager when the session has none, so its window is placed on the screen and
 # its footer buttons stay clickable at any resolution the machine reports.
 if [ -n "${DISPLAY:-}" ] && command -v matchbox-window-manager >/dev/null 2>&1 && command -v xprop >/dev/null 2>&1; then
-    if ! xprop -root _NET_SUPPORTING_WM_CHECK >/dev/null 2>&1; then
+    # xprop exits 0 even when the property is absent (it prints "not found"), so the exit status alone said a
+    # window manager was there and matchbox never started: measured on the 6a0b6cc image, where Calamares came
+    # up unmanaged. Look for the window id in the output instead.
+    if ! xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q 'window id'; then
         matchbox-window-manager >/dev/null 2>&1 &
         sleep 1
     fi
