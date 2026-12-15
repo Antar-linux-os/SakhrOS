@@ -60,7 +60,7 @@ jobs:
               sleep 5; echo quit ) | \
               timeout 780 qemu-system-x86_64 \
                 -m 3072 -smp 2 -cdrom "$ISO" -boot d \
-                -display none -monitor stdio -serial file:/repo/out/serial.log \
+                -device virtio-vga -display none -monitor stdio -serial file:/repo/out/serial.log \
                 -no-reboot || true
             apt-get install -y --no-install-recommends imagemagick || true
             for f in /repo/out/*.ppm; do
