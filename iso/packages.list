@@ -21,6 +21,9 @@ fonts-noto-core
 fonts-noto-color-emoji
 fonts-hanazono
 locales
+# gettext at build time: the desktop hook merges our Arabic catalogue corrections into the installed ones.
+gettext
+gettext-base
 # The installer we configure ourselves: the framework, and Debian's settings.conf which we then point at our
 # own branding component (scripts/installer/install-branding.sh).
 calamares

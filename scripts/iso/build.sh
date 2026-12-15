@@ -83,10 +83,13 @@ HOOK
 chmod +x config/hooks/live/0100-sakhros-desktop.hook.chroot
 
 say "== lb build (this is the long part: debootstrap, then the chroot, then the squashfs)"
-set +e
-lb build 2>&1 | tee "$WORK/build.log" | tail -40
-rc=$(cat /dev/null; echo "$?")
-set -e
+# The exit status has to survive the pipe: a green job with no ISO is the defect class we keep hitting.
+lb build > "$WORK/build.log" 2>&1 || rc=$?
+rc=${rc:-0}
+tail -40 "$WORK/build.log" || true
+if [ "$rc" -ne 0 ]; then
+    say "LB_BUILD_EXIT=$rc"
+fi
 ISO=$(ls -1 "$WORK"/*.iso 2>/dev/null | head -1)
 if [ -z "$ISO" ]; then
     say "ISO_RESULT=none"

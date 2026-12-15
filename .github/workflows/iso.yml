@@ -27,7 +27,7 @@ jobs:
 
       - name: Build the ISO in a privileged Debian trixie container
         run: |
-          set -eux
+          set -euxo pipefail
           # Privileged because live-build mounts loop devices and bind-mounts /proc, /sys and /dev inside the
           # chroot; an unprivileged container fails at the binary stage.
           docker run --rm --privileged \
@@ -35,6 +35,9 @@ jobs:
             debian:trixie \
             sh -c 'apt-get update && apt-get install -y --no-install-recommends live-build xorriso squashfs-tools ca-certificates && sh scripts/iso/build.sh' 2>&1 | tee /tmp/iso-build.log
           grep -E '^ISO_|^SQUASHFS_|^PACKAGES=|^ISO_RESULT' /tmp/iso-build.log || true
+          # A build that produced no image must not report success.
+          test -n "$(ls -1 /tmp/sakhr-iso/*.iso 2>/dev/null)" || { echo 'FAIL: no ISO was produced'; exit 1; }
+          test "$(stat -c%s "$(ls -1 /tmp/sakhr-iso/*.iso | head -1)")" -gt 104857600 || { echo 'FAIL: ISO smaller than 100 MiB'; exit 1; }
 
       - name: Report what is in it
         if: always()
@@ -45,6 +48,7 @@ jobs:
           grep -E '^ISO_|^SQUASHFS_|^PACKAGES=' /tmp/iso-build.log || true
           echo '--- ten largest packages'
           sed -n '/ten largest installed packages/,/ISO_RESULT/p' /tmp/iso-build.log || true
+          test -f /tmp/sakhr-iso/*.iso 2>/dev/null || true
 
       - name: Upload the ISO
         if: always()
