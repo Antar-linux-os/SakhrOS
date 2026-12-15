@@ -173,6 +173,29 @@ favorite-apps=['org.gnome.Nautilus.desktop','org.gnome.Terminal.desktop','org.gn
 name='Sakhr'
 DCONF
 dconf update || true
+
+# The installer has to place its own window. On the 1280x800 walk of 2026-12-15 the Calamares summary page grew
+# taller than the screen and its footer buttons (رجوع / ثبّت / إلغاء) sat below the bottom edge: the image shipped no
+# window manager, so nothing positioned the window. This launcher starts matchbox-window-manager when the session
+# has no window manager of its own (a bare X session does not; GNOME does), then runs the installer.
+cat > /usr/local/bin/sakhr-installer <<'LAUNCH'
+#!/bin/sh
+# Run the installer with a window manager when the session has none, so its window is placed on the screen and
+# its footer buttons stay clickable at any resolution the machine reports.
+if [ -n "${DISPLAY:-}" ] && command -v matchbox-window-manager >/dev/null 2>&1 && command -v xprop >/dev/null 2>&1; then
+    if ! xprop -root _NET_SUPPORTING_WM_CHECK >/dev/null 2>&1; then
+        matchbox-window-manager >/dev/null 2>&1 &
+        sleep 1
+    fi
+fi
+exec /usr/bin/calamares-install-debian "$@"
+LAUNCH
+chmod 0755 /usr/local/bin/sakhr-installer
+for entry in /usr/share/applications/calamares-install-debian.desktop /usr/share/applications/calamares.desktop; do
+    if [ -f "$entry" ]; then
+        sed -i 's|^Exec=.*|Exec=/usr/local/bin/sakhr-installer|' "$entry"
+    fi
+done
 HOOK
 chmod +x config/hooks/live/0100-sakhros-desktop.hook.chroot
 

@@ -59,6 +59,13 @@ user-setup
 # fallback at all. The default session stays Wayland; "GNOME on Xorg" is a second entry in the session menu.
 # It also makes an X11 greeter possible, which is the one thing that can be tested for on an emulator with no GPU.
 xserver-xorg
+# The installer window has to be placed by something. Measured on the 1280x800 walk of 2026-12-15: with no
+# window manager the Calamares window on the summary page is taller than the screen and its footer buttons
+# (رجوع / ثبّت / إلغاء) end up below the bottom edge, so the install cannot be started with the mouse.
+# matchbox-window-manager is the small WM other installers use for exactly this; x11-utils supplies xprop,
+# which the launcher uses to tell whether the session already has a window manager (GNOME does).
+matchbox-window-manager
+x11-utils
 # The compatibility pillar that does not need a kernel module.
 wine
 wine64

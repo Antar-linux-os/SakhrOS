@@ -26,6 +26,8 @@ from vncdotool import api
 SERIAL_PORT = 4445
 MONITOR = "/tmp/gate-walk-monitor.sock"
 SCREEN = "/tmp/gate-walk-screen.png"
+SCREEN_W = 1280
+SCREEN_H = 800
 
 # Page geometry of Calamares at 1280x800 on this image, measured on 2026-12-15 by walking it by hand.
 NEXT = (1145, 771)
@@ -150,10 +152,44 @@ def login(guest, user, password, prompt_timeout, login_timeout=60):
     return None
 
 
+def footer_on_screen(guest):
+    """Assert the Calamares window is wholly inside a 1280x800 screen, so its footer buttons are reachable.
+
+    The walk of 2026-12-15 found the summary page's window taller than a 1280x800 screen: it ran past the bottom
+    edge and رجوع / ثبّت / إلغاء sat below it, unclickable. Clicking by coordinate never noticed, because the click
+    landed outside the screen and quietly did nothing. This asks X where the window actually is.
+    """
+    tree = guest.run("DISPLAY=:0 xwininfo -root -tree 2>/dev/null", timeout=60) or ""
+    for wid in re.findall(r"^\s+(0x[0-9a-f]+)\s", tree, re.M):
+        cls = guest.run("DISPLAY=:0 xprop -id %s WM_CLASS 2>/dev/null" % wid, timeout=30) or ""
+        if "calamares" not in cls.lower():
+            continue
+        geo = guest.run("DISPLAY=:0 xwininfo -id %s 2>/dev/null" % wid, timeout=30) or ""
+        try:
+            w = int(re.search(r"Width:\s*(\d+)", geo).group(1))
+            h = int(re.search(r"Height:\s*(\d+)", geo).group(1))
+            x = int(re.search(r"Absolute upper-left X:\s*(-?\d+)", geo).group(1))
+            y = int(re.search(r"Absolute upper-left Y:\s*(-?\d+)", geo).group(1))
+        except AttributeError:
+            return "could not read the Calamares window geometry from xwininfo:\n" + geo[-400:]
+        if x < 0 or y < 0 or x + w > SCREEN_W or y + h > SCREEN_H:
+            return ("the Calamares window is %dx%d at +%d+%d, which does not fit the %dx%d screen; its footer "
+                    "buttons are not all on screen, so the install cannot be started with the mouse"
+                    % (w, h, x, y, SCREEN_W, SCREEN_H))
+        print("PASS: the Calamares window %dx%d at +%d+%d fits the %dx%d screen" % (w, h, x, y, SCREEN_W, SCREEN_H))
+        return None
+    return "xwininfo listed no window with WM_CLASS calamares, so the footer-button check could not run"
+
+
 def walk_installer(guest):
     """Drive Calamares through every page and press install. Returns a failure string or None."""
     guest.run("sudo -n Xorg :0 -nolisten tcp > /tmp/xorg.log 2>&1 &", timeout=30)
-    guest.run("DISPLAY=:0 sudo -n calamares -d > /tmp/calamares.log 2>&1 &", timeout=30)
+    time.sleep(8)
+    # The screen the machine reports matters: at 1280x800 with no window manager the summary page's window ran past
+    # the bottom edge and its footer buttons could not be clicked. Pin the mode so this check always runs at 1280x800.
+    guest.run("DISPLAY=:0 xrandr --output Virtual-1 --mode 1280x800", timeout=30)
+    # Start it the way a person does, through the launcher, so the installer session gets its window manager.
+    guest.run("DISPLAY=:0 sudo -n /usr/local/bin/sakhr-installer > /tmp/calamares.log 2>&1 &", timeout=30)
     time.sleep(45)
     client = api.connect("127.0.0.1::5902")
     client.timeout = 60
@@ -190,6 +226,9 @@ def walk_installer(guest):
         click(NEXT)                          # -> summary
         time.sleep(3)
         client.captureScreen(SCREEN)
+        problem = footer_on_screen(guest)
+        if problem:
+            return problem
         click(NEXT)                          # تثبيت
     finally:
         client.disconnect()

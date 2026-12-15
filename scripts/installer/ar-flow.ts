@@ -384,5 +384,63 @@
       <source>&lt;h1&gt;Welcome to the Calamares setup program for %1&lt;/h1&gt;</source>
       <translation>&lt;h1&gt;مرحبًا بك في برنامج كَلفارِس لإعداد %1&lt;/h1&gt;</translation>
     </message>
+    <!-- The three job-summary lines the summary page shows above the page names. They were the visible English
+         on the summary page of the 1280x800 walk (frames pre2-summary-full.png, pre2-1280x1024.png). -->
+    <message>
+      <source>Set timezone to %1.</source>
+      <translation>تعيين المنطقة الزمنية إلى %1.</translation>
+    </message>
+    <message>
+      <source>Keyboard model has been set to %1.</source>
+      <translation>تم تعيين طراز لوحة المفاتيح إلى %1.</translation>
+    </message>
+    <message>
+      <source>Keyboard layout has been set to %1/%2.</source>
+      <translation>تم تعيين تخطيط لوحة المفاتيح إلى %1/%2.</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>CreatePartitionTableJob</name>
+    <message>
+      <source>Creating new %1 partition table on %2…</source>
+      <translation>جارٍ إنشاء جدول أقسام %1 جديد على %2…</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>SetPartFlagsJob</name>
+    <message>
+      <source>Set flags on %1MiB %2 partition</source>
+      <translation>تعيين العلامات على قسم %2 بحجم %1 ميجابايت</translation>
+    </message>
+    <message>
+      <source>Set flags on partition %1</source>
+      <translation>تعيين العلامات على القسم %1</translation>
+    </message>
+    <message>
+      <source>Set flags on new partition</source>
+      <translation>تعيين العلامات على القسم الجديد</translation>
+    </message>
+    <message>
+      <source>Set flags on partition &lt;strong&gt;%1&lt;/strong&gt; to &lt;strong&gt;%2&lt;/strong&gt;</source>
+      <translation>تعيين علامات القسم &lt;strong&gt;%1&lt;/strong&gt; إلى &lt;strong&gt;%2&lt;/strong&gt;</translation>
+    </message>
+    <message>
+      <source>Set flags on %1MiB &lt;strong&gt;%2&lt;/strong&gt; partition to &lt;strong&gt;%3&lt;/strong&gt;</source>
+      <translation>تعيين علامات قسم &lt;strong&gt;%2&lt;/strong&gt; بحجم %1 ميجابايت إلى &lt;strong&gt;%3&lt;/strong&gt;</translation>
+    </message>
+    <message>
+      <source>Set flags on new partition to &lt;strong&gt;%1&lt;/strong&gt;</source>
+      <translation>تعيين علامات القسم الجديد إلى &lt;strong&gt;%1&lt;/strong&gt;</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>PWQ</name>
+    <message>
+      <source>No password supplied</source>
+      <translation>لم تُدخَل كلمة مرور</translation>
+    </message>
   </context>
 </TS>
