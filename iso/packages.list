@@ -32,6 +32,28 @@ gettext-base
 # own branding component (scripts/installer/install-branding.sh).
 calamares
 calamares-settings-debian
+# What the install path itself needs. Measured on 2026-12-15 by walking Calamares from the v0.1.0-pre image
+# with a blank virtio disk: the install stopped at unpackfs with "Failed to find unsquashfs", and the image
+# also lacked the binaries the bootloader and users jobs call. Each one below was checked by invoking it,
+# not by looking at a package list.
+#   squashfs-tools  - unsquashfs, which unpackfs runs on /run/live/medium/live/filesystem.squashfs
+#   grub2-common    - grub-install and grub-probe
+#   grub-pc-bin     - the i386-pc modules for a BIOS install (grub-efi-amd64-bin below covers UEFI)
+#   grub-efi-amd64-bin - the UEFI boot path
+#   dosfstools      - mkfs.vfat, for the EFI system partition
+#   mtools          - what grub-install needs to write to a FAT ESP
+#   cracklib-runtime - the dictionary libpwquality reads; without it every password fails with
+#                     "The password fails the dictionary check - error loading dictionary" and Next stays disabled
+#   user-setup      - live-config creates the live account with it; without it the image has no console login at all
+#                     and gdm3's autologin is the only way in (apt-recommends is off, so it is not pulled in)
+squashfs-tools
+grub2-common
+grub-pc-bin
+grub-efi-amd64-bin
+dosfstools
+mtools
+cracklib-runtime
+user-setup
 # The compatibility pillar that does not need a kernel module.
 wine
 wine64
