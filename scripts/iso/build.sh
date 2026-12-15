@@ -154,9 +154,9 @@ cat > config/hooks/live/0100-sakhros-desktop.hook.chroot <<'HOOK'
 #!/bin/sh
 set -eu
 cd /usr/local/lib/sakhros
-# The same script the gate runs, applied to the image's own root filesystem. It writes gsettings and dconf, which
-# need a session bus; a hook has none, so it gets one for the length of the script - the same way the gate does.
-dbus-run-session -- sh scripts/desktop/apply-dex.sh
+# apply-dex.sh writes gsettings and dconf, which is how GNOME holds preferences. This edition runs Plasma, which
+# keeps its preferences in ~/.config, so that script is left in the tree for a GNOME image and not run here.
+: # (Plasma's configuration follows below.)
 # Our installer branding, over Debian's settings.conf, so the live image's installer is ours and in Arabic.
 if [ -f /usr/local/lib/sakhros/branding/sakhr/branding.desc ]; then
     mkdir -p /etc/calamares/branding
@@ -206,6 +206,104 @@ for entry in /usr/share/applications/calamares-install-debian.desktop /usr/share
 done
 HOOK
 chmod +x config/hooks/live/0100-sakhros-desktop.hook.chroot
+
+# The Plasma edition's own hook: the session, the display manager, and the lightening. Kept separate from the
+# desktop hook above so the two editions read side by side and a failure names which one it came from.
+cat > config/hooks/live/0110-sakhros-plasma.hook.chroot <<'PLASMA'
+#!/bin/sh
+set -eu
+
+# The session: Plasma on X11 with Qt's software backend. The backend is set in the session file rather than in a
+# wrapper script, because every process Plasma starts inherits the session's environment and a wrapper covers only
+# the first one. Without it Plasma asks for GL, the emulator's llvmpipe refuses, and the desktop does not paint,
+# which is what happened to the GNOME edition.
+mkdir -p /usr/share/xsessions
+cat > /usr/share/xsessions/plasma-sakhr.desktop <<'SESSION'
+[Desktop Entry]
+Type=Application
+Name=Plasma (X11)
+Name[ar]=بلازما (نظام النوافذ X11)
+Comment=SakhrOS desktop
+Comment[ar]=سطح مكتب صخر
+Exec=env QT_QUICK_BACKEND=software /usr/bin/startplasma-x11
+TryExec=/usr/bin/startplasma-x11
+DesktopNames=KDE
+SESSION
+
+# SDDM: autologin for the live account only. The live account is called user; on an installed machine there is no
+# such account, so SDDM shows its greeter rather than logging anyone in.
+mkdir -p /etc/sddm.conf.d
+cat > /etc/sddm.conf.d/10-sakhros.conf <<'SDDM'
+[Autologin]
+User=user
+Session=plasma-sakhr.desktop
+Relogin=false
+[Theme]
+Current=breeze
+[General]
+Numlock=on
+SDDM
+
+# The lightening, as defaults for every account: compositing off (there is no GPU to composite on under emulation),
+# animation durations at zero, file indexing off, and no KDE PIM anywhere in the package list.
+mkdir -p /etc/skel/.config
+cat > /etc/skel/.config/kwinrc <<'KWIN'
+[Compositing]
+Enabled=false
+KWIN
+cat > /etc/skel/.config/kdeglobals <<'KDEG'
+[KDE]
+AnimationDurationFactor=0
+SingleClick=false
+KDEG
+cat > /etc/skel/.config/baloofilerc <<'BALOO'
+[Basic Settings]
+Indexing-Enabled=false
+BALOO
+
+# The DeX-style panel: one panel along the bottom edge holding the launcher, the window list, the tray and the
+# clock, with the first applications pinned. Plasma reads the layout from the user's config, so writing it here
+# means the first login looks like the design instead of like stock Plasma.
+cat > /etc/skel/.config/plasma-org.kde.plasmashell-appletsrc <<'PANEL'
+[Containments][1]
+formfactor=2
+immutability=1
+lastScreen=0
+location=4
+plugin=org.kde.panel
+wallpaperplugin=org.kde.image
+
+[Containments][1][Applets][2]
+immutability=1
+plugin=org.kde.plasma.kickoff
+
+[Containments][1][Applets][3]
+immutability=1
+plugin=org.kde.plasma.taskmanager
+[Containments][1][Applets][3][Configuration][General]
+launchers=applications:firefox-esr.desktop,applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:org.kde.kate.desktop
+
+[Containments][1][Applets][4]
+immutability=1
+plugin=org.kde.plasma.systemtray
+
+[Containments][1][Applets][5]
+immutability=1
+plugin=org.kde.plasma.digitalclock
+PANEL
+
+# The live account exists by the time this hook runs, so give it the same defaults.
+if [ -d /home/user ]; then
+    mkdir -p /home/user/.config
+    cp -a /etc/skel/.config/. /home/user/.config/ 2>/dev/null || true
+    chown -R user:user /home/user/.config 2>/dev/null || true
+fi
+
+# The greeter draws with the same software Qt backend, so it does not need GL either.
+mkdir -p /etc/environment.d
+printf 'QT_QUICK_BACKEND=software\n' > /etc/environment.d/50-sakhros-qt.conf
+PLASMA
+chmod +x config/hooks/live/0110-sakhros-plasma.hook.chroot
 
 say "== lb build (this is the long part: debootstrap, then the chroot, then the squashfs)"
 # The exit status has to survive the pipe: a green job with no ISO is the defect class we keep hitting.

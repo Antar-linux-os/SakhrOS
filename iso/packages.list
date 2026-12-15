@@ -1,29 +1,26 @@
 # SakhrOS v0.1 - what goes on the image. Explicit, not a task metapackage: the desktop is lightened by
 # choosing what is present rather than by removing things afterwards.
 #
-# Desktop: GNOME's session and shell, the pinned extensions, and the applications a person meets first.
-gnome-shell
-gnome-shell-extensions
-gnome-shell-extension-dash-to-panel
-gnome-shell-extension-appindicator
-gnome-session-bin
-# gnome-session itself, not just its helpers. Without it there is no /usr/share/xsessions and no
-# /usr/share/wayland-sessions on the image, and gdm3 aborts at startup with "Gdm: GdmSession: no session desktop
-# files installed, aborting...", then traps in libglib-2.0 until systemd gives up: no greeter on any machine, real
-# GPU or not. Measured on the live ISO on 2026-12-15, and fixed by this line; one session desktop file written by
-# hand made gdm start Xorg and a session immediately.
-gnome-session
-# A display manager, or nothing draws: the first image reached graphical.target with no session on it, because
-# gnome-session needs something to start it and live-config autologins into whatever DM is present.
-gdm3
-gnome-settings-daemon
-gnome-control-center
-gnome-terminal
-nautilus
-gnome-text-editor
-gnome-software
-gnome-disk-utility
-gnome-system-monitor
+# Desktop: KDE Plasma on X11, with SDDM. Chosen by the owner after the GNOME session could not paint under
+# emulation: gnome-shell cannot get GL on llvmpipe, gdm respawns and takes display :0, and the install walk could
+# not get a desktop to start the installer from. Plasma on X11 with software Qt renders on a plain framebuffer.
+#
+# X11 rather than Wayland because it is what we can render and gate today; Plasma's Wayland session is where
+# upstream is going, and this comment is the line that changes when the gate can drive it.
+plasma-desktop
+plasma-workspace
+# kwin-x11 is the X11 window manager; without it the session starts and draws nothing.
+kwin-x11
+# SDDM starts an X11 session, which is what this edition needs, and it has none of gdm's GL probe.
+sddm
+sddm-theme-breeze
+breeze
+breeze-icon-theme
+kde-config-gtk-style
+# The applications a person meets first, in Plasma's own set, so the DeX-style panel has something to pin.
+dolphin
+konsole
+kate
 firefox-esr
 # Fonts and language: Arabic first, with the Noto Arabic faces trixie actually ships. fonts-hanazono (52 MiB of
 # CJK glyphs) was in the first build and is gone by the owner's call on 2026-12-15: an Arabic-first image needs
@@ -54,7 +51,7 @@ calamares-settings-debian
 #   cracklib-runtime - the dictionary libpwquality reads; without it every password fails with
 #                     "The password fails the dictionary check - error loading dictionary" and Next stays disabled
 #   user-setup      - live-config creates the live account with it; without it the image has no console login at all
-#                     and gdm3's autologin is the only way in (apt-recommends is off, so it is not pulled in)
+#                     and SDDM's autologin is the only way in (apt-recommends is off, so it is not pulled in)
 squashfs-tools
 grub2-common
 grub-pc-bin
@@ -85,5 +82,4 @@ sudo
 network-manager
 pipewire
 wireplumber
-xdg-desktop-portal-gnome
 xwayland
