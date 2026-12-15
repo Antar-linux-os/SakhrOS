@@ -4,6 +4,15 @@ name: sakhr iso
 # branding, our desktop applied inside the image by a hook. Separate from the preflight workflow so an ISO build
 # can be dispatched without running sixteen verification jobs, and so its log and size stand on their own.
 on:
+  # workflow_dispatch is only offered for workflows on the default branch, and `main` stays untouched while this
+  # work lives on a branch. So the ISO build is triggered by a push that touches it, with a path filter that keeps
+  # ordinary desktop or documentation commits from starting a 40-minute image build.
+  push:
+    branches: ['v0.1/**']
+    paths:
+      - 'iso/**'
+      - 'scripts/iso/**'
+      - '.github/workflows/iso.yml'
   workflow_dispatch:
 
 permissions:
