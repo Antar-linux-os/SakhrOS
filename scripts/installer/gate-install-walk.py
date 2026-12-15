@@ -188,6 +188,9 @@ def walk_installer(guest):
     # The screen the machine reports matters: at 1280x800 with no window manager the summary page's window ran past
     # the bottom edge and its footer buttons could not be clicked. Pin the mode so this check always runs at 1280x800.
     guest.run("DISPLAY=:0 xrandr --output Virtual-1 --mode 1280x800", timeout=30)
+    # No blanking: a DPMS-blanked screen captures as "Display output is not active", and the frame a person
+    # would have to look at comes back black.
+    guest.run("DISPLAY=:0 xset -dpms s off", timeout=30)
     # Start it the way a person does, through the launcher, so the installer session gets its window manager.
     guest.run("DISPLAY=:0 sudo -n /usr/local/bin/sakhr-installer > /tmp/calamares.log 2>&1 &", timeout=30)
     time.sleep(45)
