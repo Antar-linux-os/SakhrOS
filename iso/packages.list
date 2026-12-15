@@ -31,6 +31,9 @@ firefox-esr
 fonts-noto-core
 fonts-noto-color-emoji
 locales
+# chvt, for anything that has to bring an X session's virtual terminal to the front: the install walk switches to
+# it before it photographs the screen, and without it the frames come back as the text console.
+kbd
 # gettext at build time: the desktop hook merges our Arabic catalogue corrections into the installed ones.
 gettext
 gettext-base

@@ -98,6 +98,11 @@ done
 locale-gen
 # The live session's default language, and the same one the installer and the desktop are checked in.
 printf 'LANG=ar_EG.UTF-8\n' > /etc/default/locale
+# Debian's installer wrapper ends in "pkexec calamares", and pkexec throws away the caller's environment: LANG
+# exported by whoever started the installer never reaches Calamares, which is why the buttons read Back / Next /
+# Cancel in a frame where every word of our own branding was Arabic. pam_env reads /etc/environment for a pkexec
+# session, so the default language has to live there as well as in /etc/default/locale.
+printf 'LANG=ar_EG.UTF-8\nLC_ALL=ar_EG.UTF-8\n' > /etc/environment
 LOCALE
 chmod +x config/hooks/live/0050-sakhros-locale.hook.chroot
 
