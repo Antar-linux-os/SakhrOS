@@ -41,6 +41,19 @@ previous distribution's branding, and its `logo.svg` in that repository is a pla
 repeats that list because Calamares has no branding key for a font. The families come from the Debian package
 `fonts-noto-core`; no font file is copied into this directory.
 
+Measured, and it matters for honesty: Debian's `fonts-noto-core` ships `NotoSansArabic-Regular.ttf` and
+`NotoSansArabic-Bold.ttf` only - family **"Noto Sans Arabic"**. The `UI` variant the theme asks for first is
+not in the package, so on a stock trixie the second family is what renders. `fc-match` prints
+`NotoSans-Regular.ttf: "Noto Sans"` for the `UI` name, which is fontconfig falling back to the Latin family,
+not an Arabic one. The installer job prints both matches and every Arabic family the system offers
+(`FONT_MATCH_UI=`, `FONT_MATCH_AR=`, `AR_FAMILY=`) so this is recorded rather than assumed.
+
+## Slideshow
+
+Calamares requires a `slideshow` key and refuses to start without one: run 49473561107 died with
+`ERROR: FATAL ... key not found: slideshow` and both frames came back blank. The key takes a list of pictures
+as well as a QML file, so the desktop artwork is the slide - no QML, nothing drawn here.
+
 ## What is missing, and is therefore not faked
 
 - **No vector mark.** The palm exists as a 151x151 PNG. That is enough for the 80x80 sidebar label and the

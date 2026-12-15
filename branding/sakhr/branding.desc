@@ -30,6 +30,12 @@ strings:
 sidebar: widget
 navigation: widget
 
+# Calamares requires a slideshow key and bails with "key not found: slideshow" without one - measured in run
+# 49473561107, where the installer died at startup and both frames came back blank. The list form is a set of
+# pictures, no QML needed, so the desktop artwork is the slide.
+slideshow:
+    - "wallpaper.jpg"
+
 images:
     # The palm mark, 151x151, white on transparent: the file from the Sakhr repository, unchanged.
     # Calamares draws it in an 80x80 label at the top of the sidebar, so it is downscaled, never upscaled.

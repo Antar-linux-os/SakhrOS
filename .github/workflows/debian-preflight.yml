@@ -379,7 +379,9 @@ jobs:
           # UI. It comes from Debian, so the installer depends on the font package rather than carrying a
           # font file. fc-match prints which family actually answered, which is the honest thing to record.
           apt-get install -y --no-install-recommends fonts-noto-core fontconfig
-          fc-match "Noto Sans Arabic UI" | sed 's/^/FONT_MATCH=/'
+          fc-match "Noto Sans Arabic UI" | sed 's/^/FONT_MATCH_UI=/'
+          fc-match "Noto Sans Arabic" | sed 's/^/FONT_MATCH_AR=/'
+          fc-list :lang=ar family | sort -u | sed 's/^/AR_FAMILY=/'
           # Copies branding/sakhr into /etc/calamares/branding/sakhr and sets `branding: sakhr` in
           # settings.conf, which is what replaces the Debian swirl and the Debian product name.
           sh scripts/installer/install-branding.sh
@@ -428,6 +430,12 @@ jobs:
           set -e
           grep -q 'branding/sakhr/branding.desc' /tmp/calamares.log
           echo "BRANDING_COMPONENT=sakhr"
+          # Reading the branding file is not the same as coming up: run 49473561107 passed the line above and
+          # then died on a missing slideshow key, with a blank frame. A blank 1280x800 PNG is a few hundred
+          # bytes, so the size of the picture is the check that measures something.
+          ! grep -q 'ERROR: FATAL' /tmp/calamares.log
+          echo "FRAME_BYTES=$(stat -c%s /tmp/calamares-ar.png) WELCOME_BYTES=$(stat -c%s /tmp/calamares-welcome.png)"
+          test "$(stat -c%s /tmp/calamares-ar.png)" -gt 20000
 
       - name: Upload the frames
         if: always()
@@ -480,7 +488,9 @@ jobs:
           sh scripts/installer/build-ar.sh /tmp/lang/calamares_ar.ts \
               /usr/share/calamares/lang/calamares_ar.qm
           apt-get install -y --no-install-recommends fonts-noto-core fontconfig
-          fc-match "Noto Sans Arabic UI" | sed 's/^/FONT_MATCH=/'
+          fc-match "Noto Sans Arabic UI" | sed 's/^/FONT_MATCH_UI=/'
+          fc-match "Noto Sans Arabic" | sed 's/^/FONT_MATCH_AR=/'
+          fc-list :lang=ar family | sort -u | sed 's/^/AR_FAMILY=/'
           sh scripts/installer/install-branding.sh
           touch /etc/locale.gen
           grep -q '^ar_EG.UTF-8' /etc/locale.gen || echo 'ar_EG.UTF-8 UTF-8' >> /etc/locale.gen
@@ -498,6 +508,9 @@ jobs:
           set -e
           grep -q 'branding/sakhr/branding.desc' /tmp/calamares.log
           echo "BRANDING_COMPONENT=sakhr"
+          ! grep -q 'ERROR: FATAL' /tmp/calamares.log
+          echo "FRAME_BYTES=$(stat -c%s /tmp/calamares-ar-patched.png)"
+          test "$(stat -c%s /tmp/calamares-ar-patched.png)" -gt 20000
           grep -q 'Loaded Qt translation' /tmp/calamares.log
           echo "QT_TRANSLATION_LOADED=yes"
           # And prove OUR catalogue is the one on screen. Calamares logs "Loaded appdata translation" when
