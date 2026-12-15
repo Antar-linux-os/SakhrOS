@@ -60,3 +60,42 @@ jobs:
           name: sakhr-install-gate
           path: out
           if-no-files-found: warn
+
+  install-walk:
+    # The install itself, walked to the end on a blank disk and then cold-booted. Long: the installer
+    # writes 40 jobs and unpackfs alone is minutes under emulation.
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sakhr-iso
+          path: iso
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || '49542944400' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+
+      - name: Walk the install and cold-boot the result
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          docker run --rm --privileged --network host -v "$PWD":/repo -w /repo debian:trixie sh -c '
+            set -eux
+            apt-get update
+            apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils python3 python3-pip ca-certificates
+            pip install --break-system-packages vncdotool
+            ISO=$(ls /repo/iso/*.iso | head -1)
+            python3 scripts/installer/gate-install-walk.py "$ISO" /repo/out/walk 2>&1 | tee /repo/out/walk.log
+            grep -q "^WALK_RESULT=passed" /repo/out/walk.log
+          '
+
+      - name: Upload the walk log and its screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakhr-install-walk
+          path: out
+          if-no-files-found: warn
