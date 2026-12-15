@@ -25,7 +25,7 @@ lb config noauto \
     --debian-installer false \
     --archive-areas "main contrib non-free-firmware" \
     --binary-images iso-hybrid \
-    --bootappend-live "boot=live components locales=ar_EG.UTF-8 keyboard-layouts=us,ara timezone=Africa/Cairo quiet" \
+    --bootappend-live "boot=live components locales=ar_EG.UTF-8 keyboard-layouts=us,ara timezone=Africa/Cairo console=ttyS0,115200" \
     --apt-recommends false \
     --iso-application "SakhrOS" \
     --iso-publisher "SakhrOS, https://github.com/Antar-linux-os/SakhrOS" \

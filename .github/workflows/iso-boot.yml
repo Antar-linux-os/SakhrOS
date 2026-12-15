@@ -74,6 +74,17 @@ jobs:
           tail -20 out/serial.log || true
           ls -l out
           test -s out/boot-660s.png || { echo 'FAIL: no photograph of the screen'; exit 1; }
+          # A black photograph is not a photograph of anything. The first boot test went green on two
+          # single-colour frames (run 49533103326, 1,126-byte PNGs), which is the same defect as a check that
+          # measures nothing.
+          for f in out/boot-300s.png out/boot-660s.png; do
+            colours=$(identify -format '%k' "$f" 2>/dev/null || echo 1)
+            echo "COLOURS $f = $colours"
+            test "$colours" -gt 8 || { echo "FAIL: $f is a single colour"; exit 1; }
+          done
+          # And the machine has to say, in its own words, that it reached a system.
+          grep -aiE 'systemd\[1\]|Reached target|live-boot' out/serial.log | tail -20 || true
+          grep -qiE 'systemd\[1\]|live-boot' out/serial.log || { echo 'FAIL: no live system in the serial log'; exit 1; }
 
       - name: Upload the serial log and the screen
         if: always()
