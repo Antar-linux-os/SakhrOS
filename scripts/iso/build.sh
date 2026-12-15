@@ -73,6 +73,18 @@ printf 'LANG=ar_EG.UTF-8\n' > /etc/default/locale
 LOCALE
 chmod +x config/hooks/live/0050-sakhros-locale.hook.chroot
 
+# The first screen after the boot menu is the text console, and the first thing on it was "Debian GNU/Linux 13
+# debian ttyS0" with a hostname of "debian" (boot test 49540777089). Our name, our hostname.
+cat > config/hooks/live/0060-sakhros-identity.hook.chroot <<'IDENTITY'
+#!/bin/sh
+set -eu
+printf 'SakhrOS v0.1 \\n \\l\n\n' > /etc/issue
+printf 'SakhrOS v0.1 \\n \\l\n\n' > /etc/issue.net
+printf 'sakhr\n' > /etc/hostname
+sed -i 's/^127\.0\.1\.1.*/127.0.1.1\tsakhr/' /etc/hosts 2>/dev/null || true
+IDENTITY
+chmod +x config/hooks/live/0060-sakhros-identity.hook.chroot
+
 # The hook that applies the desktop inside the image, so the live session starts as our desktop rather than as
 # stock GNOME with our files sitting unused on disk.
 mkdir -p config/hooks/live

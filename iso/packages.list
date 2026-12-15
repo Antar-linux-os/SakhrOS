@@ -7,6 +7,9 @@ gnome-shell-extensions
 gnome-shell-extension-dash-to-panel
 gnome-shell-extension-appindicator
 gnome-session-bin
+# A display manager, or nothing draws: the first image reached graphical.target with no session on it, because
+# gnome-session needs something to start it and live-config autologins into whatever DM is present.
+gdm3
 gnome-settings-daemon
 gnome-control-center
 gnome-terminal
