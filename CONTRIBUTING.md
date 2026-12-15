@@ -34,6 +34,13 @@ work" more than an optimistic "this should work".
 - Removing a limitation entry because it is inconvenient. Removing it because it is fixed, with
   evidence, is exactly what we want.
 
+## Arabic
+
+Anything we ship in Arabic is written in Modern Standard Arabic, not Egyptian colloquial, with one name for
+each action on every surface, and Windows Arabic as the reference wording for system actions. Technical names
+stay untranslated. The whole rule, with the word list and the grep that catches colloquial markers, is in
+[docs/arabic-writing-rule.md](docs/arabic-writing-rule.md).
+
 ## Practicalities
 
 - Our own code is GPL-3.0. By contributing you agree it can be distributed under that licence.
