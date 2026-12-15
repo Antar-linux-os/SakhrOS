@@ -99,7 +99,7 @@ case "$MODE" in
             gnome-shell-extension-dash-to-panel=68-2 gnome-shell-extension-appindicator=59-4 gnome-session-bin gnome-settings-daemon \
             nautilus gnome-terminal gnome-control-center gnome-software firefox-esr \
             xvfb x11-utils imagemagick xdotool dbus dbus-x11 dconf-cli \
-            libgl1-mesa-dri libegl1 libgles2 fonts-noto-core locales
+            libgl1-mesa-dri libegl1 libgles2 fonts-noto-core locales gettext gettext-base
         grep -qxF "ar_EG.UTF-8 UTF-8" "$ROOT/etc/locale.gen" || echo "ar_EG.UTF-8 UTF-8" >> "$ROOT/etc/locale.gen"
         chroot "$ROOT" locale-gen
         ;;

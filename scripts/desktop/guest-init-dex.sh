@@ -14,6 +14,8 @@ echo "GUEST_KERNEL=$(uname -r)"
 echo "GUEST_INIT=dex"
 
 export LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
+export HOME=/root
+# systemd gives a unit no HOME; several of our tools (gsettings, gnome-extensions) expect one.
 cd /root/sakhr || { echo "DEX_RESULT=fail"; exit 1; }
 
 # The same session script the container job uses: it starts Xvfb, applies our look, asserts the extensions

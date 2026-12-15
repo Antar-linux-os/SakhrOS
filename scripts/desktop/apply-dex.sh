@@ -62,6 +62,16 @@ say "== shell theme: $STOCK + our overrides"
 cat "$STOCK" "$SRC/gnome-shell/overrides.css" > "$THEME/gnome-shell/gnome-shell.css"
 say "== theme installed at $THEME ($(wc -c < "$THEME/gnome-shell/gnome-shell.css") bytes of shell css)"
 
+# ---- Arabic catalogue corrections --------------------------------------------------------------------------
+# Data only: two gettext entries and the clock's format string, for defects that are in Debian's packages rather
+# than in our configuration. The script pins the package versions, checks the shipped code still asks the msgid,
+# and fails if the correction does not take effect. See desktop/l10n/README.md.
+if [ "$(id -u)" -eq 0 ]; then
+    sh "$REPO_ROOT/scripts/desktop/install-l10n-supplement.sh"
+else
+    say "== not root: the Arabic catalogue corrections belong to the package, skipping here"
+fi
+
 # ---- settings ----------------------------------------------------------------------------------------------
 set_key() {
     schema="$1"; key="$2"; value="$3"
@@ -93,6 +103,9 @@ set_key org.gnome.shell.extensions.user-theme name "'Sakhr'"
 # 'dash-to-panel@jderose9.github.io' and the shell answered GetExtensionInfo with an empty dict, because that is
 # not the uuid Debian's package installs (run 49481030140). gnome-extensions list is the authority.
 UUIDS_OUT="${UUIDS_OUT:-/tmp/sakhr-dex-uuids}"
+# systemd starts this script with no HOME, and `set -u` turned that into an abort inside the extension loop
+# (guest run 49498594243: "apply-dex.sh: 101: HOME: parameter not set", 19 s in, before the session).
+HOMEDIR="${HOME:-/root}"
 : > "$UUIDS_OUT"
 if command -v gnome-extensions >/dev/null 2>&1; then
     # gnome-extensions list came back empty in a container as root (run 49483799677), so the extension
@@ -100,7 +113,7 @@ if command -v gnome-extensions >/dev/null 2>&1; then
     INSTALLED=$(gnome-extensions list 2>/dev/null || true)
     for dir in /usr/share/gnome-shell/extensions/*/ \
                /usr/local/share/gnome-shell/extensions/*/ \
-               "${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"/*/; do
+               "${XDG_DATA_HOME:-$HOMEDIR/.local/share}/gnome-shell/extensions"/*/; do
         [ -d "$dir" ] && INSTALLED="$INSTALLED
 $(basename "$dir")"
     done

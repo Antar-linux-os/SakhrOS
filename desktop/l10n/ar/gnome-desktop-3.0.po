@@ -1,0 +1,65 @@
+# Arabic corrections for gnome-desktop (the panel clock), shipped by SakhrOS as data only.
+#
+# Debian bug: #1122892  https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1122892
+#   "gnome-shell: clock shows minutes on the left, hour on the right in Arabic(?) locale"
+# Remove when Debian fixes it: when Debian's Arabic catalogue no longer puts a ratio sign and a left-to-right
+# mark between the hour and the minute, delete this file and its line in desktop/l10n/pins.txt.
+#
+# What is wrong: the shipped Arabic catalogue writes the separator as U+2236 RATIO followed by U+200E
+# LEFT-TO-RIGHT MARK. In a right-to-left paragraph that neutral separator lets the two number runs reorder, so
+# 08:24 is drawn as 24:08. A plain colon keeps the run together and draws 08:24 (checked with FriBidi against
+# the exact string from the shipped catalogue; see issue 29).
+#
+# Only the separator changes. Digits, the alternative-digit modifier (%O), the date part, the underscore that
+# becomes an en-space, and the Arabic letter mark on the time-only forms are all left exactly as Debian has them.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: sakhr-l10n\n"
+"Report-Msgid-Bugs-To: https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1122892\n"
+"POT-Creation-Date: 2026-12-15 10:30+0200\n"
+"PO-Revision-Date: 2026-12-15 10:30+0200\n"
+"Last-Translator: AntarLinuxOS <265003851+Antar-linux-os@users.noreply.github.com>\n"
+"Language-Team: Arabic\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# 24-hour forms
+msgid "%a %b %-e_%R:%S"
+msgstr "%A %-Oe %B_%OH:%OM:%OS"
+
+msgid "%a %b %-e_%R"
+msgstr "%A %-Oe %B_%OH:%OM"
+
+msgid "%b %-e_%R:%S"
+msgstr "%-Oe %B_%OH:%OM:%OS"
+
+msgid "%b %-e_%R"
+msgstr "%-Oe %B_%OH:%OM"
+
+msgid "%a %R:%S"
+msgstr "%A %OH:%OM:%OS"
+
+msgid "%a %R"
+msgstr "%A %OH:%OM"
+
+msgid "%R:%S"
+msgstr "؜%OH:%OM:%OS"
+
+msgid "%R"
+msgstr "؜%OH:%OM"
+
+# 12-hour forms, which carry the same ratio sign and mark
+msgid "%b %-e_%l:%M:%S %p"
+msgstr "%-Oe %B_%-Ol:%OM:%OS %p"
+
+msgid "%b %-e_%l:%M %p"
+msgstr "%-Oe %B_%-Ol:%OM %p"
+
+msgid "%l:%M:%S %p"
+msgstr "؜%-Ol:%OM:%OS %p"
+
+msgid "%l:%M %p"
+msgstr "؜%-Ol:%OM %p"

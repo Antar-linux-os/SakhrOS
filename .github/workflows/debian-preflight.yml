@@ -638,7 +638,7 @@ jobs:
               gnome-software firefox-esr \
               xvfb x11-utils imagemagick xdotool dbus dbus-x11 dconf-cli \
               libgl1-mesa-dri libegl1 libgles2 \
-              fonts-noto-core locales
+              fonts-noto-core locales gettext gettext-base
           gnome-shell --version
           dpkg-query -W -f='${Package} ${Version}\n' gnome-shell gnome-shell-extensions \
               gnome-shell-extension-dash-to-panel gnome-shell-extension-appindicator

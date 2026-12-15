@@ -1,0 +1,10 @@
+# The exact package versions our Arabic catalogue corrections were checked against.
+#
+# install-l10n-supplement.sh refuses to apply them when the installed version differs, because a new upstream
+# release can ask a different msgid or a different format string, and an override that no longer matches would
+# otherwise fail silently - the string would simply go back to English or back to reversed, with nothing saying so.
+#
+# To move a pin: install the new version, run scripts/desktop/install-l10n-supplement.sh, look at the frame it
+# produces, then change the version here in the same commit.
+gnome-shell 48.7-0+deb13u2
+gnome-desktop3-data 44.3-3
