@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Sakhr
+Comment=SakhrOS desktop theme: the tokens from the Sakhr desktop, applied to GTK and the shell
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Sakhr
+MetacityTheme=Sakhr
+IconTheme=Adwaita
+CursorTheme=Adwaita
+ButtonLayout=:minimize,maximize,close

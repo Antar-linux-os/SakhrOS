@@ -352,7 +352,9 @@ jobs:
       - name: Build the Arabic catalogue from upstream's file plus our flow strings
         run: |
           set -eux
-          apt-get install -y --no-install-recommends python3 qt6-l10n-tools qt6-translations-l10n
+          # python3-pil is what check-no-debian-mark.py reads frames with; without it the check fails loudly
+          # on a missing module rather than passing silently, which is how run a20bda6 went red.
+          apt-get install -y --no-install-recommends python3 python3-pil qt6-l10n-tools qt6-translations-l10n
           mkdir -p /tmp/lang /usr/share/calamares/lang
           curl -fsSL -o /tmp/lang/calamares_ar.ts \
               https://raw.githubusercontent.com/calamares/calamares/v3.3.14/lang/calamares_ar.ts
@@ -485,7 +487,7 @@ jobs:
           # calamares-settings-debian supplies /etc/calamares/settings.conf; without it the binary
           # refuses to start before it ever reaches our patch.
           apt-get install -y --no-install-recommends calamares-settings-debian \
-              python3 qt6-l10n-tools qt6-translations-l10n \
+              python3 python3-pil qt6-l10n-tools qt6-translations-l10n \
               xvfb imagemagick x11-utils locales \
               libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 \
               libxcb-render-util0 libxcb-image0 libxkbcommon-x11-0
@@ -574,6 +576,79 @@ jobs:
         with:
           name: waydroid-guest-frames
           path: /tmp/guest-waydroid/frames
+          if-no-files-found: warn
+
+  # The DeX-style desktop: extensions and theme only. This job is the gate the owner asked for - it proves each
+  # extension LOADS in a session, not that it installed, and it photographs the taskbar and the app drawer with
+  # the interface in Arabic so the RTL mirroring is checked in a frame rather than asserted.
+  desktop-dex:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GNOME and the pinned extensions
+        run: |
+          set -eux
+          apt-get update
+          # Versions come from desktop/extensions.txt; installing with = fails loudly if trixie moves on, which
+          # is the point of pinning.
+          apt-get install -y --no-install-recommends \
+              gnome-shell=48.7-0+deb13u2 \
+              gnome-shell-extensions=48.2-1 \
+              gnome-shell-extension-dash-to-panel=68-2 \
+              gnome-shell-extension-appindicator=59-4 \
+              gnome-session-bin gnome-terminal \
+              xvfb x11-utils imagemagick xdotool dbus-x11 dconf-cli \
+              fonts-noto-core locales
+          gnome-shell --version
+          dpkg-query -W -f='${Package} ${Version}\n' gnome-shell gnome-shell-extensions \
+              gnome-shell-extension-dash-to-panel gnome-shell-extension-appindicator
+
+      - name: Run a GNOME session in Arabic, assert the extensions loaded, and photograph it
+        run: |
+          set -eux
+          grep -q '^ar_EG.UTF-8' /etc/locale.gen || echo 'ar_EG.UTF-8 UTF-8' >> /etc/locale.gen
+          locale-gen
+          export LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
+          export DISPLAY=:99
+          dbus-run-session -- sh -c '
+            set -eux
+            Xvfb :99 -screen 0 1600x900x24 > /tmp/xvfb.log 2>&1 &
+            sleep 3
+            sh scripts/desktop/apply-dex.sh
+            gnome-shell --x11 --replace > /tmp/shell.log 2>&1 &
+            sleep 30
+            # Loaded, not installed: ask the shell itself about each uuid. state 1 is ENABLED.
+            for uuid in dash-to-panel@jderose9.github.io user-theme@gnome-shell-extensions.gcampax.github.com ubuntu-appindicators@ubuntu.com; do
+                info=$(gdbus call --session --dest org.gnome.Shell.Extensions \
+                    --object-path /org/gnome/Shell/Extensions \
+                    --method org.gnome.Shell.Extensions.GetExtensionInfo "$uuid" 2>&1 || true)
+                echo "EXT_INFO $uuid $info"
+                echo "$info" | grep -q "state.: <1>" || { echo "FAIL: $uuid is not loaded"; exit 1; }
+                echo "EXT_LOADED=$uuid"
+            done
+            sleep 2
+            import -window root /tmp/dex-taskbar.png
+            echo "TASKBAR_BYTES=$(stat -c%s /tmp/dex-taskbar.png)"
+            xdotool key super+a || true
+            sleep 4
+            import -window root /tmp/dex-drawer.png
+            echo "DRAWER_BYTES=$(stat -c%s /tmp/dex-drawer.png)"
+            test "$(stat -c%s /tmp/dex-taskbar.png)" -gt 20000
+            test "$(stat -c%s /tmp/dex-drawer.png)" -gt 20000
+          '
+
+      - name: Upload the frames and the shell log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-dex-frames
+          path: |
+            /tmp/dex-taskbar.png
+            /tmp/dex-drawer.png
+            /tmp/shell.log
           if-no-files-found: warn
 
   # The fallback proven where it matters: DKMS inside a guest, then a second kernel package installed,

@@ -1,0 +1,79 @@
+/* SakhrOS GTK 4 theme.
+ *
+ * Same idea as the GTK 3 file: import Adwaita, then override the Sakhr tokens. GTK 4's Adwaita leans on named
+ * colours far less than GTK 3's, so the rules below are written as selectors instead.
+ */
+
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");
+
+window,
+.background {
+    background-color: #eceef0;
+    color: #2b2d30;
+}
+
+headerbar {
+    background-color: #d9dbde;
+    border-bottom: 1px solid #b8bcc1;
+    color: #3a3d41;
+    border-radius: 7px 7px 0 0;
+    min-height: 34px;
+}
+
+headerbar .title {
+    font-weight: 600;
+    color: #3a3d41;
+}
+
+button {
+    background-color: #f7f8f9;
+    border: 1px solid #c2c6cb;
+    color: #33363a;
+    border-radius: 5px;
+}
+
+button:hover {
+    background-color: #e3e5e8;
+}
+
+button:active,
+button:checked {
+    background-color: #cfd3d8;
+}
+
+entry,
+spinbutton {
+    background-color: #f7f8f9;
+    border: 1px solid #c2c6cb;
+    color: #33363a;
+    border-radius: 5px;
+}
+
+listview,
+.sidebar {
+    background-color: #e2e4e7;
+}
+
+row:selected {
+    background-color: #cfd3d8;
+    color: #23262a;
+}
+
+.titlebutton {
+    min-width: 9px;
+    min-height: 9px;
+    border-radius: 2px;
+    background-color: #a8adb3;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0 3px;
+}
+
+menu,
+popover,
+tooltip {
+    background-color: #f7f8f9;
+    border: 1px solid #c2c6cb;
+    border-radius: 8px;
+}

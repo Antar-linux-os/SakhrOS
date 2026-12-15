@@ -1,0 +1,119 @@
+/* SakhrOS GTK 3 theme.
+ *
+ * A derived theme, not a replacement: Adwaita is imported first and only the tokens the Sakhr desktop defines
+ * are overridden. The colours are copied from docs/design-tokens.md in Antar-linux-os/Sakhr (section
+ * "windows, light gray" and "settings pane"), so the desktop and its applications cannot drift apart.
+ */
+
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");
+
+@define-color sakhr_window_bg        #eceef0;
+@define-color sakhr_window_border    #9ea3a9;
+@define-color sakhr_window_text      #2b2d30;
+@define-color sakhr_titlebar_bg      #d9dbde;
+@define-color sakhr_titlebar_border  #b8bcc1;
+@define-color sakhr_titlebar_title   #3a3d41;
+@define-color sakhr_toolbar_bg       #e3e5e8;
+@define-color sakhr_field_bg         #f7f8f9;
+@define-color sakhr_field_border     #c2c6cb;
+@define-color sakhr_field_text       #33363a;
+@define-color sakhr_sidebar_bg       #e2e4e7;
+@define-color sakhr_sidebar_selected #cfd3d8;
+@define-color sakhr_selection_bg     #2c2f32;
+@define-color sakhr_selection_fg     #e3e6e9;
+
+@define-color theme_bg_color         @sakhr_window_bg;
+@define-color theme_fg_color         @sakhr_window_text;
+@define-color theme_base_color       @sakhr_field_bg;
+@define-color theme_text_color       @sakhr_field_text;
+@define-color theme_selected_bg_color @sakhr_selection_bg;
+@define-color theme_selected_fg_color @sakhr_selection_fg;
+@define-color insensitive_bg_color   #e6e8ea;
+@define-color insensitive_fg_color   #7a8189;
+@define-color borders               @sakhr_field_border;
+@define-color theme_unfocused_bg_color @sakhr_window_bg;
+
+window,
+.background {
+    background-color: @sakhr_window_bg;
+    color: @sakhr_window_text;
+}
+
+headerbar,
+.titlebar {
+    background-color: @sakhr_titlebar_bg;
+    border-bottom: 1px solid @sakhr_titlebar_border;
+    color: @sakhr_titlebar_title;
+    border-radius: 7px 7px 0 0;
+    min-height: 34px;
+}
+
+headerbar .title,
+.titlebar .title {
+    font-weight: 600;
+    color: @sakhr_titlebar_title;
+}
+
+button {
+    background-color: @sakhr_field_bg;
+    border: 1px solid @sakhr_field_border;
+    color: @sakhr_field_text;
+    border-radius: 5px;
+    padding: 5px 10px;
+}
+
+button:hover {
+    background-color: @sakhr_toolbar_bg;
+}
+
+button:active,
+button:checked {
+    background-color: @sakhr_sidebar_selected;
+}
+
+entry,
+spinbutton,
+combobox button {
+    background-color: @sakhr_field_bg;
+    border: 1px solid @sakhr_field_border;
+    color: @sakhr_field_text;
+    border-radius: 5px;
+}
+
+list,
+listview,
+.sidebar {
+    background-color: @sakhr_sidebar_bg;
+    color: @sakhr_window_text;
+}
+
+row:selected,
+list row:selected {
+    background-color: @sakhr_sidebar_selected;
+    color: #23262a;
+}
+
+/* Window controls: the three dots the desktop draws, at the theme's own grey. */
+.titlebutton {
+    min-width: 9px;
+    min-height: 9px;
+    border-radius: 2px;
+    background-color: #a8adb3;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0 3px;
+}
+
+.titlebutton.close:hover {
+    background-color: #b0413e;
+}
+
+menu,
+popover,
+popover.background,
+tooltip {
+    background-color: #f7f8f9;
+    border: 1px solid @sakhr_field_border;
+    border-radius: 8px;
+}

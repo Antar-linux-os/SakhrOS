@@ -1,0 +1,20 @@
+# Extensions the SakhrOS desktop ships, with the version each was measured at on Debian 13 (trixie).
+#
+# The rule from the owner: every extension is a Debian package with its version pinned, and the gate proves it
+# loads in a session rather than merely installs. Nothing is vendored, and no extension comes from anywhere but
+# the archive - that is why ArcMenu and rounded-window-corners are not here (not in trixie at all).
+#
+# Package = version in trixie, checked 2026-12-15:
+gnome-shell=48.7-0+deb13u2
+gnome-shell-extensions=48.2-1
+gnome-shell-extension-dash-to-panel=68-2
+gnome-shell-extension-appindicator=59-4
+
+# What each one is for:
+#   gnome-shell                        the session itself; we do not fork it
+#   gnome-shell-extensions             supplies user-theme, which is what lets a shell theme be selected at all
+#   gnome-shell-extension-dash-to-panel the bottom taskbar: centred launcher, running-app indicators, status area
+#   gnome-shell-extension-appindicator  tray icons for applications that still use them
+#
+# The app drawer is GNOME's own full-screen grid, not an extension: Super+A, and the apps button Dash to Panel
+# puts on the taskbar. That was the owner's call on 2026-12-15.
