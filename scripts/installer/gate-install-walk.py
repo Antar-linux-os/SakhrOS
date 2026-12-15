@@ -24,7 +24,11 @@ import time
 from vncdotool import api
 
 SERIAL_PORT = 4445
-MONITOR = "/tmp/gate-walk-monitor.sock"
+# On a host where qemu lives in a chroot, the monitor socket has to be named the way the host sees it; the launcher
+# that starts qemu translates it back. Everything else in this file is path-agnostic.
+MONITOR = os.environ.get("GATE_MONITOR", "/tmp/gate-walk-monitor.sock")
+QEMU = os.environ.get("GATE_QEMU", "qemu-system-x86_64")
+QEMU_IMG = os.environ.get("GATE_QEMU_IMG", "qemu-img")
 SCREEN = "/tmp/gate-walk-screen.png"
 SCREEN_W = 1280
 SCREEN_H = 800
@@ -63,12 +67,15 @@ class Guest:
         if os.path.exists(MONITOR):
             os.unlink(MONITOR)
         cmd = [
-            "qemu-system-x86_64", "-m", str(memory), "-smp", str(cpus), "-cpu", "max", "-machine", "q35",
+            QEMU, "-m", str(memory), "-smp", str(cpus), "-cpu", "max", "-machine", "q35",
             "-drive", "file=%s,if=virtio,format=qcow2" % disk,
             "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet",
             "-display", "none", "-vnc", "127.0.0.1:2",
             "-monitor", "unix:%s,server,nowait" % MONITOR,
-            "-serial", "tcp:127.0.0.1:%d,server,nowait" % SERIAL_PORT,
+            # qemu is the client here: this script already listens on SERIAL_PORT. With ",server" qemu tried to
+            # bind the same port, failed with "Address in use", and died, so the walk waited for a connection that
+            # could never come. This line is why the walk had never reached a single page.
+            "-serial", "tcp:127.0.0.1:%d" % SERIAL_PORT,
         ]
         if iso:
             cmd += ["-cdrom", iso, "-boot", "order=d"]
@@ -76,7 +83,12 @@ class Guest:
             cmd += ["-boot", "order=c"]
         self.proc = subprocess.Popen(cmd)
         self.srv.settimeout(15)
-        self.conn, _ = self.srv.accept()
+        try:
+            self.conn, _ = self.srv.accept()
+        except OSError:
+            code = self.proc.poll()
+            raise SystemExit("qemu did not connect to the serial port within 15 s (exit code %s); its own message "
+                             "is above this traceback" % code)
         self.conn.setblocking(False)
         self.buf = b""
 
@@ -189,7 +201,11 @@ def footer_on_screen(guest):
             return ("the window title carries no version: %s" % title.strip()[-160:])
         print("PASS: the window title carries the version: %s" % title.strip()[-160:])
         return None
-    return "xwininfo listed no window with WM_CLASS calamares, so the footer-button check could not run"
+    tree = guest.run("DISPLAY=:0 xwininfo -root -tree 2>/dev/null | head -20", timeout=30) or ""
+    logs = guest.run("echo CALAMARES; tail -12 /tmp/calamares.log; echo XORG; tail -6 /tmp/xorg.log",
+                     timeout=30) or ""
+    return ("xwininfo listed no window with WM_CLASS calamares, so the footer-button check could not run. "
+            "Window tree:\n" + tree[-700:] + "\nGuest logs:\n" + logs[-900:])
 
 
 def session_check(guest, label):
@@ -221,8 +237,30 @@ def session_check(guest, label):
 
 def walk_installer(guest):
     """Drive Calamares through every page and press install. Returns a failure string or None."""
+    # gdm holds :0 on this image. Starting a second X server there fails, and because the walk used to click into
+    # whatever was on the display without asking whether it had come up, that failure showed up much later as
+    # "no window with WM_CLASS calamares". Stop the display manager, then wait for :0 to answer before anything
+    # that needs it: a click into a display nobody opened is the silent pass this walk exists to prevent.
+    guest.run("sudo -n systemctl stop gdm", timeout=120)
     guest.run("sudo -n Xorg :0 -nolisten tcp > /tmp/xorg.log 2>&1 &", timeout=30)
-    time.sleep(8)
+    up = False
+    for _ in range(20):
+        out = guest.run("DISPLAY=:0 xdpyinfo >/dev/null 2>&1 && echo X_UP || echo X_DOWN", timeout=30) or ""
+        if "X_UP" in out:
+            up = True
+            break
+        time.sleep(2)
+    if not up:
+        tail = guest.run("tail -6 /tmp/xorg.log", timeout=30) or ""
+        return "the installer's own X server never came up on :0:\n" + tail[-500:]
+    print("PASS: the installer's X server is up on :0 with gdm out of the way")
+    # X is up on :0 but the framebuffer still shows the text console: with gdm stopped, the active virtual terminal
+    # is the one the login prompt is on, and X sits on its own. Every frame this walk captures comes off the
+    # framebuffer, so without this the pictures are of a console and the Calamares checks look at a display nobody
+    # can see. The frames of the 23:46 run show exactly that: "Probing EDD ... ok" on a black screen while
+    # xwininfo happily reported a Calamares window.
+    guest.run("sudo -n chvt 7", timeout=30)
+    time.sleep(3)
     # The screen the machine reports matters: at 1280x800 with no window manager the summary page's window ran past
     # the bottom edge and its footer buttons could not be clicked. Pin the mode so this check always runs at 1280x800.
     guest.run("DISPLAY=:0 xrandr --output Virtual-1 --mode 1280x800", timeout=30)
@@ -234,15 +272,36 @@ def walk_installer(guest):
     # branding text is still Arabic, and a walk that photographs that would call an English UI a pass.
     guest.run("DISPLAY=:0 sudo -n env LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 "
               "/usr/local/bin/sakhr-installer > /tmp/calamares.log 2>&1 &", timeout=30)
-    time.sleep(45)
+    # Wait for the window itself rather than for a fixed sleep: the pages below are clicked by coordinate, and a
+    # click into an empty screen does nothing and looks like a page that ignored the mouse.
+    seen = False
+    for _ in range(45):
+        out = guest.run("DISPLAY=:0 xwininfo -root -tree 2>/dev/null | grep -ci calamares", timeout=30) or ""
+        nums = re.findall(r"\b(\d+)\b", out)
+        if nums and int(nums[-1]) > 0:
+            seen = True
+            break
+        time.sleep(2)
+    if not seen:
+        tail = guest.run("tail -8 /tmp/calamares.log; echo ---; tail -4 /tmp/xorg.log", timeout=30) or ""
+        return "no Calamares window appeared on :0 within 90 s:\n" + tail[-700:]
+    print("PASS: the Calamares window is on screen")
     client = api.connect("127.0.0.1::5902")
     client.timeout = 60
     try:
-        def click(point):
+        step = [0]
+
+        def shot(tag):
+            step[0] += 1
+            client.captureScreen("/tmp/sakhr/frames/walk-%02d-%s.png" % (step[0], tag))
+
+        def click(point, tag=None):
             client.mouseMove(*point)
             time.sleep(0.4)
             client.mousePress(1)
             time.sleep(1.5)
+            if tag:
+                shot(tag)
 
         def type_into(point, text):
             click(point)
@@ -250,24 +309,24 @@ def walk_installer(guest):
                 client.keyPress(ch)
                 time.sleep(0.08)
 
-        click(NEXT_WELCOME)                  # welcome -> locale
+        click(NEXT_WELCOME, "welcome-next")   # welcome -> locale
         time.sleep(2)
-        click(MAP_EGYPT)                     # Africa/Cairo
+        click(MAP_EGYPT, "locale-egypt")       # Africa/Cairo
         time.sleep(2)
-        click(NEXT)                          # -> keyboard
+        click(NEXT, "locale-next")             # -> keyboard
         time.sleep(2)
-        click(NEXT)                          # -> partition
+        click(NEXT, "keyboard-next")           # -> partition
         time.sleep(2)
-        click(ERASE_DISK)                    # erase the blank disk
+        click(ERASE_DISK, "partition-erase")   # erase the blank disk
         time.sleep(2)
-        click(NEXT)                          # -> users
+        click(NEXT, "partition-next")          # -> users
         time.sleep(2)
         type_into(FIELD_NAME, NEW_FULL)
         type_into(FIELD_LOGIN, NEW_USER)
         type_into(FIELD_HOST, NEW_HOST)
         type_into(FIELD_PASS, NEW_PASS)
         type_into(FIELD_PASS2, NEW_PASS)
-        click(NEXT)                          # -> summary
+        click(NEXT, "users-next")              # -> summary
         time.sleep(3)
         client.captureScreen(SCREEN)
         problem = footer_on_screen(guest)
@@ -292,7 +351,7 @@ def main():
     for stale in (disk, disk + ".lock"):
         if os.path.exists(stale):
             os.unlink(stale)
-    subprocess.run(["qemu-img", "create", "-f", "qcow2", disk, "24G"], check=True, capture_output=True)
+    subprocess.run([QEMU_IMG, "create", "-f", "qcow2", disk, "24G"], check=True, capture_output=True)
 
     failures = []
 
