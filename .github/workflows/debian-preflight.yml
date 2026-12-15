@@ -436,6 +436,13 @@ jobs:
           ! grep -q 'ERROR: FATAL' /tmp/calamares.log
           echo "FRAME_BYTES=$(stat -c%s /tmp/calamares-ar.png) WELCOME_BYTES=$(stat -c%s /tmp/calamares-welcome.png)"
           test "$(stat -c%s /tmp/calamares-ar.png)" -gt 20000
+          # The Debian mark must not be anywhere in the window, and "I looked at the frame" is not a check:
+          # the frame the owner spotted the swirl in is one I had reported as clean. This counts pixels against
+          # the colours of Debian's own branding images - the old Debian-branding frame scores 95003 hits,
+          # ours scores 0. It cannot catch a greyscale rendering, which the script says itself.
+          DEB_BRAND=/usr/share/calamares/branding/debian
+          [ -d "$DEB_BRAND" ] || DEB_BRAND=/etc/calamares/branding/debian
+          python3 scripts/installer/check-no-debian-mark.py /tmp/calamares-ar.png "$DEB_BRAND"
 
       - name: Upload the frames
         if: always()
@@ -511,6 +518,13 @@ jobs:
           ! grep -q 'ERROR: FATAL' /tmp/calamares.log
           echo "FRAME_BYTES=$(stat -c%s /tmp/calamares-ar-patched.png)"
           test "$(stat -c%s /tmp/calamares-ar-patched.png)" -gt 20000
+          # The Debian mark must not be anywhere in the window, and "I looked at the frame" is not a check:
+          # the frame the owner spotted the swirl in is one I had reported as clean. This counts pixels against
+          # the colours of Debian's own branding images - the old Debian-branding frame scores 95003 hits,
+          # ours scores 0. It cannot catch a greyscale rendering, which the script says itself.
+          DEB_BRAND=/usr/share/calamares/branding/debian
+          [ -d "$DEB_BRAND" ] || DEB_BRAND=/etc/calamares/branding/debian
+          python3 scripts/installer/check-no-debian-mark.py /tmp/calamares-ar-patched.png "$DEB_BRAND"
           grep -q 'Loaded Qt translation' /tmp/calamares.log
           echo "QT_TRANSLATION_LOADED=yes"
           # And prove OUR catalogue is the one on screen. Calamares logs "Loaded appdata translation" when

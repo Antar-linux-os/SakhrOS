@@ -373,4 +373,16 @@
       <translation>أُنشئ قسم إقلاع منفصل مع قسم جذر مشفّر، لكن قسم الإقلاع نفسه غير مشفّر.&lt;br/&gt;&lt;br/&gt;هناك مخاوف أمنية في هذا الإعداد، لأن ملفات نظام مهمة تبقى على قسم غير مشفّر.&lt;br/&gt;يمكنك المتابعة إن أردت، لكن فتح نظام الملفات سيحدث لاحقًا أثناء إقلاع النظام.&lt;br/&gt;لتشفير قسم الإقلاع، ارجع وأنشئه من جديد مع اختيار &lt;strong&gt;تشفير&lt;/strong&gt; في نافذة إنشاء القسم.</translation>
     </message>
   </context>
+
+  <context>
+    <name>Config</name>
+    <message>
+      <source>&lt;h1&gt;Welcome to the Calamares installer for %1&lt;/h1&gt;</source>
+      <translation>&lt;h1&gt;مرحبًا بك في برنامج كَلفارِس لتثبيت %1&lt;/h1&gt;</translation>
+    </message>
+    <message>
+      <source>&lt;h1&gt;Welcome to the Calamares setup program for %1&lt;/h1&gt;</source>
+      <translation>&lt;h1&gt;مرحبًا بك في برنامج كَلفارِس لإعداد %1&lt;/h1&gt;</translation>
+    </message>
+  </context>
 </TS>
