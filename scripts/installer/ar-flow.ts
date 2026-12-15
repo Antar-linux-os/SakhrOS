@@ -437,6 +437,14 @@
   </context>
 
   <context>
+    <name>calamares-sidebar</name>
+    <message>
+      <source>About</source>
+      <translation>حول</translation>
+    </message>
+  </context>
+
+  <context>
     <name>PWQ</name>
     <message>
       <source>No password supplied</source>
