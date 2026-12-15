@@ -15,6 +15,19 @@ Arabic overview: [README.ar.md](README.ar.md)
 
 ---
 
+## A first image you can boot
+
+`v0.1.0-pre` is published as an engineering preview: one 1,041 MiB ISO, Debian 13 base, GNOME 48 with our theme
+and the DeX-style taskbar, Calamares in Arabic with our branding, Wine, Arabic locale and our boot splash.
+
+https://github.com/Antar-linux-os/SakhrOS/releases/tag/v0.1.0-pre
+
+Read the release notes before booting it. They state what is verified (it boots a full live system to
+graphical.target under emulation, and the desktop is verified in our session gate with frames) and what is not
+(no GNOME session has been observed starting from the ISO: gdm3 crash-loops under QEMU's software rendering, so
+the first person to boot it on real hardware is the first to see the desktop). `docs/roadmap.md` carries the
+same limits next to the square corners and the app grid.
+
 ## The base, and why it changed
 
 **Debian 13 (trixie).** The base was Alpine until 2026-12-14; the owner moved it because Debian is
