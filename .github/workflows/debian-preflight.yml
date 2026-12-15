@@ -620,6 +620,11 @@ jobs:
           # bus has to exist for it to find that out.
           mkdir -p /run/dbus
           dbus-daemon --system --fork
+          # gnome-shell picks its login manager by looking for /run/systemd/seats. The container image has that
+          # directory but no logind behind it, so the shell chose LoginManagerSystemd and threw on the first
+          # call into it (runs 49480109815 and 49480718026, same stack in background.js). Removing the marker
+          # makes it choose its dummy login manager, which is the correct answer for a container.
+          rm -rf /run/systemd/seats /run/systemd/users /run/systemd/sessions
           dbus-run-session -- sh -c '
             set -eux
             export LIBGL_ALWAYS_SOFTWARE=1 XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=GNOME
