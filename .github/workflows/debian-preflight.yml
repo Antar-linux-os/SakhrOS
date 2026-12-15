@@ -658,8 +658,10 @@ jobs:
                     --object-path /org/gnome/Shell/Extensions \
                     --method org.gnome.Shell.Extensions.GetExtensionInfo "$uuid" 2>&1 || true)
                 echo "EXT_INFO $uuid $info"
-                # The shell answers state as a double: 'state': <1.0>. Match the 1, not a "1>".
-                echo "$info" | grep -q "'state': <1" || { echo "FAIL: $uuid is not loaded"; exit 1; }
+                # The shell answers state as a double: state: <1.0>. No single quotes in the pattern: this
+                # block is inside sh -c '...', so a quote here ends the outer string and the shell strips it,
+                # which is what happened in run 49485858048. The dot matches the quote character.
+                echo "$info" | grep -q "state.: <1" || { echo "FAIL: $uuid is not loaded"; exit 1; }
                 echo "EXT_LOADED=$uuid"
             done
             sleep 2
