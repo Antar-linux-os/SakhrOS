@@ -57,27 +57,42 @@ def main():
         if start < 0:
             unplaced.append((context, source, 'no such context upstream'))
             continue
-        pos = upstream.find(marker, start)
-        if pos < 0:
+        ctx_end = upstream.find('</context>', start)
+        if ctx_end < 0:
+            unplaced.append((context, source, 'context is not closed upstream'))
+            continue
+        # Upstream repeats some strings inside one context: the sidebar's "About" appears twice, and placing
+        # the translation at only the first occurrence left the second one English at runtime. So work on the
+        # context's own text and place the translation at every occurrence of the source inside it.
+        block = upstream[start:ctx_end]
+        new_tr = '<translation>%s</translation>' % escape(translation)
+        placed = 0
+        scan = 0
+        while True:
+            pos = block.find(marker, scan)
+            if pos < 0:
+                break
+            tail = block[pos + len(marker):]
+            tr_start = tail.find('<translation')
+            if tr_start < 0 or tr_start > 400:
+                unplaced.append((context, source, 'no translation element after the source'))
+                break
+            end_marker = tail.find('/>', tr_start)
+            close_marker = tail.find('</translation>', tr_start)
+            if close_marker >= 0 and (end_marker < 0 or close_marker < end_marker):
+                tr_end = close_marker + len('</translation>')
+            elif end_marker >= 0:
+                tr_end = end_marker + 2
+            else:
+                unplaced.append((context, source, 'malformed translation element'))
+                break
+            block = block[:pos + len(marker)] + tail[:tr_start] + new_tr + tail[tr_end:]
+            placed += 1
+            scan = pos + len(marker) + len(new_tr)
+        if placed == 0:
             unplaced.append((context, source, 'source not found in that context'))
             continue
-        # Replace the translation element that follows this source inside the same message.
-        tail = upstream[pos + len(marker):]
-        tr_start = tail.find('<translation')
-        if tr_start < 0 or tr_start > 400:
-            unplaced.append((context, source, 'no translation element after the source'))
-            continue
-        end_marker = tail.find('/>', tr_start)
-        close_marker = tail.find('</translation>', tr_start)
-        if close_marker >= 0 and (end_marker < 0 or close_marker < end_marker):
-            tr_end = close_marker + len('</translation>')
-        elif end_marker >= 0:
-            tr_end = end_marker + 2
-        else:
-            unplaced.append((context, source, 'malformed translation element'))
-            continue
-        new_tr = '<translation>%s</translation>' % escape(translation)
-        upstream = upstream[:pos + len(marker)] + tail[:tr_start] + new_tr + tail[tr_end:]
+        upstream = upstream[:start] + block + upstream[ctx_end:]
 
     open(out_path, 'w', encoding='utf-8').write(upstream)
 
