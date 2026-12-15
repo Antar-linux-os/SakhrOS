@@ -36,13 +36,13 @@ NEXT = (1135, 776)
 NEXT_WELCOME = (1135, 776)
 MAP_EGYPT = (771, 204)          # measured: the click put the marker on Cairo and the locale became Africa/Cairo
 ERASE_DISK = (211, 108)         # measured on the partition page of the same run
-# The user page has not been walked on this layout yet: these are still the unmanaged-run values and must be
-# re-measured before the walk is trusted end to end.
-FIELD_NAME = (300, 72)
-FIELD_LOGIN = (300, 166)
-FIELD_HOST = (300, 259)
-FIELD_PASS = (300, 351)
-FIELD_PASS2 = (505, 351)
+# The user page, measured on the same layout (frame wm-p5-users.png): every field sits 13-23 px lower than on the
+# unmanaged run because the title bar pushes the page down.
+FIELD_NAME = (303, 84)
+FIELD_LOGIN = (303, 161)
+FIELD_HOST = (303, 238)
+FIELD_PASS = (403, 313)
+FIELD_PASS2 = (506, 313)
 
 LIVE_USER = "user"
 LIVE_PASS = "live"
