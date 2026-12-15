@@ -41,7 +41,23 @@ for candidate in /usr/share/gnome-shell/theme/gnome-shell.css \
                  /usr/share/gnome-shell/theme/Yaru/gnome-shell.css; do
     [ -f "$candidate" ] && STOCK="$candidate" && break
 done
-[ -n "$STOCK" ] || { say "STOP: no stock gnome-shell stylesheet found"; exit 1; }
+# GNOME 45 and later ship the stylesheet inside a GResource rather than as a file - measured in run 49479624374,
+# where none of the three paths above existed on trixie and this script stopped. Extract it instead.
+if [ -z "$STOCK" ] && command -v gresource >/dev/null 2>&1; then
+    for res in /usr/share/gnome-shell/gnome-shell-theme.gresource \
+               /usr/lib/gnome-shell/gnome-shell-theme.gresource \
+               /usr/share/gnome-shell/gnome-shell-theme.gresource; do
+        [ -f "$res" ] || continue
+        if gresource extract "$res" /org/gnome/shell/theme/gnome-shell.css > /tmp/stock-gnome-shell.css 2>/dev/null; then
+            STOCK=/tmp/stock-gnome-shell.css
+            say "== extracted the stock stylesheet from $res"
+            break
+        fi
+        say "== $res did not carry /org/gnome/shell/theme/gnome-shell.css; it carries:"
+        gresource list "$res" 2>/dev/null | grep -i 'css$' | head -5 || true
+    done
+fi
+[ -n "$STOCK" ] || { say "STOP: no stock gnome-shell stylesheet found, as a file or in a GResource"; exit 1; }
 say "== shell theme: $STOCK + our overrides"
 cat "$STOCK" "$SRC/gnome-shell/overrides.css" > "$THEME/gnome-shell/gnome-shell.css"
 say "== theme installed at $THEME ($(wc -c < "$THEME/gnome-shell/gnome-shell.css") bytes of shell css)"
