@@ -221,6 +221,12 @@ actor tree from the shell also failed, returning the JS object and then nothing.
 be changed at all without a shell patch. The owner's call is to park it rather than spend more on a cosmetic
 surface: recorded here as a visual gap, next to the square corners, and not carried as a blocker.
 
+**Installing to a disk is untested (2026-12-15).** No installation from the v0.1.0-pre image to a blank disk has
+been completed or observed. Calamares is present and branded, and it has been photographed running in Arabic, but
+the install path has not been walked from this ISO. Until it is, the image is a live demo, not a system people can
+use: the release notes say live use only, from a stick on a spare machine or a VM with no real disk attached, and
+that is the same claim this file makes. Walking it is the next work item, ahead of anything cosmetic.
+
 **The image boots a system; no desktop has been observed under QEMU (2026-12-15).** Measured, not inferred: the
 1,027 MiB image boots Debian live with systemd, D-Bus, systemd-logind, NetworkManager, polkit, accounts-daemon,
 udisks2, getty, reaches `graphical.target` and offers a login prompt on ttyS0 (boot tests 49540777089 and
