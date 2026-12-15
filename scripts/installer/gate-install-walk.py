@@ -165,6 +165,14 @@ def login(guest, user, password, prompt_timeout, login_timeout=60):
     guest.send(password + "\r")
     if not guest.wait_for(r"[$#] ", login_timeout):
         return "the account %s did not accept its password" % user
+    # The console echoes what is typed, so every command's own text arrives back on the wire and contains the
+    # marker the caller is waiting for. run() therefore returned the moment the line was echoed, before the
+    # command had done anything: checks read empty output, and files the setup steps had just written looked
+    # missing. With echo off, a marker on the wire means the command actually finished.
+    guest.send("stty -echo\r")
+    time.sleep(1)
+    guest.pump(2)
+    guest.buf = b""
     return None
 
 
