@@ -19,7 +19,10 @@ sh scripts/desktop/apply-dex.sh
 
 # No --replace: with it the shell logged "Lost or failed to acquire name org.gnome.Mutter.ServiceChannel" and
 # shut itself down about 30 s in (run 1a2a858), before anything was photographed.
-gnome-shell --x11 > /tmp/shell.log 2>&1 &
+# --unsafe-mode lets the gate drive the shell over D-Bus (org.gnome.Shell.Eval), which is how the drawer is
+# opened deterministically; it changes nothing that is drawn. Without it Eval answers false and the only route
+# to the grid is a synthetic click, which under Xvfb toggles the overview instead (run 49501994940).
+gnome-shell --x11 --unsafe-mode > /tmp/shell.log 2>&1 &
 SHELL_PID=$!
 
 # The picture first, and only once the shell has actually drawn. A fixed sleep produced a 313-byte single-colour
@@ -44,13 +47,19 @@ echo "TASKBAR_BYTES=$(stat -c%s /tmp/dex-taskbar.png)"
 # used to be aimed at a hard-coded (1576, 877), but the screen here is not the 1600x900 Xvfb was asked for - the
 # root window is 1429x804 - so the pointer was clamped into the corner and the overview opened instead of the
 # grid (run 49501159136).
+# Each attempt captures to its own file and only a frame that really differs from the bar is kept as the drawer,
+# so a later attempt that closes the overview cannot overwrite the one that opened it.
 drawer_open() {
-    import -window root /tmp/dex-drawer.png 2>/dev/null || return 1
-    changed=$(compare -metric AE /tmp/dex-taskbar.png /tmp/dex-drawer.png null: 2>&1 || true)
+    import -window root /tmp/dex-drawer-try.png 2>/dev/null || return 1
+    changed=$(compare -metric AE /tmp/dex-taskbar.png /tmp/dex-drawer-try.png null: 2>&1 || true)
     changed=$(printf '%s' "$changed" | tr -cd 0-9)
     [ -n "$changed" ] || changed=0
     echo "DRAWER_CHANGED_PIXELS=$changed"
-    [ "$changed" -gt 1000 ]
+    if [ "$changed" -gt 1000 ]; then
+        cp -f /tmp/dex-drawer-try.png /tmp/dex-drawer.png
+        return 0
+    fi
+    return 1
 }
 
 method=none
@@ -65,13 +74,7 @@ if [ "$method" = none ]; then
     sw=${geom% *}; sh=${geom#* }
     xdotool mousemove $((sw - 22)) $((sh - 24)) click 1 || true
     sleep 4
-    if drawer_open; then
-        method=click
-        # from the desktop the first click opens the overview; a second one on the button switches to the grid
-        xdotool mousemove $((sw - 22)) $((sh - 24)) click 1 || true
-        sleep 4
-        drawer_open
-    fi
+    drawer_open && method=click
 fi
 
 if [ "$method" = none ]; then
