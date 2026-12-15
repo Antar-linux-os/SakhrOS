@@ -17,15 +17,18 @@
     border-color: #34373b;
 }
 
+/* The bar's height comes from Dash to Panel's panel-sizes (60 px, the DeX brief), not from this file: a height
+ * here would fight the extension's own layout. What this file owns is the surface: the tokens' panel-bg, the
+ * separator that makes the bar read as a surface rather than a line of icons, and the rounding. */
 #panel {
     border-top: 1px solid #34373b;
-    height: 46px;
-    box-shadow: none;
+    background-color: #1c1e20;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.45);
 }
 
 #panel .panel-button {
-    border-radius: 6px;
-    margin: 6px 2px;
+    border-radius: 10px;
+    margin: 8px 3px;
     padding: 0 10px;
 }
 
@@ -50,10 +53,29 @@
 #panel .app-well-app-running-dot,
 #panel .panel-button .app-well-app-running-dot {
     background-color: #c6cbd1;
-    width: 5px;
-    height: 3px;
+    width: 6px;
+    height: 4px;
     border-radius: 2px;
-    margin-bottom: 1px;
+    margin-bottom: 2px;
+}
+
+/* the taskbar's own buttons: rounded hover and press in the tokens' surfaces */
+#panel .taskbar-button,
+#panel .show-apps .overview-icon {
+    border-radius: 10px;
+}
+
+#panel .taskbar-button:hover,
+#panel .taskbar-button:focus,
+#panel .show-apps:hover .overview-icon,
+#panel .show-apps:focus .overview-icon {
+    background-color: #2c2f32;
+}
+
+#panel .taskbar-button:active,
+#panel .taskbar-button:checked,
+#panel .show-apps:active .overview-icon {
+    background-color: #34373b;
 }
 
 /* ---- app drawer (the full-screen grid GNOME opens with Super+A) ---- */
@@ -63,10 +85,29 @@
     background-color: #000000;
 }
 
+/* the drawer's search field, in the start menu's own search tokens */
+.search-entry {
+    background-color: #2a2d31;
+    border: 1px solid #3b3f44;
+    border-radius: 6px;
+    color: #e7eaed;
+    caret-color: #e7eaed;
+}
+
+.search-entry .search-entry-icon {
+    color: #8d939a;
+}
+
+.search-entry:focus {
+    border-color: #4a4f55;
+    box-shadow: none;
+}
+
 .app-well-app .overview-icon,
 .app-folder .overview-icon {
-    border-radius: 8px;
+    border-radius: 12px;
     color: #e7eaed;
+    padding: 10px;
 }
 
 .app-well-app:hover .overview-icon,
@@ -75,8 +116,12 @@
     background-color: rgba(255, 255, 255, 0.06);
 }
 
-.app-well-app .overview-icon .app-well-app-running-dot {
+.app-well-app .overview-icon .app-well-app-running-dot,
+.app-grid-running-dot {
     background-color: #c6cbd1;
+    height: 4px;
+    width: 16px;
+    border-radius: 2px;
 }
 
 /* the drawer's search field */

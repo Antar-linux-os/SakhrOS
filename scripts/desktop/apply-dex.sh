@@ -150,37 +150,50 @@ D2P=org.gnome.shell.extensions.dash-to-panel
 # In Arabic, the clock and status area are on the trailing (left) edge; the apps button is on the right.
 set_key "$D2P" panel-positions "'{\"0\":\"BOTTOM\"}'"
 set_key "$D2P" panel-lengths "'{\"0\":100}'"
-set_key "$D2P" panel-sizes "'{\"0\":46}'"
-layout='{"0":[{"element":"desktopButton","visible":true,"position":"stackedTL"},{"element":"dateMenu","visible":true,"position":"stackedTL"},{"element":"systemMenu","visible":true,"position":"stackedTL"},{"element":"rightBox","visible":true,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":false,"position":"stackedTL"},{"element":"centerBox","visible":false,"position":"stackedTL"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"showAppsButton","visible":true,"position":"stackedBR"}]}'
-set_key "$D2P" panel-element-positions "'$layout'"
-set_key "$D2P" group-apps "true"
-set_key "$D2P" show-running-apps "true"
-set_key "$D2P" show-apps-icon "true"
-set_key "$D2P" show-apps-icon-sidebar "false"
-set_key "$D2P" animate-app-switch "true"
-set_key "$D2P" animate-window-launch "true"
-set_key "$D2P" show-favorites "true"
-set_key "$D2P" show-favorites-all-monitors "false"
-set_key "$D2P" dot-position "'BOTTOM'"
-# Measurements from the tokens: a 46 px bar, 32 px launchers with a 5 px gap, 16 px icons, and a running dot in
-# the theme's own grey rather than GNOME's default.
-set_key "$D2P" appicon-margin "6"
+# Geometry follows the DeX brief the owner gave on 2026-12-15: a substantial bar, not a status strip. That is
+# taller and chunkier than the mockup's own tokens (docs/design-tokens.md: panel-height 46, pinned-btn 32x34,
+# task-icon 16); the colours below still come from those tokens. Recorded as a deliberate departure, not a
+# substitution: the brief won on weight, the tokens own the palette.
+set_key "$D2P" panel-sizes "'{\"0\":60}'"
+set_key "$D2P" panel-side-padding "12"
+set_key "$D2P" panel-top-bottom-margins "0"
+set_key "$D2P" panel-top-bottom-padding "0"
+# icon ~38 px inside the 60 px bar: padding and margin come out of the panel size
 set_key "$D2P" appicon-padding "6"
-set_key "$D2P" dot-size "4"
+set_key "$D2P" appicon-margin "4"
+set_key "$D2P" appicon-style "'NORMAL'"
+# hover and press get the theme's own surface and rounding, so the bar reads as a designed surface
+set_key "$D2P" highlight-appicon-hover "true"
+set_key "$D2P" highlight-appicon-hover-background-color "'#2c2f32'"
+set_key "$D2P" highlight-appicon-pressed-background-color "'#34373b'"
+set_key "$D2P" highlight-appicon-hover-border-radius "10"
+set_key "$D2P" trans-use-custom-bg "true"
+set_key "$D2P" trans-bg-color "'#1c1e20'"
+# the running indicator has to be visible at a glance, in the tokens' task-label grey
+set_key "$D2P" dot-size "6"
+set_key "$D2P" dot-position "'BOTTOM'"
 set_key "$D2P" dot-color-override "true"
 set_key "$D2P" dot-color-1 "'#c6cbd1'"
 set_key "$D2P" dot-color-2 "'#c6cbd1'"
 set_key "$D2P" dot-color-3 "'#c6cbd1'"
 set_key "$D2P" dot-color-4 "'#c6cbd1'"
 set_key "$D2P" dot-color-dominant "true"
-set_key "$D2P" tray-size "22"
-set_key "$D2P" tray-padding "8"
 set_key "$D2P" dot-style-focused "'DOTS'"
 set_key "$D2P" dot-style-unfocused "'DOTS'"
+set_key "$D2P" tray-size "22"
+set_key "$D2P" tray-padding "10"
+# a desktop, not an overview: the session should land on the wallpaper with the bar on it
+set_key "$D2P" hide-overview-on-startup "true"
+set_key "$D2P" show-window-previews "false"
 set_key "$D2P" trans-use-custom-opacity "true"
 set_key "$D2P" trans-panel-opacity "1.0"
 set_key "$D2P" trans-use-custom-gradient "false"
-
+set_key "$D2P" group-apps "true"
+set_key "$D2P" show-running-apps "true"
+set_key "$D2P" animate-app-switch "true"
+set_key "$D2P" animate-window-launch "true"
+set_key "$D2P" show-favorites "true"
+set_key "$D2P" show-favorites-all-monitors "false"
 say "== dash-to-panel keys this version has:"
 gsettings list-keys "$D2P" 2>/dev/null | tr '\n' ' ' || say "(schema missing)"
 say ""
