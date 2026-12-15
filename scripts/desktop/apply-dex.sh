@@ -137,10 +137,14 @@ D2P=org.gnome.shell.extensions.dash-to-panel
 set_key "$D2P" panel-position "'BOTTOM'"
 set_key "$D2P" panel-lengths "[100]"
 set_key "$D2P" panel-sizes "[46]"
+# The position vocabulary is the extension's own (src/panelPositions.js in 68-2): stackedTL, stackedBR,
+# centered, centerMonitor. The first attempt used "centered-monitor" and "stackedTR", which are not in that list,
+# so dash-to-panel ignored the whole value and laid the bar out its own way (frame from run 66050fd).
 # In Arabic the start is the right and the trailing edge is the left. GNOME did NOT mirror the panel by itself
 # with LANG=ar_EG.UTF-8 (frame from run 49488786138: clock and power on the right), so the sides are set here
 # rather than hoped for: status area stacked on the left, apps button on the right, running applications centred.
 set_key "$D2P" panel-element-positions \
+    "'{\"leftButton\":[{\"element\":\"dateMenu\",\"visible\":true,\"position\":\"stackedTL\"},{\"element\":\"systemMenu\",\"visible\":true,\"position\":\"stackedTL\"},{\"element\":\"desktopButton\",\"visible\":true,\"position\":\"stackedTL\"}],\"centerButton\":[{\"element\":\"taskbar\",\"visible\":true,\"position\":\"centerMonitor\"}],\"rightButton\":[{\"element\":\"showAppsButton\",\"visible\":true,\"position\":\"stackedBR\"}]}'"
     "'{\"leftButton\":[{\"element\":\"dateMenu\",\"visible\":true,\"position\":\"stackedTL\"},{\"element\":\"systemMenu\",\"visible\":true,\"position\":\"stackedTL\"},{\"element\":\"desktopButton\",\"visible\":true,\"position\":\"stackedTL\"}],\"centerButton\":[{\"element\":\"taskbar\",\"visible\":true,\"position\":\"centered-monitor\"}],\"rightButton\":[{\"element\":\"showAppsButton\",\"visible\":true,\"position\":\"stackedTR\"}]}'"
 set_key "$D2P" group-apps "true"
 set_key "$D2P" show-running-apps "true"
