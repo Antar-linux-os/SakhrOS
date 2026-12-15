@@ -79,6 +79,11 @@ set_key org.gnome.desktop.background picture-uri-dark "'file://$WALLPAPER'"
 set_key org.gnome.desktop.background picture-options "'zoom'"
 set_key org.gnome.desktop.screensaver picture-uri "'file://$WALLPAPER'"
 
+# The applications on the taskbar, in the order a person meets them. The store is GNOME Software until ours
+# exists; the browser is firefox-esr, which is what trixie ships. Android applications join this list later.
+set_key org.gnome.shell favorite-apps \
+    "['org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Settings.desktop', 'org.gnome.Software.desktop', 'firefox-esr.desktop']"
+
 # The shell theme needs the user-theme extension to be selectable at all.
 set_key org.gnome.shell.extensions.user-theme name "'Sakhr'"
 
@@ -132,15 +137,33 @@ D2P=org.gnome.shell.extensions.dash-to-panel
 set_key "$D2P" panel-position "'BOTTOM'"
 set_key "$D2P" panel-lengths "[100]"
 set_key "$D2P" panel-sizes "[46]"
+# In Arabic the start is the right and the trailing edge is the left. GNOME did NOT mirror the panel by itself
+# with LANG=ar_EG.UTF-8 (frame from run 49488786138: clock and power on the right), so the sides are set here
+# rather than hoped for: status area stacked on the left, apps button on the right, running applications centred.
 set_key "$D2P" panel-element-positions \
-    "'{\"leftButton\":[{\"element\":\"showAppsButton\",\"visible\":true,\"position\":\"centered-monitor\"},{\"element\":\"activitiesButton\",\"visible\":false,\"position\":\"stackedTL\"},{\"element\":\"taskbar\",\"visible\":true,\"position\":\"centered-monitor\"}],\"centerButton\":[],\"rightButton\":[{\"element\":\"dateMenu\",\"visible\":true,\"position\":\"stackedTR\"},{\"element\":\"systemMenu\",\"visible\":true,\"position\":\"stackedTR\"},{\"element\":\"desktopButton\",\"visible\":true,\"position\":\"stackedTR\"}]}'"
+    "'{\"leftButton\":[{\"element\":\"dateMenu\",\"visible\":true,\"position\":\"stackedTL\"},{\"element\":\"systemMenu\",\"visible\":true,\"position\":\"stackedTL\"},{\"element\":\"desktopButton\",\"visible\":true,\"position\":\"stackedTL\"}],\"centerButton\":[{\"element\":\"taskbar\",\"visible\":true,\"position\":\"centered-monitor\"}],\"rightButton\":[{\"element\":\"showAppsButton\",\"visible\":true,\"position\":\"stackedTR\"}]}'"
 set_key "$D2P" group-apps "true"
 set_key "$D2P" show-running-apps "true"
 set_key "$D2P" show-apps-icon "true"
 set_key "$D2P" show-apps-icon-sidebar "false"
 set_key "$D2P" animate-app-switch "true"
 set_key "$D2P" animate-window-launch "true"
+set_key "$D2P" show-favorites "true"
+set_key "$D2P" show-favorites-all-monitors "false"
 set_key "$D2P" dot-position "'BOTTOM'"
+# Measurements from the tokens: a 46 px bar, 32 px launchers with a 5 px gap, 16 px icons, and a running dot in
+# the theme's own grey rather than GNOME's default.
+set_key "$D2P" appicon-margin "6"
+set_key "$D2P" appicon-padding "6"
+set_key "$D2P" dot-size "4"
+set_key "$D2P" dot-color-override "true"
+set_key "$D2P" dot-color-1 "'#c6cbd1'"
+set_key "$D2P" dot-color-2 "'#c6cbd1'"
+set_key "$D2P" dot-color-3 "'#c6cbd1'"
+set_key "$D2P" dot-color-4 "'#c6cbd1'"
+set_key "$D2P" dot-color-dominant "true"
+set_key "$D2P" tray-size "22"
+set_key "$D2P" tray-padding "8"
 set_key "$D2P" dot-style-focused "'DOTS'"
 set_key "$D2P" dot-style-unfocused "'DOTS'"
 set_key "$D2P" trans-use-custom-opacity "true"

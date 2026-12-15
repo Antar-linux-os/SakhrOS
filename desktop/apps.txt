@@ -1,0 +1,12 @@
+# The applications the taskbar pins, in the order a person meets them.
+#
+# These are the Debian packages that provide them, and the .desktop names Dash to Panel pins. The store is GNOME
+# Software until ours exists; the browser is firefox-esr, which is what trixie ships. Android applications join
+# this list when the Android layer does.
+#
+# Packages:   nautilus gnome-terminal gnome-control-center gnome-software firefox-esr
+# Pinned:     org.gnome.Nautilus.desktop
+#             org.gnome.Terminal.desktop
+#             org.gnome.Settings.desktop
+#             org.gnome.Software.desktop
+#             firefox-esr.desktop

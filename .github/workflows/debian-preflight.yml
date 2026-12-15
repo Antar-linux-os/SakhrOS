@@ -617,7 +617,8 @@ jobs:
               gnome-shell-extensions=48.2-1 \
               gnome-shell-extension-dash-to-panel=68-2 \
               gnome-shell-extension-appindicator=59-4 \
-              gnome-session-bin gnome-terminal \
+              gnome-session-bin gnome-terminal nautilus gnome-control-center \
+              gnome-software firefox-esr \
               xvfb x11-utils imagemagick xdotool dbus dbus-x11 dconf-cli \
               libgl1-mesa-dri libegl1 libgles2 \
               fonts-noto-core locales
@@ -664,12 +665,30 @@ jobs:
                 echo "$info" | grep -q "state.: <1" || { echo "FAIL: $uuid is not loaded"; exit 1; }
                 echo "EXT_LOADED=$uuid"
             done
+            # Which language the shell itself believes it is in - the RTL question needs this as evidence, not
+            # as a guess from the picture.
+            SHELLPID=$(pgrep -f 'gnome-shell' | head -1)
+            tr '\0' '\n' < /proc/$SHELLPID/environ | grep -E '^(LANG|LC_ALL|LANGUAGE)=' | sed 's/^/SHELL_ENV=/'
             sleep 2
             import -window root /tmp/dex-taskbar.png
             echo "TASKBAR_BYTES=$(stat -c%s /tmp/dex-taskbar.png)"
-            xdotool key super+a || true
+            # Open the drawer the way a person does: a click on the apps button at the trailing end of the bar.
+            # Super+A did not reach the shell under Xvfb (no window manager to give the key focus), which is why
+            # the first "drawer" frame was really the overview.
+            xdotool mousemove 1576 877 click 1 || true
             sleep 4
             import -window root /tmp/dex-drawer.png
+            changed=$(compare -metric AE /tmp/dex-taskbar.png /tmp/dex-drawer.png null: 2>&1 | sed 's/ .*//')
+            echo "DRAWER_CLICK_CHANGED_PIXELS=$changed"
+            case "$changed" in
+                ''|*[!0-9]*) changed=0 ;;
+            esac
+            if [ "$changed" -lt 1000 ]; then
+                echo "CLICK_DID_NOTHING=1 - trying Super+A"
+                xdotool key --clearmodifiers super+a || true
+                sleep 4
+                import -window root /tmp/dex-drawer.png
+            fi
             echo "DRAWER_BYTES=$(stat -c%s /tmp/dex-drawer.png)"
             test "$(stat -c%s /tmp/dex-taskbar.png)" -gt 20000
             test "$(stat -c%s /tmp/dex-drawer.png)" -gt 20000
