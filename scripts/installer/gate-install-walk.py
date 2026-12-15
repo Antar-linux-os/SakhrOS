@@ -217,72 +217,64 @@ def footer_on_screen(guest):
 
 
 def session_check(guest, label):
-    """Assert the machine has a session to offer and that gdm stays up.
+    """Assert the machine has a session to offer and that the display manager stays up.
 
-    The image that shipped no gnome-session passed every check that only looked at gdm being enabled: gdm3
-    started, logged "no session desktop files installed", trapped in libglib-2.0 and was restarted until
-    systemd gave up, and no greeter was ever painted. So a session desktop file has to exist, gdm has to be
-    active, and it has to still be active after a settle period. The shell's own state is printed either way:
-    on this emulator gnome-shell cannot get GL, so asserting the shell would be red for the emulator rather
-    than for the image, and a real machine is the only place that can answer it.
+    The image that shipped no session desktop file passed every check that only looked at the display manager being
+    enabled: gdm3 started, logged "no session desktop files installed", trapped in libglib-2.0 and was restarted
+    until systemd gave up, and no greeter was ever painted. So a session desktop file has to exist, the manager has
+    to be active, and on the live image a Plasma session has to actually run: a manager that merely says active is
+    not a desktop.
     """
     fails = []
     out = guest.run("ls /usr/share/xsessions/*.desktop /usr/share/wayland-sessions/*.desktop 2>/dev/null",
                     timeout=60) or ""
     if ".desktop" not in out:
         fails.append("%s: no session desktop file under /usr/share/xsessions or /usr/share/wayland-sessions, "
-                     "so gdm3 has no session to offer" % label)
-    out = guest.run("systemctl is-active gdm", timeout=60) or ""
+                     "so the display manager has no session to offer" % label)
+    out = guest.run("systemctl is-active sddm", timeout=60) or ""
     if "active" not in out:
-        fails.append("%s: gdm is not active (%s)" % (label, out.strip()[-160:]))
+        fails.append("%s: sddm is not active (%s)" % (label, out.strip()[-160:]))
     guest.run("sleep 20", timeout=90)
-    out = guest.run("systemctl is-active gdm; echo -n SHELLS=; pgrep -c gnome-shell || echo 0", timeout=60) or ""
+    out = guest.run("systemctl is-active sddm; echo -n PLASMA=; pgrep -c plasmashell || echo 0", timeout=60) or ""
     if "active" not in out:
-        fails.append("%s: gdm stopped within 20 seconds of starting (%s)" % (label, out.strip()[-160:]))
+        fails.append("%s: sddm stopped within 20 seconds of starting (%s)" % (label, out.strip()[-160:]))
     print("%s session state: %s" % (label, " | ".join(line for line in out.strip().splitlines() if line)))
     return fails
 
 
 def walk_installer(guest):
     """Drive Calamares through every page and press install. Returns a failure string or None."""
-    # gdm holds :0 on this image. Starting a second X server there fails, and because the walk used to click into
-    # whatever was on the display without asking whether it had come up, that failure showed up much later as
-    # "no window with WM_CLASS calamares". Stop the display manager, then wait for :0 to answer before anything
-    # that needs it: a click into a display nobody opened is the silent pass this walk exists to prevent.
-    guest.run("sudo -n systemctl stop gdm", timeout=120)
-    guest.run("sudo -n Xorg :0 -nolisten tcp > /tmp/xorg.log 2>&1 &", timeout=30)
+    # The real flow: the live image boots to its own desktop and a person starts the installer from the menu. So the
+    # walk waits for Plasma on :0 instead of starting an X server of its own; a harness that only works with the
+    # desktop switched off would not prove the thing we ship.
     up = False
-    for _ in range(20):
-        out = guest.run("DISPLAY=:0 xdpyinfo >/dev/null 2>&1 && echo X_UP || echo X_DOWN", timeout=30) or ""
-        if "X_UP" in out:
+    for _ in range(45):
+        out = guest.run("DISPLAY=:0 xdpyinfo >/dev/null 2>&1 && pgrep -c plasmashell || echo 0", timeout=30) or ""
+        nums = re.findall(r"\b(\d+)\b", out)
+        if nums and int(nums[-1]) > 0:
             up = True
             break
         time.sleep(2)
     if not up:
-        tail = guest.run("tail -6 /tmp/xorg.log", timeout=30) or ""
-        return "the installer's own X server never came up on :0:\n" + tail[-500:]
-    print("PASS: the installer's X server is up on :0 with gdm out of the way")
-    # X is up on :0 but the framebuffer still shows the text console: with gdm stopped, the active virtual terminal
-    # is the one the login prompt is on, and X sits on its own. Every frame this walk captures comes off the
-    # framebuffer, so without this the pictures are of a console and the Calamares checks look at a display nobody
-    # can see. The frames of the 23:46 run show exactly that: "Probing EDD ... ok" on a black screen while
-    # xwininfo happily reported a Calamares window.
-    guest.run("sudo -n chvt 7", timeout=30)
-    time.sleep(3)
+        tail = guest.run("systemctl is-active sddm; pgrep -a plasmashell | head -3; ls /tmp/.X11-unix",
+                         timeout=30) or ""
+        return ("no Plasma session appeared on :0 within 90 s, so there was no desktop to start the installer "
+                "from:\n" + tail[-500:])
+    print("PASS: the live desktop is up on :0 (Plasma running)")
     # The screen the machine reports matters: at 1280x800 with no window manager the summary page's window ran past
     # the bottom edge and its footer buttons could not be clicked. Pin the mode so this check always runs at 1280x800.
     guest.run("DISPLAY=:0 xrandr --output Virtual-1 --mode 1280x800", timeout=30)
-    # No blanking: a DPMS-blanked screen captures as "Display output is not active", and the frame a person
-    # would have to look at comes back black.
     guest.run("DISPLAY=:0 xset -dpms s off", timeout=30)
-    # Start it the way a person does, through the launcher, so the installer session gets its window manager.
-    # The locale has to be pinned: started from a C-locale shell the installer draws English buttons while our
-    # branding text is still Arabic, and a walk that photographs that would call an English UI a pass.
-    # Started as the live user, the way the menu starts it, with no sudo in front. Debian's wrapper elevates through
-    # pkexec itself, and pkexec refuses to run when it is already root: the walk's own sudo made the launcher exit
-    # on the spot, leaving no window and no log. The Arabic default cannot come from this environment either,
-    # because pkexec resets it; that is what /etc/environment in the image is for.
-    guest.run("DISPLAY=:0 /usr/local/bin/sakhr-installer > /tmp/calamares.log 2>&1 &", timeout=30)
+
+    # Started the way the menu starts it: the Exec line of the installer's own desktop entry, run in the session's
+    # environment. Reading the entry rather than repeating a command means the gate fails if the entry is wrong.
+    out = guest.run("grep -h '^Exec=' /usr/share/applications/calamares-install-debian.desktop "
+                    "/usr/share/applications/calamares.desktop 2>/dev/null | head -1 | cut -d= -f2-", timeout=30) or ""
+    launcher = out.strip().splitlines()[-1].strip() if out.strip() else ""
+    if not launcher:
+        return "the installer's desktop entry has no Exec line, so the menu cannot start it"
+    print("launcher from the menu entry: %s" % launcher)
+    guest.run("DISPLAY=:0 %s > /tmp/calamares.log 2>&1 &" % launcher, timeout=30)
     # Wait for the window itself rather than for a fixed sleep: the pages below are clicked by coordinate, and a
     # click into an empty screen does nothing and looks like a page that ignored the mouse.
     seen = False
@@ -294,7 +286,7 @@ def walk_installer(guest):
             break
         time.sleep(2)
     if not seen:
-        tail = guest.run("tail -8 /tmp/calamares.log; echo ---; tail -4 /tmp/xorg.log", timeout=30) or ""
+        tail = guest.run("tail -8 /tmp/calamares.log", timeout=30) or ""
         return "no Calamares window appeared on :0 within 90 s:\n" + tail[-700:]
     print("PASS: the Calamares window is on screen")
     client = api.connect("127.0.0.1::5902")
