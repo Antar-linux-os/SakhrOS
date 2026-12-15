@@ -213,6 +213,14 @@ reasons as the corners. The owner's call is to accept GNOME's grid for v0.1 and 
 remove, in our theme only, is the overview's window picker and workspace thumbnails: the taskbar already shows
 what is running, so in this design they are duplication, and with them gone the drawer reads as search plus grid.
 
+**The drawer, parked (2026-12-15).** Status as measured, not as hoped: the app drawer is GNOME's own grid with our
+background and hover styling on top. Hiding the overview's window picker and workspace thumbnails is **unsolved** -
+two theme rules were written for it, one using `visibility` (which St does not implement) and one using `opacity`
+on `.window-picker` and `.workspace-thumbnails`, and neither changed the frame; two attempts to dump the drawer's
+actor tree from the shell also failed, returning the JS object and then nothing. Grid density and icon size cannot
+be changed at all without a shell patch. The owner's call is to park it rather than spend more on a cosmetic
+surface: recorded here as a visual gap, next to the square corners, and not carried as a blocker.
+
 ### S9. Build one ISO and test it
 
 CI builds it; a VM run walks the definition of done; the release notes carry the limits.

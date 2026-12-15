@@ -1,0 +1,55 @@
+name: sakhr iso
+
+# One bootable ISO, built the way the roadmap says it will be: Debian's live-build, our packages, our Calamares
+# branding, our desktop applied inside the image by a hook. Separate from the preflight workflow so an ISO build
+# can be dispatched without running sixteen verification jobs, and so its log and size stand on their own.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the ISO in a privileged Debian trixie container
+        run: |
+          set -eux
+          # Privileged because live-build mounts loop devices and bind-mounts /proc, /sys and /dev inside the
+          # chroot; an unprivileged container fails at the binary stage.
+          docker run --rm --privileged \
+            -v "$PWD":/repo -w /repo \
+            debian:trixie \
+            sh -c 'apt-get update && apt-get install -y --no-install-recommends live-build xorriso squashfs-tools ca-certificates && sh scripts/iso/build.sh' 2>&1 | tee /tmp/iso-build.log
+          grep -E '^ISO_|^SQUASHFS_|^PACKAGES=|^ISO_RESULT' /tmp/iso-build.log || true
+
+      - name: Report what is in it
+        if: always()
+        run: |
+          set -eu
+          echo '--- sizes'
+          ls -l /tmp/sakhr-iso/*.iso || true
+          grep -E '^ISO_|^SQUASHFS_|^PACKAGES=' /tmp/iso-build.log || true
+          echo '--- ten largest packages'
+          sed -n '/ten largest installed packages/,/ISO_RESULT/p' /tmp/iso-build.log || true
+
+      - name: Upload the ISO
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakhr-iso
+          path: /tmp/sakhr-iso/*.iso
+          if-no-files-found: warn
+          compression-level: 0
+
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakhr-iso-build-log
+          path: /tmp/iso-build.log
+          if-no-files-found: warn

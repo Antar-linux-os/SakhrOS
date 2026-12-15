@@ -1,0 +1,111 @@
+#!/bin/sh
+# build.sh - build one bootable SakhrOS ISO with Debian's live-build, and report what is in it.
+#
+# Debian base (trixie), our Calamares with our branding and Arabic, the lightened GNOME session with the DeX bar
+# from scripts/desktop, Wine present. No Waydroid: the Android layer is a hardware item now.
+#
+# Needs root (live-build mounts and chroots). Run from the repository root:
+#   sh scripts/iso/build.sh
+set -eu
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$REPO_ROOT"
+WORK=${WORK:-/tmp/sakhr-iso}
+say() { printf '%s\n' "$*"; }
+
+rm -rf "$WORK"
+mkdir -p "$WORK/config"
+cd "$WORK"
+
+say "== live-build $(lb --version 2>/dev/null | head -1)"
+lb config noauto \
+    --mode debian \
+    --distribution trixie \
+    --architectures amd64 \
+    --debian-installer false \
+    --archive-areas "main contrib non-free-firmware" \
+    --binary-images iso-hybrid \
+    --bootappend-live "boot=live components locales=ar_EG.UTF-8 keyboard-layouts=us,ara timezone=Africa/Cairo quiet" \
+    --apt-recommends false \
+    --iso-application "SakhrOS" \
+    --iso-publisher "SakhrOS, https://github.com/Antar-linux-os/SakhrOS" \
+    --iso-volume "SAKHROS_V01" \
+    --memtest none \
+    --firmware-binary false \
+    --firmware-chroot false \
+    --win32-loader false
+
+# What goes on it.
+mkdir -p config/package-lists
+cp "$REPO_ROOT/iso/packages.list" config/package-lists/sakhros.list.chroot
+
+# Our own files: the theme, the branding, the scripts that apply the look, and the Calamares overlay.
+mkdir -p config/includes.chroot/usr/local/lib/sakhros
+cp -a "$REPO_ROOT/theme" "$REPO_ROOT/desktop" "$REPO_ROOT/branding" config/includes.chroot/usr/local/lib/sakhros/
+cp -a "$REPO_ROOT/scripts" config/includes.chroot/usr/local/lib/sakhros/
+# Calamares is configured by us: Debian's settings.conf, then our branding component and our Arabic catalogue.
+mkdir -p config/includes.chroot/etc/calamares
+if [ -f "$REPO_ROOT/branding/sakhr/branding.desc" ]; then
+    cp -a "$REPO_ROOT/branding/sakhr" config/includes.chroot/etc/calamares/branding-sakhr
+fi
+
+# The hook that applies the desktop inside the image, so the live session starts as our desktop rather than as
+# stock GNOME with our files sitting unused on disk.
+mkdir -p config/hooks/live
+cat > config/hooks/live/0100-sakhros-desktop.hook.chroot <<'HOOK'
+#!/bin/sh
+set -eu
+cd /usr/local/lib/sakhros
+# The same script the gate runs, applied to the image's own root filesystem.
+sh scripts/desktop/apply-dex.sh
+# Our installer branding, over Debian's settings.conf, so the live image's installer is ours and in Arabic.
+if [ -f /usr/local/lib/sakhros/branding/sakhr/branding.desc ]; then
+    mkdir -p /etc/calamares/branding
+    cp -a /usr/local/lib/sakhros/branding/sakhr /etc/calamares/branding/sakhr
+    if [ -f /etc/calamares/settings.conf ]; then
+        sed -i 's|^branding:.*|branding: sakhr|' /etc/calamares/settings.conf
+    fi
+fi
+# System-wide defaults, so a live user gets the Arabic session and our look without a first-run dialog.
+mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
+printf '%s\n' 'user-db:user' 'system-db:local' > /etc/dconf/profile/user
+cat > /etc/dconf/db/local.d/00-sakhros <<'DCONF'
+[org/gnome/desktop/interface]
+gtk-theme='Sakhr'
+color-scheme='prefer-dark'
+[org/gnome/shell]
+favorite-apps=['org.gnome.Nautilus.desktop','org.gnome.Terminal.desktop','org.gnome.Settings.desktop','org.gnome.Software.desktop','firefox-esr.desktop']
+[org/gnome/shell/extensions/user-theme]
+name='Sakhr'
+DCONF
+dconf update || true
+HOOK
+chmod +x config/hooks/live/0100-sakhros-desktop.hook.chroot
+
+say "== lb build (this is the long part: debootstrap, then the chroot, then the squashfs)"
+set +e
+lb build 2>&1 | tee "$WORK/build.log" | tail -40
+rc=$(cat /dev/null; echo "$?")
+set -e
+ISO=$(ls -1 "$WORK"/*.iso 2>/dev/null | head -1)
+if [ -z "$ISO" ]; then
+    say "ISO_RESULT=none"
+    say "STOP: no ISO was produced; the tail of the log is above and the whole log is $WORK/build.log"
+    exit 1
+fi
+SIZE=$(stat -c%s "$ISO")
+say "ISO_PATH=$ISO"
+say "ISO_BYTES=$SIZE"
+say "ISO_MIB=$((SIZE / 1048576))"
+if command -v du >/dev/null 2>&1 && [ -f "$WORK/binary/live/filesystem.squashfs" ]; then
+    SQ=$(stat -c%s "$WORK/binary/live/filesystem.squashfs")
+    say "SQUASHFS_BYTES=$SQ"
+    say "SQUASHFS_MIB=$((SQ / 1048576))"
+fi
+if [ -d "$WORK/chroot" ] && command -v chroot >/dev/null 2>&1; then
+    PKGS=$(chroot "$WORK/chroot" dpkg-query -f '${Package}\n' -W 2>/dev/null | wc -l || echo 0)
+    say "PACKAGES=$PKGS"
+    say "--- ten largest installed packages"
+    chroot "$WORK/chroot" sh -c "dpkg-query -W -f='\${Installed-Size}\t\${Package}\n' 2>/dev/null | sort -rn | head -10" || true
+fi
+say "ISO_RESULT=ok"

@@ -1,0 +1,39 @@
+# SakhrOS v0.1 - what goes on the image. Explicit, not a task metapackage: the desktop is lightened by
+# choosing what is present rather than by removing things afterwards.
+#
+# Desktop: GNOME's session and shell, the pinned extensions, and the applications a person meets first.
+gnome-shell
+gnome-shell-extensions
+gnome-shell-extension-dash-to-panel
+gnome-shell-extension-appindicator
+gnome-session-bin
+gnome-settings-daemon
+gnome-control-center
+gnome-terminal
+nautilus
+gnome-text-editor
+gnome-software
+gnome-disk-utility
+gnome-system-monitor
+firefox-esr
+# Fonts and language: Arabic first, with the Noto Arabic faces trixie actually ships.
+fonts-noto-core
+fonts-noto-color-emoji
+fonts-hanazono
+locales
+# The installer we configure ourselves: the framework, and Debian's settings.conf which we then point at our
+# own branding component (scripts/installer/install-branding.sh).
+calamares
+calamares-settings-debian
+# The compatibility pillar that does not need a kernel module.
+wine
+wine64
+# Live session plumbing.
+live-boot
+live-config
+sudo
+network-manager
+pipewire
+wireplumber
+xdg-desktop-portal-gnome
+xwayland
