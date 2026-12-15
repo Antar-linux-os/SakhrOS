@@ -1,0 +1,64 @@
+#!/bin/sh
+# gate-session.sh - run a GNOME session in Arabic, prove the extensions are LOADED, and photograph it.
+#
+# Run inside a session bus, from the desktop-dex job:
+#   dbus-run-session -- sh scripts/desktop/gate-session.sh
+#
+# This lives in a file rather than inline in the workflow because inline it sat inside sh -c '...', and twice a
+# single quote inside that string silently ended the outer quoting (runs 49485858048 and 49490323165). A file
+# cannot have that bug.
+set -eu
+
+export LIBGL_ALWAYS_SOFTWARE=1 XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=GNOME
+export DISPLAY=:99
+
+Xvfb :99 -screen 0 1600x900x24 > /tmp/xvfb.log 2>&1 &
+sleep 3
+
+sh scripts/desktop/apply-dex.sh
+
+gnome-shell --x11 --replace > /tmp/shell.log 2>&1 &
+SHELL_PID=$!
+sleep 30
+
+# Which language the shell itself believes it is in: the RTL question needs this as evidence, not a guess from a
+# picture.
+tr '\0' '\n' < "/proc/$SHELL_PID/environ" | grep -E '^(LANG|LC_ALL|LANGUAGE)=' | sed 's/^/SHELL_ENV=/' || true
+# And whether the shell's own Arabic catalogue is where gettext looks for it.
+ls -l /usr/share/locale/ar/LC_MESSAGES/gnome-shell.mo 2>/dev/null | sed 's/^/SHELL_CATALOGUE=/' || echo "SHELL_CATALOGUE=missing"
+
+# Loaded, not installed: ask the shell itself about each uuid, and take the uuids from the system rather than
+# from memory - apply-dex.sh wrote the ones it found.
+for uuid in $(cat /tmp/sakhr-dex-uuids); do
+    info=$(gdbus call --session --dest org.gnome.Shell.Extensions \
+        --object-path /org/gnome/Shell/Extensions \
+        --method org.gnome.Shell.Extensions.GetExtensionInfo "$uuid" 2>&1 || true)
+    echo "EXT_INFO $uuid $info"
+    echo "$info" | grep -q "state.: <1" || { echo "FAIL: $uuid is not loaded"; exit 1; }
+    echo "EXT_LOADED=$uuid"
+done
+
+sleep 2
+import -window root /tmp/dex-taskbar.png
+echo "TASKBAR_BYTES=$(stat -c%s /tmp/dex-taskbar.png)"
+
+# Open the drawer the way a person does: a click on the apps button at the trailing end of the bar. Super+A never
+# reached the shell under Xvfb (no window manager to give the key focus), which is why the first "drawer" frame
+# was really the overview.
+xdotool mousemove 1576 877 click 1 || true
+sleep 4
+import -window root /tmp/dex-drawer.png
+changed=$(compare -metric AE /tmp/dex-taskbar.png /tmp/dex-drawer.png null: 2>&1 || true)
+changed=$(printf '%s' "$changed" | tr -cd 0-9)
+[ -n "$changed" ] || changed=0
+echo "DRAWER_CLICK_CHANGED_PIXELS=$changed"
+if [ "$changed" -lt 1000 ]; then
+    echo "CLICK_DID_NOTHING=1 - trying Super+A"
+    xdotool key --clearmodifiers super+a || true
+    sleep 4
+    import -window root /tmp/dex-drawer.png
+fi
+echo "DRAWER_BYTES=$(stat -c%s /tmp/dex-drawer.png)"
+
+test "$(stat -c%s /tmp/dex-taskbar.png)" -gt 20000
+test "$(stat -c%s /tmp/dex-drawer.png)" -gt 20000

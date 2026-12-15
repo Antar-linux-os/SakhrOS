@@ -632,70 +632,16 @@ jobs:
           grep -q '^ar_EG.UTF-8' /etc/locale.gen || echo 'ar_EG.UTF-8 UTF-8' >> /etc/locale.gen
           locale-gen
           export LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
-          export DISPLAY=:99
-          # gnome-shell asks the system bus about logind while it starts; with no system bus at all it threw
-          # "Gio.IOErrorEnum: Could not connect" out of LoginManagerSystemd and died (run 49480109815). There is
-          # no logind in a container, which is fine - the shell falls back to its dummy login manager - but the
-          # bus has to exist for it to find that out.
+          # gnome-shell asks the system bus about logind while it starts; with no system bus at all it throws out
+          # of LoginManagerSystemd. There is no logind in a container - the shell falls back to its dummy login
+          # manager - but the bus has to exist for it to find that out, and /run/systemd/seats must not exist or
+          # the shell picks the systemd manager and throws (run 49480109815).
           mkdir -p /run/dbus
-          dbus-daemon --system --fork
-          # gnome-shell picks its login manager by looking for /run/systemd/seats. The container image has that
-          # directory but no logind behind it, so the shell chose LoginManagerSystemd and threw on the first
-          # call into it (runs 49480109815 and 49480718026, same stack in background.js). Removing the marker
-          # makes it choose its dummy login manager, which is the correct answer for a container.
+          dbus-daemon --system --fork || true
           rm -rf /run/systemd/seats /run/systemd/users /run/systemd/sessions
-          dbus-run-session -- sh -c '
-            set -eux
-            export LIBGL_ALWAYS_SOFTWARE=1 XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=GNOME
-            Xvfb :99 -screen 0 1600x900x24 > /tmp/xvfb.log 2>&1 &
-            sleep 3
-            sh scripts/desktop/apply-dex.sh
-            gnome-shell --x11 --replace > /tmp/shell.log 2>&1 &
-            sleep 30
-            # Loaded, not installed: ask the shell itself about each uuid, and take the uuids from the system
-            # rather than from my memory of them - apply-dex.sh wrote the ones it found to this file.
-            for uuid in $(cat /tmp/sakhr-dex-uuids); do
-                info=$(gdbus call --session --dest org.gnome.Shell.Extensions \
-                    --object-path /org/gnome/Shell/Extensions \
-                    --method org.gnome.Shell.Extensions.GetExtensionInfo "$uuid" 2>&1 || true)
-                echo "EXT_INFO $uuid $info"
-                # The shell answers state as a double: state: <1.0>. No single quotes in the pattern: this
-                # block is inside sh -c '...', so a quote here ends the outer string and the shell strips it,
-                # which is what happened in run 49485858048. The dot matches the quote character.
-                echo "$info" | grep -q "state.: <1" || { echo "FAIL: $uuid is not loaded"; exit 1; }
-                echo "EXT_LOADED=$uuid"
-            done
-            # Which language the shell itself believes it is in - the RTL question needs this as evidence, not
-            # as a guess from the picture.
-            SHELLPID=$(pgrep -f 'gnome-shell' | head -1)
-            tr '\0' '\n' < /proc/$SHELLPID/environ | grep -E '^(LANG|LC_ALL|LANGUAGE)=' | sed 's/^/SHELL_ENV=/'
-            sleep 2
-            import -window root /tmp/dex-taskbar.png
-            echo "TASKBAR_BYTES=$(stat -c%s /tmp/dex-taskbar.png)"
-            # Open the drawer the way a person does: a click on the apps button at the trailing end of the bar.
-            # Super+A did not reach the shell under Xvfb (no window manager to give the key focus), which is why
-            # the first "drawer" frame was really the overview.
-            xdotool mousemove 1576 877 click 1 || true
-            sleep 4
-            import -window root /tmp/dex-drawer.png
-            # compare exits 1 when the images differ, which under set -e would kill the step - run 49489429016
-            # ended on exit 2 for exactly that reason.
-            changed=$(compare -metric AE /tmp/dex-taskbar.png /tmp/dex-drawer.png null: 2>&1 || true)
-            changed=$(printf '%s' "$changed" | sed 's/ .*//')
-            echo "DRAWER_CLICK_CHANGED_PIXELS=$changed"
-            case "$changed" in
-                ''|*[!0-9]*) changed=0 ;;
-            esac
-            if [ "$changed" -lt 1000 ]; then
-                echo "CLICK_DID_NOTHING=1 - trying Super+A"
-                xdotool key --clearmodifiers super+a || true
-                sleep 4
-                import -window root /tmp/dex-drawer.png
-            fi
-            echo "DRAWER_BYTES=$(stat -c%s /tmp/dex-drawer.png)"
-            test "$(stat -c%s /tmp/dex-taskbar.png)" -gt 20000
-            test "$(stat -c%s /tmp/dex-drawer.png)" -gt 20000
-          '
+          # The session itself is a script, not an inline sh -c string: twice a single quote inside that string
+          # ended the outer quoting and killed the step with a syntax error.
+          dbus-run-session -- sh scripts/desktop/gate-session.sh
 
       - name: Upload the frames and the shell log
         if: always()
