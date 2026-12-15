@@ -14,6 +14,12 @@
 
   Rules for adding an entry: the <source> must match upstream's byte for byte, including its HTML
   entities, or the merge will not find it and the gate will say so.
+
+  Known and out of reach from a catalogue: the execution page's "Toggle log" tool button.
+  src/libcalamaresui/viewpages/ExecutionViewStep.cpp:104 passes the literal straight to
+  QToolBar::addAction without tr(), so lupdate never extracted it and no catalogue can translate it.
+  It is an icon-only button, so the English text is not drawn on screen; the icon has no label.
+  Making it Arabic needs the Calamares source patch step, not an entry here.
 -->
 <TS version="2.1" language="ar">
   <context>
@@ -449,6 +455,15 @@
     <message>
       <source>No password supplied</source>
       <translation>لم تُدخَل كلمة مرور</translation>
+    </message>
+  </context>
+  <!-- The progress page's own status line. Upstream's catalogue carries this string but leaves it
+       type="unfinished", so without an entry here it renders in English while the install runs. -->
+  <context>
+    <name>InitramfsJob</name>
+    <message>
+      <source>Creating initramfs…</source>
+      <translation>جارٍ إنشاء صورة الإقلاع الأولية…</translation>
     </message>
   </context>
 </TS>
