@@ -23,9 +23,10 @@ strings:
     shortVersionedName:  صخر 0.1
     bootloaderEntryName: SakhrOS
     productUrl:          https://github.com/Antar-linux-os/SakhrOS
-    supportUrl:          https://github.com/Antar-linux-os/SakhrOS/issues
-    knownIssuesUrl:      https://github.com/Antar-linux-os/SakhrOS/issues
-    releaseNotesUrl:     https://github.com/Antar-linux-os/SakhrOS/blob/main/docs/roadmap.md
+    # No supportUrl, knownIssuesUrl, releaseNotesUrl or donateUrl for v0.1 (owner's decision, 2026-12-15):
+    # those four become buttons on the welcome page, and a person installing an operating system does not need
+    # Release Notes, Bugs and Donate on the first screen. We also have no support page to point at yet. When
+    # there is one, exactly that link goes back. Leaving them out hides the buttons and their artwork.
 
 sidebar: widget
 navigation: widget

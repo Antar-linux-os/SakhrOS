@@ -196,6 +196,14 @@ First boot or the installer also sets up Waydroid's service and image behind a p
 
 **Proof:** a fresh install on a machine that has never seen Linux, in Arabic, no terminal.
 
+**A known visual gap, decided rather than overlooked (2026-12-15).** The DeX-style look rounds the shell's own
+surfaces - the taskbar, the app drawer, menus and popovers - because a shell theme can do that. App windows stay
+square in v0.1: GNOME 48 has no setting for rounded client windows and a theme cannot reach inside them, so it
+would take a compositor-side extension (`rounded-window-corners`), which is not in trixie and would mean
+vendoring a pinned third-party commit into the main visual surface. The owner's call is not to: a cosmetic
+corner is not worth a maintenance debt and a supply-chain question, and every extension we ship staying a
+Debian package is worth more. Revisit only if GNOME grows the capability.
+
 ### S9. Build one ISO and test it
 
 CI builds it; a VM run walks the definition of done; the release notes carry the limits.
