@@ -416,26 +416,34 @@ jobs:
           locale-gen || localedef -i ar_EG -f UTF-8 ar_EG.UTF-8 || true
           locale -a | grep -i ar_EG || echo "NO_AR_LOCALE"
           export LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
+          # Run one: debug, for the log and the assertions. No picture comes from this one.
           set +e
           timeout 240 calamares -d > /tmp/calamares.log 2>&1 &
           CALPID=$!
-          # Two pictures: the welcome page carries the product name and the welcome artwork, and the later
-          # page carries the sidebar, which is where the old logo lived.
-          sleep 25
-          import -window root /tmp/calamares-welcome.png; echo "WELCOME_CAPTURE_EXIT=$?"
-          sleep 50
-          import -window root /tmp/calamares-ar.png; echo "CAPTURE_EXIT=$?"
-          ls -l /tmp/calamares-ar.png /tmp/calamares-welcome.png 2>/dev/null || echo "NO_FRAME"
+          sleep 40
           echo "--- calamares said:"
           tail -40 /tmp/calamares.log || true
           kill $CALPID 2>/dev/null || true
+          sleep 5
           set -e
           grep -q 'branding/sakhr/branding.desc' /tmp/calamares.log
           echo "BRANDING_COMPONENT=sakhr"
           # Reading the branding file is not the same as coming up: run 49473561107 passed the line above and
-          # then died on a missing slideshow key, with a blank frame. A blank 1280x800 PNG is a few hundred
-          # bytes, so the size of the picture is the check that measures something.
+          # then died on a missing slideshow key.
           ! grep -q 'ERROR: FATAL' /tmp/calamares.log
+          echo "DEBUG_RUN=clean"
+          # Run two: a normal launch, whose only job is the picture. A debug control that exists only because
+          # CI passed -d has no business in a frame that stands for the product (owner's call, 2026-12-15).
+          set +e
+          timeout 240 calamares > /tmp/calamares-capture.log 2>&1 &
+          CAPPID=$!
+          sleep 40
+          import -window root /tmp/calamares-welcome.png; echo "WELCOME_CAPTURE_EXIT=$?"
+          sleep 35
+          import -window root /tmp/calamares-ar.png; echo "CAPTURE_EXIT=$?"
+          kill $CAPPID 2>/dev/null || true
+          set -e
+          # A blank 1280x800 PNG is a few hundred bytes, so the size is a check that measures something.
           echo "FRAME_BYTES=$(stat -c%s /tmp/calamares-ar.png) WELCOME_BYTES=$(stat -c%s /tmp/calamares-welcome.png)"
           test "$(stat -c%s /tmp/calamares-ar.png)" -gt 20000
           # The Debian mark must not be anywhere in the window, and "I looked at the frame" is not a check:
@@ -509,15 +517,25 @@ jobs:
           export DISPLAY=:99 QT_QPA_PLATFORM=xcb LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
           set +e
           timeout 240 calamares -d > /tmp/calamares.log 2>&1 &
-          sleep 25
-          import -window root /tmp/calamares-welcome-patched.png; echo "WELCOME_CAPTURE_EXIT=$?"
-          sleep 50
-          import -window root /tmp/calamares-ar-patched.png; echo "CAPTURE_EXIT=$?"
+          DEBUGPID=$!
+          sleep 40
           tail -40 /tmp/calamares.log
+          kill $DEBUGPID 2>/dev/null || true
+          sleep 5
           set -e
           grep -q 'branding/sakhr/branding.desc' /tmp/calamares.log
           echo "BRANDING_COMPONENT=sakhr"
           ! grep -q 'ERROR: FATAL' /tmp/calamares.log
+          # A normal launch, for the picture only - not the -d run above.
+          set +e
+          timeout 240 calamares > /tmp/calamares-capture.log 2>&1 &
+          CAPPID=$!
+          sleep 40
+          import -window root /tmp/calamares-welcome-patched.png; echo "WELCOME_CAPTURE_EXIT=$?"
+          sleep 35
+          import -window root /tmp/calamares-ar-patched.png; echo "CAPTURE_EXIT=$?"
+          kill $CAPPID 2>/dev/null || true
+          set -e
           echo "FRAME_BYTES=$(stat -c%s /tmp/calamares-ar-patched.png)"
           test "$(stat -c%s /tmp/calamares-ar-patched.png)" -gt 20000
           # The Debian mark must not be anywhere in the window, and "I looked at the frame" is not a check:
