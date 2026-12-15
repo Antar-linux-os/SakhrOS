@@ -150,6 +150,11 @@ D2P=org.gnome.shell.extensions.dash-to-panel
 # In Arabic, the clock and status area are on the trailing (left) edge; the apps button is on the right.
 set_key "$D2P" panel-positions "'{\"0\":\"BOTTOM\"}'"
 set_key "$D2P" panel-lengths "'{\"0\":100}'"
+# Element order, left to right in physical pixels. dash-to-panel 68-2 takes an ordered array per monitor, and the
+# names are its own (panelPositions.js): stackedTL, centerMonitor, stackedBR. Arabic puts the status area on the
+# trailing (left) edge and the apps button on the leading (right) edge.
+layout='{"0":[{"element":"desktopButton","visible":true,"position":"stackedTL"},{"element":"dateMenu","visible":true,"position":"stackedTL"},{"element":"systemMenu","visible":true,"position":"stackedTL"},{"element":"rightBox","visible":true,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":false,"position":"stackedTL"},{"element":"centerBox","visible":false,"position":"stackedTL"},{"element":"taskbar","visible":true,"position":"centerMonitor"},{"element":"showAppsButton","visible":true,"position":"stackedBR"}]}'
+set_key "$D2P" panel-element-positions "'$layout'"
 # Geometry follows the DeX brief the owner gave on 2026-12-15: a substantial bar, not a status strip. That is
 # taller and chunkier than the mockup's own tokens (docs/design-tokens.md: panel-height 46, pinned-btn 32x34,
 # task-icon 16); the colours below still come from those tokens. Recorded as a deliberate departure, not a

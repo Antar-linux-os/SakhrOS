@@ -28,24 +28,6 @@ sleep 20
 import -window root /tmp/dex-taskbar.png
 echo "TASKBAR_BYTES=$(stat -c%s /tmp/dex-taskbar.png)"
 
-# Which language the shell itself believes it is in: the RTL question needs this as evidence, not a guess from a
-# picture.
-tr '\0' '\n' < "/proc/$SHELL_PID/environ" | grep -E '^(LANG|LC_ALL|LANGUAGE)=' | sed 's/^/SHELL_ENV=/' || true
-# And whether the shell's own Arabic catalogue is where gettext looks for it.
-ls -l /usr/share/locale/ar/LC_MESSAGES/gnome-shell.mo 2>/dev/null | sed 's/^/SHELL_CATALOGUE=/' || echo "SHELL_CATALOGUE=missing"
-
-# Loaded, not installed: ask the shell itself about each uuid, and take the uuids from the system rather than
-# from memory - apply-dex.sh wrote the ones it found.
-for uuid in $(cat /tmp/sakhr-dex-uuids); do
-    info=$(gdbus call --session --dest org.gnome.Shell.Extensions \
-        --object-path /org/gnome/Shell/Extensions \
-        --method org.gnome.Shell.Extensions.GetExtensionInfo "$uuid" 2>&1 || true)
-    echo "EXT_INFO $uuid $info"
-    echo "$info" | grep -q "state.: <1" || { echo "FAIL: $uuid is not loaded"; exit 1; }
-    echo "EXT_LOADED=$uuid"
-done
-
-
 # Open the drawer the way a person does: a click on the apps button at the trailing end of the bar. Super+A never
 # reached the shell under Xvfb (no window manager to give the key focus), which is why the first "drawer" frame
 # was really the overview.
@@ -66,3 +48,34 @@ echo "DRAWER_BYTES=$(stat -c%s /tmp/dex-drawer.png)"
 
 test "$(stat -c%s /tmp/dex-taskbar.png)" -gt 20000
 test "$(stat -c%s /tmp/dex-drawer.png)" -gt 20000
+[ "$failed" -eq 0 ] || { echo "FAIL: one or more extensions were not loaded"; exit 1; }
+
+# Which language the shell itself believes it is in: the RTL question needs this as evidence, not a guess from a
+# picture.
+tr '\0' '\n' < "/proc/$SHELL_PID/environ" | grep -E '^(LANG|LC_ALL|LANGUAGE)=' | sed 's/^/SHELL_ENV=/' || true
+# And whether the shell's own Arabic catalogue is where gettext looks for it.
+ls -l /usr/share/locale/ar/LC_MESSAGES/gnome-shell.mo 2>/dev/null | sed 's/^/SHELL_CATALOGUE=/' || echo "SHELL_CATALOGUE=missing"
+
+# Loaded, not installed: ask the shell itself about each uuid, and take the uuids from the system rather than
+# from memory - apply-dex.sh wrote the ones it found.
+failed=0
+for uuid in $(cat /tmp/sakhr-dex-uuids); do
+    info=$(gdbus call --session --dest org.gnome.Shell.Extensions \
+        --object-path /org/gnome/Shell/Extensions \
+        --method org.gnome.Shell.Extensions.GetExtensionInfo "$uuid" 2>&1 || true)
+    echo "EXT_INFO $uuid $info"
+    if echo "$info" | grep -q "state.: <1"; then
+        echo "EXT_LOADED=$uuid"
+    else
+        # Recorded and carried to the end: in the container the shell shuts itself down about 30 s in, and an
+        # exit here used to cost the drawer frame as well as the assertion.
+        echo "FAIL: $uuid is not loaded"
+        failed=1
+    fi
+done
+# What dash-to-panel believes, so a layout that falls back to its defaults is visible in the log rather than
+# only in the picture.
+echo "PANEL_ELEMENT_POSITIONS=$(gsettings get org.gnome.shell.extensions.dash-to-panel panel-element-positions 2>&1)"
+echo "PANEL_SIZES=$(gsettings get org.gnome.shell.extensions.dash-to-panel panel-sizes 2>&1)"
+
+
