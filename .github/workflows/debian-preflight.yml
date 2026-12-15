@@ -600,7 +600,8 @@ jobs:
               gnome-shell-extension-dash-to-panel=68-2 \
               gnome-shell-extension-appindicator=59-4 \
               gnome-session-bin gnome-terminal \
-              xvfb x11-utils imagemagick xdotool dbus-x11 dconf-cli \
+              xvfb x11-utils imagemagick xdotool dbus dbus-x11 dconf-cli \
+              libgl1-mesa-dri libegl1 libgles2 \
               fonts-noto-core locales
           gnome-shell --version
           dpkg-query -W -f='${Package} ${Version}\n' gnome-shell gnome-shell-extensions \
@@ -613,8 +614,15 @@ jobs:
           locale-gen
           export LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8
           export DISPLAY=:99
+          # gnome-shell asks the system bus about logind while it starts; with no system bus at all it threw
+          # "Gio.IOErrorEnum: Could not connect" out of LoginManagerSystemd and died (run 49480109815). There is
+          # no logind in a container, which is fine - the shell falls back to its dummy login manager - but the
+          # bus has to exist for it to find that out.
+          mkdir -p /run/dbus
+          dbus-daemon --system --fork
           dbus-run-session -- sh -c '
             set -eux
+            export LIBGL_ALWAYS_SOFTWARE=1 XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=GNOME
             Xvfb :99 -screen 0 1600x900x24 > /tmp/xvfb.log 2>&1 &
             sleep 3
             sh scripts/desktop/apply-dex.sh
