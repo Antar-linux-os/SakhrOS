@@ -85,6 +85,16 @@
     background-color: #000000;
 }
 
+/* The overview's window picker and workspace thumbnails are hidden on purpose. In this design the taskbar shows
+ * what is running, so the overview's own window list is duplication, and with them gone the drawer reads as the
+ * search field plus the app grid instead of an overview with leftovers. Owner's call, 2026-12-15. CSS only: if a
+ * future shell renames these classes the rule stops applying and the surfaces come back, which is visible in a
+ * frame rather than silent. */
+.window-picker,
+.workspace-thumbnails {
+    visibility: hidden;
+}
+
 /* the drawer's search field, in the start menu's own search tokens */
 .search-entry {
     background-color: #2a2d31;

@@ -204,6 +204,15 @@ vendoring a pinned third-party commit into the main visual surface. The owner's 
 corner is not worth a maintenance debt and a supply-chain question, and every extension we ship staying a
 Debian package is worth more. Revisit only if GNOME grows the capability.
 
+**A second known visual gap, same reason (2026-12-15).** DeX's app screen is a full-screen grid of large icons.
+GNOME 48's app grid keeps its icon size and cell density in the shell's own JavaScript, not in CSS or GSettings,
+so the most a theme can change is its background, icon rounding, hover surface and running dots. Measured in the
+container frame of run 49502527923: the drawer reads as the shell's grid with the search field at the top, not as
+DeX's screen. Getting the rest would take a shell patch or another extension, and both are out for the same
+reasons as the corners. The owner's call is to accept GNOME's grid for v0.1 and record it here. What we do
+remove, in our theme only, is the overview's window picker and workspace thumbnails: the taskbar already shows
+what is running, so in this design they are duplication, and with them gone the drawer reads as search plus grid.
+
 ### S9. Build one ISO and test it
 
 CI builds it; a VM run walks the definition of done; the release notes carry the limits.
