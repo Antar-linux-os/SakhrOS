@@ -29,6 +29,9 @@ xfce4-taskmanager
 xfce4-power-manager
 xfce4-notifyd
 xfce4-pulseaudio-plugin
+# The panel clock is ours (scripts/iso/build.sh writes /usr/local/bin/sakhros-clock): XFCE's clock formats through
+# strftime, which returns Latin digits in this image even under ar_EG, and the home edition shows Arabic-Indic ones.
+xfce4-genmon-plugin
 pulseaudio
 alsa-utils
 network-manager

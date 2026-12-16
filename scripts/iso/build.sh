@@ -241,10 +241,18 @@ cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
     </property>
     <property name="plugin-5" type="string" value="systray"/>
     <property name="plugin-6" type="string" value="pulseaudio"/>
-    <property name="plugin-7" type="string" value="clock">
-      <property name="mode" type="uint" value="2"/>
-      <property name="digital-format" type="string" value="%H:%M"/>
-      <property name="show-seconds" type="bool" value="false"/>
+    <!-- The clock is ours, not XFCE's. XFCE's clock formats with strftime, and strftime in this image returns Latin
+         digits even under LC_ALL=ar_EG.UTF-8 (measured 2026-12-17 in the live session: date '+%H:%M' -> 00:21 and
+         date '+%OH:%OM' -> 00:21, while %p did come back as the Arabic day period). The home edition shows Arabic-Indic
+         digits because it ships its own widget, so this edition runs its own script in a generic monitor, the same way. -->
+    <property name="plugin-7" type="string" value="genmon"/>
+    <!-- Its settings go in their own "empty" property, the form proven for the separator above; nested inside the
+         string property a plugin's settings have silently taken the whole panel down on this image. -->
+    <property name="plugin-7" type="empty">
+      <property name="command" type="string" value="/usr/local/bin/sakhros-clock"/>
+      <property name="period" type="double" value="10.000000"/>
+      <property name="font" type="string" value="Noto Sans Arabic Bold 10"/>
+      <property name="use-label" type="bool" value="false"/>
     </property>
   </property>
 </channel>
@@ -289,6 +297,34 @@ indicators=~host;~spacer;~clock;~spacer;~session;~power
 clock-format=%H:%M
 GREETER
 
+# The panel clock: Arabic-Indic digits, the way the home edition's own clock draws them.
+cat > /usr/local/bin/sakhros-clock <<'CLOCK'
+#!/bin/sh
+# SakhrOS panel clock. Arabic-Indic digits, 12-hour, Arabic day period - what the home edition's clock shows.
+# The digits are mapped here because strftime cannot supply them in this image: with LC_ALL=ar_EG.UTF-8,
+# date '+%H:%M' and date '+%OH:%OM' both return Latin digits (measured 2026-12-17 on the live session), while %p
+# does return the Arabic day period. So the day period is asked for, and the digits are replaced one by one.
+set -eu
+t=$(date '+%I:%M')
+p=$(date '+%p')
+case "$p" in
+    *[Pp]*) ap='م' ;;
+    *)      ap='ص' ;;
+esac
+out=$(printf '%s' "$t" | sed -e 's/0/٠/g' \
+      -e 's/1/١/g' \
+      -e 's/2/٢/g' \
+      -e 's/3/٣/g' \
+      -e 's/4/٤/g' \
+      -e 's/5/٥/g' \
+      -e 's/6/٦/g' \
+      -e 's/7/٧/g' \
+      -e 's/8/٨/g' \
+      -e 's/9/٩/g')
+printf '%s %s\n' "$out" "$ap"
+CLOCK
+chmod 755 /usr/local/bin/sakhros-clock
+
 check "our theme is installed"              "test -s /usr/share/themes/sakhr/gtk-3.0/gtk.css"
 # No blanking and no DPMS: on the 2026-12-16 walk the live desktop went to "Display output is not active" after a
 # minute of no input, which reads as a dead machine, and on the machine this edition is for it would look worse.
@@ -305,7 +341,10 @@ check "the screen is told not to blank"      "test -s /etc/xdg/autostart/sakhros
 check "the wallpaper is in the image"       "test -s /usr/share/backgrounds/sakhros.jpg"
 check "the panel is at the bottom edge"     "grep -q 'p=8;x=0;y=0' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 check "the panel carries the whisker menu"  "grep -q 'whiskermenu' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
-check "the panel carries exactly one clock" "[ \$(grep -c 'value=\"clock\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 1 ]"
+check "the panel carries our own clock"      "grep -q '/usr/local/bin/sakhros-clock' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml && test -x /usr/local/bin/sakhros-clock"
+check "the panel clock plugin is installed"  "ls /usr/lib/*/xfce4/panel/plugins/libgenmon.so >/dev/null 2>&1"
+check "our clock prints Arabic-Indic digits" "sh /usr/local/bin/sakhros-clock | grep -q '[٠-٩]'"
+check "the panel carries no second clock"    "[ \$(grep -c 'value=\"clock\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 0 ]"
 check "the desktop paints our wallpaper"    "grep -q '/usr/share/backgrounds/sakhros.jpg' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
 check "GTK uses our theme and Arabic font"  "grep -qx 'gtk-theme-name=sakhr' /etc/gtk-3.0/settings.ini && grep -qx 'gtk-font-name=Noto Sans Arabic 10' /etc/gtk-3.0/settings.ini"
 check "the greeter autologins the live user" "grep -qx 'autologin-user=user' /etc/lightdm/lightdm.conf"
