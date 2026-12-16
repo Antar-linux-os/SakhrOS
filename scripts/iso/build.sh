@@ -17,6 +17,17 @@ rm -rf "$WORK"
 mkdir -p "$WORK/config"
 cd "$WORK"
 
+# Which edition this is. One build script, two package sets, and a marker inside the image, because a booted system
+# has to be able to say which one it is without anyone reading the ISO's filename. `home` is the default so that a
+# build with no environment says the same thing it always did.
+EDITION=${SAKHR_EDITION:-home}
+case "$EDITION" in
+    home)  EDITION_LABEL="Home";  ISO_VOLUME="SAKHROS_V01" ;;
+    light) EDITION_LABEL="Light"; ISO_VOLUME="SAKHROS_LIGHT" ;;
+    *) echo "STOP: SAKHR_EDITION must be home or light, got '$EDITION'" >&2; exit 1 ;;
+esac
+say "== edition $EDITION ($EDITION_LABEL)"
+
 say "== live-build $(lb --version 2>/dev/null | head -1)"
 lb config noauto \
     --mode debian \
@@ -29,7 +40,7 @@ lb config noauto \
     --apt-recommends false \
     --iso-application "SakhrOS" \
     --iso-publisher "SakhrOS, https://github.com/Antar-linux-os/SakhrOS" \
-    --iso-volume "SAKHROS_V01" \
+    --iso-volume "$ISO_VOLUME" \
     --memtest none \
     --firmware-binary false \
     --firmware-chroot false \
@@ -46,12 +57,96 @@ fi
 
 # What goes on it.
 mkdir -p config/package-lists
-cp "$REPO_ROOT/iso/packages.list" config/package-lists/sakhros.list.chroot
+if [ "$EDITION" = light ]; then
+    cp "$REPO_ROOT/iso/packages-light.list" config/package-lists/sakhros.list.chroot
+else
+    cp "$REPO_ROOT/iso/packages.list" config/package-lists/sakhros.list.chroot
+fi
+say "== package list: $(basename "$(ls config/package-lists/*.list.chroot)")"
+
+# The light edition carries its own .deb pool: the SiS 2D driver, which Debian dropped in 2013 and which no archive
+# package replaces. live-build installs config/packages.chroot after the package lists, so its dependencies
+# (xserver-xorg-core) are already present when dpkg runs.
+if [ "$EDITION" = light ]; then
+    mkdir -p config/packages.chroot
+    cp "$REPO_ROOT"/iso/packages/*.deb config/packages.chroot/
+    say "== extra .debs: $(ls config/packages.chroot | tr '\n' ' ')"
+fi
+
+# The light edition's installer has to accept the machine it is for: an 8 GB disk and 768 MB of RAM. Debian's own
+# welcome.conf refuses far below that, and a refused install is not a smaller install. The numbers here are the
+# ones the walk on an 8 GB disk has to prove; the measured installed size lives in docs/light.md.
+if [ "$EDITION" = light ]; then
+    cat > config/includes.chroot/etc/calamares/modules/welcome.conf <<'WELCOME'
+---
+showSupportUrl: false
+showKnownIssuesUrl: false
+showReleaseNotesUrl: false
+requiredStorage: 5.0
+requiredRam: 0.5
+check:
+    - storage
+    - ram
+    - power
+WELCOME
+    say "== welcome.conf: requiredStorage 5.0 GB, requiredRam 0.5 GB"
+fi
+
+# The edition marker, and the assertions that make the light edition's two promises measurable inside the image
+# rather than assumed from a package list: the SiS module file itself is present and loadable, and the marker says
+# light. A green build that shipped no driver would be the defect class this project keeps hitting.
+if [ "$EDITION" = light ]; then
+    mkdir -p config/hooks/live
+    cat > config/hooks/live/0120-sakhros-edition.hook.chroot <<'EDITIONHOOK'
+#!/bin/sh
+# Written by scripts/iso/build.sh for SAKHR_EDITION=light.
+set -eu
+EDITION=@EDITION@
+LABEL=@LABEL@
+fail=0
+check() { if ! eval "$2" >/dev/null 2>&1; then echo "EDITION_ASSERT_FAILED: $1" >&2; fail=1; fi; }
+
+printf '%s\n' "$EDITION" > /etc/sakhros-edition
+sed -i '/^VARIANT=/d;/^VARIANT_ID=/d' /etc/os-release
+printf 'VARIANT="SakhrOS %s"\nVARIANT_ID=%s\n' "$LABEL" "$EDITION" >> /etc/os-release
+
+# The SiS driver ships as a .deb in the pool; what matters is the module inside the image, not the package name.
+# BSD-3-clause (Thomas Winischhofer) requires the notice with the binary, so the copyright text goes in with it.
+if [ -f /usr/local/lib/sakhros/iso-packages/xserver-xorg-video-sis.COPYING ]; then
+    mkdir -p /usr/share/doc/xserver-xorg-video-sis
+    cp /usr/local/lib/sakhros/iso-packages/xserver-xorg-video-sis.COPYING \
+       /usr/share/doc/xserver-xorg-video-sis/copyright
+fi
+
+check "the SiS module file is in the image"  "test -s /usr/lib/xorg/modules/drivers/sis_drv.so"
+check "the SiS module is the built driver"   "[ \$(stat -c%s /usr/lib/xorg/modules/drivers/sis_drv.so) -ge 1048576 ]"
+check "the SiS module has no missing libraries" "! ldd /usr/lib/xorg/modules/drivers/sis_drv.so 2>/dev/null | grep -q 'not found'"
+check "the SiS driver package is installed"  "dpkg-query -W -f='\${Status}' xserver-xorg-video-sis 2>/dev/null | grep -q 'install ok installed'"
+check "the licence travels with the driver"  "test -s /usr/share/doc/xserver-xorg-video-sis/copyright"
+check "the edition marker says light"        "grep -qx '$EDITION' /etc/sakhros-edition"
+check "os-release carries the variant"       "grep -qx 'VARIANT_ID=$EDITION' /etc/os-release"
+check "the installer accepts an 8 GB disk"   "grep -qx 'requiredStorage: 5.0' /etc/calamares/modules/welcome.conf"
+check "the installer accepts 768 MB of RAM"  "grep -qx 'requiredRam: 0.5' /etc/calamares/modules/welcome.conf"
+if [ "$fail" -ne 0 ]; then
+    echo "STOP: the light edition's markers or driver did not land in the image" >&2
+    exit 1
+fi
+echo "EDITION_ASSERT=ok"
+EDITIONHOOK
+    sed -i "s|@EDITION@|$EDITION|;s|@LABEL@|$EDITION_LABEL|" config/hooks/live/0120-sakhros-edition.hook.chroot
+    chmod +x config/hooks/live/0120-sakhros-edition.hook.chroot
+    say "== edition hook: /etc/sakhros-edition, os-release VARIANT_ID, SiS module assertions"
+fi
 
 # Our own files: the theme, the branding, the scripts that apply the look, and the Calamares overlay.
 mkdir -p config/includes.chroot/usr/local/lib/sakhros
 cp -a "$REPO_ROOT/theme" "$REPO_ROOT/desktop" "$REPO_ROOT/branding" config/includes.chroot/usr/local/lib/sakhros/
 cp -a "$REPO_ROOT/scripts" config/includes.chroot/usr/local/lib/sakhros/
+# The licence text for the .deb pool, so the hook can install it as the package's copyright file.
+if [ -d "$REPO_ROOT/iso/packages" ]; then
+    mkdir -p config/includes.chroot/usr/local/lib/sakhros/iso-packages
+    cp -a "$REPO_ROOT"/iso/packages/*.COPYING config/includes.chroot/usr/local/lib/sakhros/iso-packages/ 2>/dev/null || true
+fi
 # Calamares is configured by us: Debian's settings.conf, then our branding component and our Arabic catalogue.
 mkdir -p config/includes.chroot/etc/calamares
 if [ -f "$REPO_ROOT/branding/sakhr/branding.desc" ]; then
@@ -683,7 +778,14 @@ if [ -z "$ISO" ]; then
     say "STOP: no ISO was produced; the tail of the log is above and the whole log is $WORK/build.log"
     exit 1
 fi
+# The filename is part of the edition marker: two ISOs from this repo must never be mistakable for each other.
+NEW_ISO="$WORK/SakhrOS-$EDITION-amd64.hybrid.iso"
+if [ "$ISO" != "$NEW_ISO" ]; then
+    mv -f "$ISO" "$NEW_ISO"
+    ISO=$NEW_ISO
+fi
 SIZE=$(stat -c%s "$ISO")
+say "ISO_EDITION=$EDITION"
 say "ISO_PATH=$ISO"
 say "ISO_BYTES=$SIZE"
 say "ISO_MIB=$((SIZE / 1048576))"

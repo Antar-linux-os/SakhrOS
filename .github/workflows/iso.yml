@@ -1,8 +1,13 @@
 name: sakhr iso
 
-# One bootable ISO, built the way the roadmap says it will be: Debian's live-build, our packages, our Calamares
-# branding, our desktop applied inside the image by a hook. Separate from the preflight workflow so an ISO build
-# can be dispatched without running sixteen verification jobs, and so its log and size stand on their own.
+# The bootable images, built the way the roadmap says they will be: Debian's live-build, our packages, our
+# Calamares branding, our desktop applied inside the image by a hook. Separate from the preflight workflow so an
+# ISO build can be dispatched without running sixteen verification jobs, and so its log and size stand on their own.
+#
+# Two editions, one build script: `home` (the default, and the one published) and `light` (old machines: no Wine,
+# no Kate, the SiS 2D driver in its package pool, an installer that accepts an 8 GB disk). They must never be
+# mistakable for each other, so the edition is in the artifact name, the ISO's filename and its volume label, and
+# inside the image itself as /etc/sakhros-edition and VARIANT_ID in os-release.
 on:
   # workflow_dispatch is only offered for workflows on the default branch, and `main` stays untouched while this
   # work lives on a branch. So the ISO build is triggered by a push that touches it, with a path filter that keeps
@@ -29,6 +34,11 @@ jobs:
   iso:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [home, light]
+    name: sakhr iso (${{ matrix.edition }})
     steps:
       - uses: actions/checkout@v4
 
@@ -40,10 +50,10 @@ jobs:
           # WORK is inside the bind mount: the first build that worked wrote its ISO to the container's own /tmp,
           # which vanished with the container (run 49511706158 produced 1053 MiB and the job still failed).
           docker run --rm --privileged \
-            -v "$PWD":/repo -w /repo -e WORK=/repo/iso-work \
+            -v "$PWD":/repo -w /repo -e WORK=/repo/iso-work -e SAKHR_EDITION=${{ matrix.edition }} \
             debian:trixie \
             sh -c 'apt-get update && apt-get install -y --no-install-recommends live-build xorriso squashfs-tools ca-certificates curl python3 qt6-l10n-tools && sh scripts/iso/build.sh' 2>&1 | tee /tmp/iso-build.log
-          grep -E '^ISO_|^SQUASHFS_|^PACKAGES=|^ISO_RESULT' /tmp/iso-build.log || true
+          grep -E '^ISO_|^SQUASHFS_|^PACKAGES=|^ISO_RESULT|^ISO_EDITION' /tmp/iso-build.log || true
           # A build that produced no image must not report success.
           test -n "$(ls -1 iso-work/*.iso 2>/dev/null)" || { echo 'FAIL: no ISO was produced'; exit 1; }
           test "$(stat -c%s "$(ls -1 iso-work/*.iso | head -1)")" -gt 104857600 || { echo 'FAIL: ISO smaller than 100 MiB'; exit 1; }
@@ -54,7 +64,7 @@ jobs:
           set -eu
           echo '--- sizes'
           ls -l iso-work/*.iso || true
-          grep -E '^ISO_|^SQUASHFS_|^PACKAGES=' /tmp/iso-build.log || true
+          grep -E '^ISO_|^SQUASHFS_|^PACKAGES=|^ISO_EDITION' /tmp/iso-build.log || true
           echo '--- ten largest packages'
           sed -n '/ten largest installed packages/,/ISO_RESULT/p' /tmp/iso-build.log || true
           
@@ -63,7 +73,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sakhr-iso
+          name: sakhr-iso-${{ matrix.edition }}
           path: iso-work/*.iso
           if-no-files-found: error
           compression-level: 0
@@ -73,6 +83,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sakhr-iso-build-log
+          name: sakhr-iso-build-log-${{ matrix.edition }}
           path: /tmp/iso-build.log
           if-no-files-found: warn
