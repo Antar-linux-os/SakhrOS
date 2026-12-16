@@ -24,10 +24,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tag:
-          - xlibre-xf86-video-sis-0.12.0.3
-          - xlibre-xf86-video-sis-25.0.0
-    container: debian:trixie
+        # One row per question that still matters. 0.12.0.3 is the version that ships; amd64 is the home edition's
+        # server (trixie, Xorg 21.1.16) and i386 is the light edition's (bookworm, Xorg 21.1.7). The 25.0.0 probe is
+        # kept on the server it was already answered on, so its verdict stays reproducible without paying for it on
+        # both architectures.
+        include:
+          - { tag: xlibre-xf86-video-sis-0.12.0.3, distro: trixie,  platform: linux/amd64, arch: amd64 }
+          - { tag: xlibre-xf86-video-sis-0.12.0.3, distro: bookworm, platform: linux/386,   arch: i386 }
+          - { tag: xlibre-xf86-video-sis-25.0.0,      distro: trixie,  platform: linux/amd64, arch: amd64 }
+    name: sis ${{ matrix.tag }} (${{ matrix.arch }}, ${{ matrix.distro }})
+    container:
+      image: debian:${{ matrix.distro }}
+      options: --platform ${{ matrix.platform }}
     steps:
       - name: What server are we building against
         run: |
@@ -138,7 +146,7 @@ jobs:
           printf '%s\n' \
             'Package: xserver-xorg-video-sis' \
             "Version: $VERSION" \
-            'Architecture: amd64' \
+            "Architecture: ${{ matrix.arch }}" \
             'Maintainer: SakhrOS build <build@sakhros.invalid>' \
             'Section: x11' \
             'Priority: optional' \
@@ -149,15 +157,17 @@ jobs:
             > "$ROOT/DEBIAN/control"
           install -d /tmp/out
           dpkg-deb --build --root-owner-group "$ROOT" \
-            "/tmp/out/xserver-xorg-video-sis_${VER}+xlibre-1_amd64.deb"
+            "/tmp/out/xserver-xorg-video-sis_${VER}+xlibre-1_${{ matrix.arch }}.deb"
           ls -l /tmp/out/
           dpkg-deb -I /tmp/out/*.deb
+          echo "SIS_DEB=$(ls /tmp/out/*.deb)"
+          echo "SIS_ARCH=${{ matrix.arch }}
 
       - name: Upload what came out
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sis-${{ matrix.tag }}
+          name: sis-${{ matrix.tag }}-${{ matrix.arch }}
           path: |
             /tmp/out/*.deb
             /tmp/X.log
