@@ -499,9 +499,14 @@ mkdir -p /etc/xdg/plasma-workspace/env
 cat > /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh <<'PLASMAENV'
 #!/bin/sh
 # Sourced by startplasma before plasmashell runs, so no `exit` here.
+#
+# This file must never write the applied marker. It did, and it swallowed the command's failure, so on the 7ab3e83
+# image the marker was written before plasmashell even started: the autostart script then saw it and did nothing, and
+# the panel stayed Plasma's own default. The marker belongs to /usr/local/bin/sakhros-first-login, which checks the
+# result. Here we only clear the way: with no containment yet, the apply can create the panel from layout.js.
 if [ ! -e "$HOME/.config/sakhros-lookandfeel-applied" ]; then
+    rm -f "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
     plasma-apply-lookandfeel -a org.sakhros.desktop >/dev/null 2>&1 || true
-    mkdir -p "$HOME/.config" && : > "$HOME/.config/sakhros-lookandfeel-applied"
 fi
 PLASMAENV
 chmod 0644 /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh
@@ -518,16 +523,27 @@ cat > /usr/local/bin/sakhros-first-login <<'FIRST'
 MARK="$HOME/.config/sakhros-lookandfeel-applied"
 [ -e "$MARK" ] && exit 0
 LOG="$HOME/.cache/sakhros-lookandfeel.log"
+CONF="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
 mkdir -p "$HOME/.cache"
 i=0
-while [ "$i" -lt 60 ]; do
-    if plasma-apply-lookandfeel -a org.sakhros.desktop >>"$LOG" 2>&1; then
+while [ "$i" -lt 40 ]; do
+    # A look-and-feel apply cannot replace a panel that already exists, so Plasma's default panel - recognisable by the
+    # pager our layout never adds - is dropped and plasmashell restarted before the next attempt.
+    if grep -q 'plugin=org.kde.plasma.pager' "$CONF" 2>/dev/null; then
+        echo "sakhros-first-login: default panel found, dropping it" >>"$LOG"
+        rm -f "$CONF"
+        systemctl --user restart plasma-plasmashell >>"$LOG" 2>&1 || true
+        sleep 10
+    fi
+    if plasma-apply-lookandfeel -a org.sakhros.desktop >>"$LOG" 2>&1 \
+       && ! grep -q 'plugin=org.kde.plasma.pager' "$CONF" 2>/dev/null; then
         mkdir -p "$HOME/.config"
         : > "$MARK"
+        echo "sakhros-first-login: applied" >>"$LOG"
         exit 0
     fi
     i=$((i+1))
-    sleep 1
+    sleep 2
 done
 # No marker: the next login tries again, and the log says why.
 echo "sakhros-first-login: look-and-feel did not apply after 60 attempts" >>"$LOG"
