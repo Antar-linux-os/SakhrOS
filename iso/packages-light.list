@@ -92,3 +92,6 @@ live-boot
 live-config
 sudo
 dbus-x11
+# Qt's own translated strings (standard dialogs, buttons Qt draws itself). Measured absent on the aa1ada5 image:
+# qttranslations5-l10n not installed and /usr/share/qt5/translations does not exist.
+qttranslations5-l10n

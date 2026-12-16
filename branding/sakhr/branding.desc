@@ -58,7 +58,12 @@ images:
     productWelcome:      "palm-on-light.png"
 
 style:
-    SidebarBackground:        "#1c1e20"
-    SidebarBackgroundCurrent: "#2c2f32"
-    SidebarText:              "#c6cbd1"
-    SidebarTextCurrent:       "#e3e6e9"
+    # Calamares' key names are camelCase with a lower-case first letter. Capitalised, they are not recognised:
+    # the sidebar then paints itself and lists no steps, which read on the frame as a black block under the logo
+    # (2026-12-16, installer frame light_wi1.png). Lower-cased on the running guest, the same build lists
+    # مرحبا / الموقع / لوحة المفاتيح / الأقسام / المستخدمين / الخلاصة / تثبيت / أنه on the dark bar
+    # (light_wi7.png). Keep these exactly as Calamares spells them.
+    sidebarBackground:        "#1c1e20"
+    sidebarBackgroundCurrent: "#2c2f32"
+    sidebarText:              "#c6cbd1"
+    sidebarTextCurrent:       "#e3e6e9"
