@@ -17,6 +17,14 @@ sddm-theme-breeze
 breeze
 breeze-icon-theme
 kde-config-gtk-style
+# What Plasma's own shell needs to draw: the volume applet's QML module (plasma-pa), a wallpaper to paint
+# (plasma-workspace-wallpapers), screen configuration (kscreen) and the settings application its menu points at.
+# Without the first two, plasmashell runs and paints nothing: measured on the 64ebacf image, where the session was
+# up with 118 processes and the screen stayed black even with Plasma's default layout.
+plasma-pa
+plasma-workspace-wallpapers
+kscreen
+systemsettings
 # The applications a person meets first, in Plasma's own set, so the DeX-style panel has something to pin.
 dolphin
 konsole
