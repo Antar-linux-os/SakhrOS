@@ -529,24 +529,33 @@ i=0
 while [ "$i" -lt 40 ]; do
     # A look-and-feel apply cannot replace a panel that already exists, so Plasma's default panel - recognisable by the
     # pager our layout never adds - is dropped and plasmashell restarted before the next attempt.
-    if grep -q 'plugin=org.kde.plasma.pager' "$CONF" 2>/dev/null; then
+    if [ -e "$CONF" ] && grep -q 'plugin=org.kde.plasma.pager' "$CONF" 2>/dev/null; then
         echo "sakhros-first-login: default panel found, dropping it" >>"$LOG"
         rm -f "$CONF"
         systemctl --user restart plasma-plasmashell >>"$LOG" 2>&1 || true
         sleep 10
     fi
-    if plasma-apply-lookandfeel -a org.sakhros.desktop >>"$LOG" 2>&1 \
-       && ! grep -q 'plugin=org.kde.plasma.pager' "$CONF" 2>/dev/null; then
-        mkdir -p "$HOME/.config"
-        : > "$MARK"
-        echo "sakhros-first-login: applied" >>"$LOG"
-        exit 0
-    fi
+    # The command's own words go in the log, exit code first: three attempts were spent with its stderr discarded.
+    out=$(plasma-apply-lookandfeel -a org.sakhros.desktop 2>&1); rc=$?
+    echo "sakhros-first-login: apply rc=$rc: $out" >>"$LOG"
+    # The panel is ours only if the config Plasma wrote holds our clock and no pager. An absent config is not a pass -
+    # that is how the previous version wrote "applied" over a stock panel - so the file has to exist and be read.
+    j=0
+    while [ "$j" -lt 15 ]; do
+        if [ -s "$CONF" ] && grep -q 'org.sakhros.clock' "$CONF" && ! grep -q 'plugin=org.kde.plasma.pager' "$CONF"; then
+            : > "$MARK"
+            echo "sakhros-first-login: applied, panel holds org.sakhros.clock" >>"$LOG"
+            exit 0
+        fi
+        j=$((j+1))
+        sleep 2
+    done
+    echo "sakhros-first-login: config does not hold our clock yet (attempt $i)" >>"$LOG"
     i=$((i+1))
     sleep 2
 done
 # No marker: the next login tries again, and the log says why.
-echo "sakhros-first-login: look-and-feel did not apply after 60 attempts" >>"$LOG"
+echo "sakhros-first-login: look-and-feel did not apply after 40 attempts" >>"$LOG"
 exit 1
 FIRST
 chmod 0755 /usr/local/bin/sakhros-first-login
@@ -583,14 +592,15 @@ check "the flat tone is kept as the fallback"    "test -s /usr/share/wallpapers/
 check "the wallpaper is applied on login"       "test -x /usr/local/bin/sakhros-wallpaper && test -s /etc/xdg/autostart/sakhros-wallpaper.desktop"
 check "Plasma formats time in Arabic"           "grep -qx 'LC_TIME=ar_EG.UTF-8' /etc/xdg/plasma-localerc"
 check "our own clock is in the image"           "test -s /usr/share/plasma/plasmoids/org.sakhros.clock/contents/ui/main.qml"
-check "the layout uses our clock"               "grep -q 'org.sakhros.clock' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
+check "the layout is where Plasma reads it"      "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layouts/org.kde.plasma.desktop-layout.js && test ! -e /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
+check "the layout uses our clock"               "grep -q 'org.sakhros.clock' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
 check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /etc/live/config.conf.d/sakhros.conf"
 check "the greeter gets an Arabic full name"     "test -x /lib/live/config/0035-sakhros-fullname && grep -q 'usermod -c' /lib/live/config/0035-sakhros-fullname"
 check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applications.menu"
 check "the look-and-feel is applied on first login" "test -x /usr/local/bin/sakhros-first-login"
 check "the session applies our look-and-feel before the shell starts" "test -s /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh"
-check "the layout sets the owner's wallpaper"   "grep -q 'sakhr-wall-1920x1080.jpg' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
-check "the layout keeps the palette tone behind it" "grep -q 'Color.*35,38,42' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
+check "the layout sets the owner's wallpaper"   "grep -q 'sakhr-wall-1920x1080.jpg' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
+check "the layout keeps the palette tone behind it" "grep -q 'Color.*35,38,42' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
 check "our splash is in the image"               "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/splash/Splash.qml"
 check "the mark is installed as the app icon"    "test -s /usr/share/icons/hicolor/256x256/apps/sakhros.png"
 check "os-release names our logo"                "grep -qx 'LOGO=sakhros' /etc/os-release"
