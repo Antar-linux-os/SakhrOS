@@ -12,6 +12,13 @@ on:
     paths:
       - 'iso/**'
       - 'scripts/iso/**'
+      # The image is not only iso/: build.sh copies these three trees into it, and the desktop panel, the clock
+      # plasmoid and the branding all live here. With the filter narrow, a fix to the clock plasmoid changed nothing
+      # in any image until someone happened to touch scripts/iso as well (measured 2026-12-16: commit 1cf8363 fixed
+      # the plasmoid's QML and started no build at all).
+      - 'desktop/**'
+      - 'theme/**'
+      - 'branding/**'
       - '.github/workflows/iso.yml'
   workflow_dispatch:
 
