@@ -312,38 +312,11 @@ fi
 # but is not referenced here, for that reason.
 mkdir -p /usr/share/wallpapers
 cp -f /usr/local/lib/sakhros/theme/sakhr/backgrounds/flat.png /usr/share/wallpapers/sakhr-flat.png 2>/dev/null || true
-cat > /etc/skel/.config/plasma-org.kde.plasmashell-appletsrc <<'PANEL2'
-[Containments][0]
-plugin=org.kde.plasma.folder
-wallpaperplugin=org.kde.image
-[Containments][0][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/wallpapers/sakhr-flat.png
-
-[Containments][1]
-formfactor=2
-immutability=1
-lastScreen=0
-location=4
-plugin=org.kde.panel
-
-[Containments][1][Applets][2]
-immutability=1
-plugin=org.kde.plasma.kickoff
-
-[Containments][1][Applets][3]
-immutability=1
-plugin=org.kde.plasma.taskmanager
-[Containments][1][Applets][3][Configuration][General]
-launchers=applications:firefox-esr.desktop,applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:org.kde.kate.desktop
-
-[Containments][1][Applets][4]
-immutability=1
-plugin=org.kde.plasma.systemtray
-
-[Containments][1][Applets][5]
-immutability=1
-plugin=org.kde.plasma.digitalclock
-PANEL2
+# No hand-written panel layout. Measured on 2026-12-16: with a hand-written appletsrc the desktop drew a panel,
+# and once that file was removed plasmashell came up with no panel at all, so the file was not describing a panel
+# Plasma would build - it was the only thing holding one together, badly. The right way to ship the DeX panel is a
+# Plasma look-and-feel package, which Plasma itself expands into a real containment. Until then the image keeps
+# Plasma's own default panel, which is what drew in the first frame that showed a working desktop.
 
 # Our colours, so the panel is not stock Breeze grey: the same tokens the theme uses, as a Plasma colour scheme.
 mkdir -p /usr/share/color-schemes
