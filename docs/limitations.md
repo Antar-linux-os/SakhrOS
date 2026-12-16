@@ -217,3 +217,26 @@ entered a catalogue; the overlay that covers the rest of the flow is `scripts/in
 package. One toolbar action does not justify carrying a fork, so for 0.1 the label stays English and the
 fix belongs upstream. The same call sets the button's icon from the theme, so the control is still
 recognisable without reading it.
+
+---
+
+## 17. The install path runs binaries that must be present by name, and rsync was not
+
+**Constraint.** `unpackfs` does not copy the squashfs itself: it runs `unsquashfs` to unpack, then `rsync` to
+copy the tree onto the target. A live image without `rsync` therefore gets as far as writing the partition
+table and then stops, with `rsync failed with error code 127` (127 is "command not found", not a copy error).
+
+**What it means.** An install can fail for a reason that has nothing to do with disks, and the message names
+a tool the user never chose. It also means the home edition has been installing by luck: `rsync` reached that
+image through some other package's dependency closure, not because any list asked for it.
+
+**Where it comes from.** Measured on 2026-12-16 in the light edition's live session: `which rsync` printed
+nothing while `/usr/bin/unsquashfs` was present; installing `rsync` and repeating the same walk let the copy
+proceed. Fixed in `d8536ea` by listing `rsync` in both `iso/packages.list` and `iso/packages-light.list`,
+next to the other binaries this path calls (`squashfs-tools`, `grub2-common`, `dosfstools`, `mtools`,
+`cracklib-runtime`, `user-setup`), each of which was found the same way: by walking the install and watching
+what it could not find.
+
+**Can we work around it?** No, and it should not need one. The rule this leaves behind is that every binary
+the install path invokes is listed by name in both editions, checked by invoking it in a live session, never
+by assuming a dependency brings it.
