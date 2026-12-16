@@ -329,6 +329,13 @@ fi
 # The mark the owner made: the palm on rock inside a circle. It is the canonical logo, lifted from his black
 # background to a transparent PNG at the sizes we need, plus a version on the palette tone for the places that
 # cannot do alpha. Nothing here is redrawn or recoloured beyond what transparency needs.
+# Our own panel clock. Plasma's digitalclock drew the time twice on this image and no configuration key moved it, so
+# the widget is ours: desktop/plasma-applets/org.sakhros.clock, one row, Arabic-Indic digits in an Arabic session.
+if [ -d /usr/local/lib/sakhros/desktop/plasma-applets ]; then
+    mkdir -p /usr/share/plasma/plasmoids
+    cp -a /usr/local/lib/sakhros/desktop/plasma-applets/. /usr/share/plasma/plasmoids/
+fi
+
 for size in 16 24 32 48 64 128 256 512; do
     dir=/usr/share/icons/hicolor/${size}x${size}/apps
     mkdir -p "$dir"
@@ -539,6 +546,8 @@ check "the wallpapers are in the image"          "test -s /usr/share/wallpapers/
 check "the flat tone is kept as the fallback"    "test -s /usr/share/wallpapers/sakhr-flat.png"
 check "the wallpaper is applied on login"       "test -x /usr/local/bin/sakhros-wallpaper && test -s /etc/xdg/autostart/sakhros-wallpaper.desktop"
 check "Plasma formats time in Arabic"           "grep -qx 'LC_TIME=ar_EG.UTF-8' /etc/xdg/plasma-localerc"
+check "our own clock is in the image"           "test -s /usr/share/plasma/plasmoids/org.sakhros.clock/contents/ui/main.qml"
+check "the layout uses our clock"               "grep -q 'org.sakhros.clock' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
 check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /etc/live/config.conf.d/sakhros.conf"
 check "the greeter gets an Arabic full name"     "test -x /lib/live/config/0035-sakhros-fullname && grep -q 'usermod -c' /lib/live/config/0035-sakhros-fullname"
 check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applications.menu"

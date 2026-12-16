@@ -1,0 +1,21 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "SakhrOS"
+            }
+        ],
+        "Category": "Date and Time",
+        "Description": "صخر: الساعة، في سطر واحد وبأرقام عربية",
+        "Description[en]": "SakhrOS clock: one line, Arabic-Indic digits",
+        "Icon": "clock",
+        "Id": "org.sakhros.clock",
+        "License": "GPL-2.0+",
+        "Name": "ساعة صخر",
+        "Name[en]": "SakhrOS Clock",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "declarativeappletscript",
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-MainScript": "ui/main.qml"
+}
