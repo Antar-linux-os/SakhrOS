@@ -70,6 +70,19 @@ if [ -d "$REPO_ROOT/iso/bootloaders" ]; then
     say "== boot menu branding: $(ls "$REPO_ROOT"/iso/bootloaders/isolinux | tr '\n' ' ')"
 fi
 
+# The boot menu's subtitle is painted into the splash image, not drawn by isolinux, so each edition needs its own.
+# The first light frame (2026-12-16 20:46) showed "Debian 13 (trixie) · live · amd64" under the title on a 32-bit
+# bookworm image: the same splash.png the home build uses. splash-light.png carries the same mark and title with
+# this edition's base, and a build that fails to swap it stops here rather than shipping the wrong claim.
+if [ "$EDITION" = light ]; then
+    [ -f "$REPO_ROOT/iso/bootloaders/isolinux/splash-light.png" ] \
+        || { echo "STOP: splash-light.png is missing; the boot menu would name the wrong base" >&2; exit 1; }
+    cp -f "$REPO_ROOT/iso/bootloaders/isolinux/splash-light.png" config/bootloaders/isolinux/splash.png
+    cmp -s config/bootloaders/isolinux/splash.png "$REPO_ROOT/iso/bootloaders/isolinux/splash-light.png" \
+        || { echo "STOP: the boot splash was not replaced" >&2; exit 1; }
+    say "== boot splash: this edition's own subtitle ($(md5sum config/bootloaders/isolinux/splash.png | cut -c1-8))"
+fi
+
 # What goes on it.
 mkdir -p config/package-lists
 if [ "$EDITION" = light ]; then
@@ -134,8 +147,12 @@ fi
 
 # Our wallpaper, in one place both the desktop and the greeter read.
 mkdir -p /usr/share/backgrounds
-for w in "$SRC/branding/sakhr/wallpaper.jpg" "$SRC/theme/sakhr/backgrounds/sakhr-wall-1280x800.jpg" \
-         "$SRC/theme/sakhr/backgrounds/sakhr.jpg"; do
+# The same wallpaper file the home edition paints, not the small mark-on-black: on the first light frame the desktop
+# showed branding/sakhr/wallpaper.jpg (5,637 bytes, the mark centred on black) while the home frame shows the palm
+# over the Arabic calligraphy, which is theme/sakhr/backgrounds/sakhr-wall-1280x800.jpg. The home build's own frame
+# (live1.png, 2026-12-16) is the reference; the big sizes come first so a 1280x800 screen gets a full-size image.
+for w in "$SRC/theme/sakhr/backgrounds/sakhr-wall-1280x800.jpg" "$SRC/theme/sakhr/backgrounds/sakhr-wall-1920x1080.jpg" \
+         "$SRC/theme/sakhr/backgrounds/sakhr.jpg" "$SRC/branding/sakhr/wallpaper.jpg"; do
     if [ -f "$w" ]; then cp -f "$w" /usr/share/backgrounds/sakhros.jpg; break; fi
 done
 
@@ -186,9 +203,18 @@ cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
         <value type="int" value="2"/>
         <value type="int" value="3"/>
         <value type="int" value="4"/>
+        <value type="int" value="8"/>
         <value type="int" value="5"/>
         <value type="int" value="6"/>
         <value type="int" value="7"/>
+      </property>
+      <!-- The home panel's dark tone, rather than XFCE's black default. -->
+      <property name="background-style" type="uint" value="1"/>
+      <property name="background-rgba" type="array">
+        <value type="double" value="0.168627"/>
+        <value type="double" value="0.168627"/>
+        <value type="double" value="0.168627"/>
+        <value type="double" value="0.960000"/>
       </property>
     </property>
   </property>
@@ -208,6 +234,12 @@ cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
       <property name="items" type="array">
         <value type="string" value="xfce4-terminal.desktop"/>
       </property>
+    </property>
+    <!-- An expanding separator pushes the tray and the clock to the trailing edge, the way the home panel has them,
+         instead of letting them sit next to the launchers on the left. -->
+    <property name="plugin-8" type="string" value="separator">
+      <property name="expand" type="bool" value="true"/>
+      <property name="style" type="uint" value="0"/>
     </property>
     <property name="plugin-5" type="string" value="systray"/>
     <property name="plugin-6" type="string" value="pulseaudio"/>
