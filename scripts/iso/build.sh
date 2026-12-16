@@ -236,7 +236,10 @@ mkdir -p /etc/sddm.conf.d
 cat > /etc/sddm.conf.d/10-sakhros.conf <<'SDDM'
 [Autologin]
 User=user
-Session=plasma-sakhr.desktop
+# SDDM names a session by its file name without the .desktop suffix. With "plasma-sakhr.desktop" it found no such
+# session and fell back to the default, which on this image is Plasma's Wayland session: measured on the 64ebacf
+# image, where kwin_wayland_wrapper started, asked for GL, and left a black screen with plasmashell not running.
+Session=plasma-sakhr
 Relogin=false
 [Theme]
 Current=breeze
