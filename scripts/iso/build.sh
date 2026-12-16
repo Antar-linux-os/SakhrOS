@@ -506,7 +506,11 @@ cat > /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh <<'PLASMAENV'
 # result. Here we only clear the way: with no containment yet, the apply can create the panel from layout.js.
 if [ ! -e "$HOME/.config/sakhros-lookandfeel-applied" ]; then
     rm -f "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
-    plasma-apply-lookandfeel -a org.sakhros.desktop >/dev/null 2>&1 || true
+    # Its words go in the log with its exit code. Discarding them is why three attempts were spent without the one
+    # line that would have named the cause: the layout was in the wrong directory inside the package.
+    mkdir -p "$HOME/.cache"
+    out=$(plasma-apply-lookandfeel -a org.sakhros.desktop 2>&1); rc=$?
+    echo "sakhros-lookandfeel(env): rc=$rc: $out" >>"$HOME/.cache/sakhros-lookandfeel.log"
 fi
 PLASMAENV
 chmod 0644 /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh
