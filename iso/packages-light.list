@@ -1,105 +1,83 @@
-# SakhrOS v0.1 light - the same desktop as iso/packages.list, chosen for an old machine: a SiS 330 laptop-class
-# box with 768 MB to 1 GB of RAM and an 8 GB disk. This file is the home list minus what that machine cannot use:
+# SakhrOS v0.1 light - XFCE on Debian 12 (bookworm) i386, for a Pentium 4 with 768 MB and a SiS 330.
 #
-#   wine, wine64  - 742 MB of libwine. The owner's call on 2026-12-16: the light edition is for ex-Windows users who
-#                   want the desktop, not for running Windows programs, and a machine at 768 MB cannot run them
-#                   usefully anyway. This is a decision, not an omission.
-#   kate          - the editor drags in the whole KParts stack for a program konsole and dolphin already cover.
+# Same product, same identity, fewer moving parts. The home edition is Plasma 6 on trixie; Plasma 6 does not run
+# usefully on this machine, so the desktop is XFCE dressed in our own theme, wallpaper, icons and Arabic - see
+# scripts/iso/build.sh's 0120-sakhros-xfce hook for how close it is made to look to the big edition.
 #
-# Everything else stays, including firefox-esr (a browser is not optional) and plasma-workspace-wallpapers (measured
-# on 64ebacf: without it plasmashell runs and paints nothing, so 129 MB buys a desktop that draws).
-# SakhrOS v0.1 - what goes on the image. Explicit, not a task metapackage: the desktop is lightened by
-# choosing what is present rather than by removing things afterwards.
-#
-# Desktop: KDE Plasma on X11, with SDDM. Chosen by the owner after the GNOME session could not paint under
-# emulation: gnome-shell cannot get GL on llvmpipe, gdm respawns and takes display :0, and the install walk could
-# not get a desktop to start the installer from. Plasma on X11 with software Qt renders on a plain framebuffer.
-#
-# X11 rather than Wayland because it is what we can render and gate today; Plasma's Wayland session is where
-# upstream is going, and this comment is the line that changes when the gate can drive it.
-plasma-desktop
-plasma-workspace
-# kwin-x11 is the X11 window manager; without it the session starts and draws nothing.
-kwin-x11
-# SDDM starts an X11 session, which is what this edition needs, and it has none of gdm's GL probe.
-sddm
-sddm-theme-breeze
-breeze
-breeze-icon-theme
-kde-config-gtk-style
-# What Plasma's own shell needs to draw: the volume applet's QML module (plasma-pa), a wallpaper to paint
-# (plasma-workspace-wallpapers), screen configuration (kscreen) and the settings application its menu points at.
-# Without the first two, plasmashell runs and paints nothing: measured on the 64ebacf image, where the session was
-# up with 118 processes and the screen stayed black even with Plasma's default layout.
-# xwd, for the frames: QEMU's own screendump of this guest comes back uniformly black while the guest's X server
-# has a full desktop on it (measured 2026-12-16: xwd inside the guest showed the panel and the clock, the QEMU
-# capture showed nothing), so the gate takes its pictures from inside the guest. netpbm converts them.
-x11-apps
-netpbm
-plasma-pa
-plasma-workspace-wallpapers
-kscreen
-systemsettings
-# The applications a person meets first, in Plasma's own set, so the DeX-style panel has something to pin.
-dolphin
-konsole
+# Not here, on purpose: wine and wine64 (742 MB, and this machine cannot run Windows programs usefully anyway),
+# kate, and the Plasma desktop stack.
+
+# The desktop.
+xfce4
+xfce4-session
+xfwm4
+xfdesktop4
+xfce4-panel
+xfce4-settings
+xfconf
+thunar
+thunar-volman
+gvfs
+gvfs-backends
+xfce4-terminal
+mousepad
+ristretto
+xarchiver
+xfce4-screenshooter
+xfce4-whiskermenu-plugin
+xfce4-taskmanager
+xfce4-power-manager
+xfce4-notifyd
+xfce4-pulseaudio-plugin
+pulseaudio
+alsa-utils
+network-manager
+network-manager-gnome
+# The greeter, and the one the light edition can afford: GTK, not Qt.
+lightdm
+lightdm-gtk-greeter
+
+# What a person actually opens: a browser and a video player, as asked.
 firefox-esr
-# Fonts and language: Arabic first, with the Noto Arabic faces trixie actually ships. fonts-hanazono (52 MiB of
-# CJK glyphs) was in the first build and is gone by the owner's call on 2026-12-15: an Arabic-first image needs
-# Arabic fonts, not a Japanese set.
+firefox-esr-l10n-ar
+vlc
+
+# Identity: our own theme, our own wallpaper, the icons the home edition uses, and Arabic fonts.
+breeze-icon-theme
+adwaita-icon-theme
 fonts-noto-core
 fonts-noto-color-emoji
 locales
-# chvt, for anything that has to bring an X session's virtual terminal to the front: the install walk switches to
-# it before it photographs the screen, and without it the frames come back as the text console.
 kbd
-# gettext at build time: the desktop hook merges our Arabic catalogue corrections into the installed ones.
+
+# Frames for the gate come from inside the guest: QEMU's own screendump of this guest comes back black while the
+# guest's X server has a full desktop on it (measured 2026-12-16 on the home image).
+x11-apps
+netpbm
+
+# Build-time only, for merging our Arabic corrections into the installed catalogues.
 gettext
 gettext-base
-# The installer we configure ourselves: the framework, and Debian's settings.conf which we then point at our
-# own branding component (scripts/installer/install-branding.sh).
+
+# The installer, and everything the install path itself needs - the same list the home edition proved by walking
+# it, with the UEFI binary for 32-bit firmware in place of the amd64 one.
 calamares
 calamares-settings-debian
-# What the install path itself needs. Measured on 2026-12-15 by walking Calamares from the v0.1.0-pre image
-# with a blank virtio disk: the install stopped at unpackfs with "Failed to find unsquashfs", and the image
-# also lacked the binaries the bootloader and users jobs call. Each one below was checked by invoking it,
-# not by looking at a package list.
-#   squashfs-tools  - unsquashfs, which unpackfs runs on /run/live/medium/live/filesystem.squashfs
-#   grub2-common    - grub-install and grub-probe
-#   grub-pc-bin     - the i386-pc modules for a BIOS install (grub-efi-amd64-bin below covers UEFI)
-#   grub-efi-amd64-bin - the UEFI boot path
-#   dosfstools      - mkfs.vfat, for the EFI system partition
-#   mtools          - what grub-install needs to write to a FAT ESP
-#   cracklib-runtime - the dictionary libpwquality reads; without it every password fails with
-#                     "The password fails the dictionary check - error loading dictionary" and Next stays disabled
-#   user-setup      - live-config creates the live account with it; without it the image has no console login at all
-#                     and SDDM's autologin is the only way in (apt-recommends is off, so it is not pulled in)
 squashfs-tools
 grub2-common
 grub-pc-bin
-grub-efi-amd64-bin
+grub-efi-ia32-bin
 dosfstools
 mtools
 cracklib-runtime
 user-setup
-# An X server, on purpose. GNOME 48 on Debian 13 still carries the X11 session, and this product is aimed partly
-# at weak and old machines, where a GPU or a driver that cannot do Wayland leaves a Wayland-only image with no
-# fallback at all. The default session stays Wayland; "GNOME on Xorg" is a second entry in the session menu.
-# It also makes an X11 greeter possible, which is the one thing that can be tested for on an emulator with no GPU.
+
+# An X server. vesa is the fallback when the SiS module is not what the card wants.
 xserver-xorg
-# The installer window has to be placed by something. Measured on the 1280x800 walk of 2026-12-15: with no
-# window manager the Calamares window on the summary page is taller than the screen and its footer buttons
-# (رجوع / ثبّت / إلغاء) end up below the bottom edge, so the install cannot be started with the mouse.
-# matchbox-window-manager is the small WM other installers use for exactly this; x11-utils supplies xprop,
-# which the launcher uses to tell whether the session already has a window manager (GNOME does).
-matchbox-window-manager
-x11-utils
-# The compatibility pillar that does not need a kernel module.
+xserver-xorg-video-vesa
+
 # Live session plumbing.
 live-boot
 live-config
 sudo
-network-manager
-pipewire
-wireplumber
-xwayland
+dbus-x11

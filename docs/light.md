@@ -1,45 +1,54 @@
 # The light edition
 
-The same desktop as the home image, chosen for the machine the owner actually has: a laptop-class box with a SiS
-330 graphics chip, 768 MB to 1 GB of RAM, and an 8 GB disk. One build script produces both editions; the edition is
-an environment variable, not a fork.
+The same product as the home image, built for the machine the owner actually has: a Pentium 4 at 3 GHz, 768 MB of
+RAM, a SiS 330 graphics chip, booting from a USB stick on legacy BIOS. Same name, same mark, same wallpaper, same
+Arabic, same icons; the desktop is XFCE instead of Plasma 6 because Plasma 6 is not a desktop that machine can use,
+and XFCE is dressed to look as close to the home build as it allows.
 
-    sh scripts/iso/build.sh                       # home, the default
-    SAKHR_EDITION=light sh scripts/iso/build.sh   # light
+## Why 32-bit means Debian 12
 
-The workflow builds both on every push that touches `iso/**` or `scripts/iso/**`, as two jobs, and each uploads its
-own artifact (`sakhr-iso-home`, `sakhr-iso-light`).
+Debian 13 (trixie) ships no i386 kernel at all: the trixie i386 `Packages` index contains zero `linux-image-*`
+packages. Everything else is there - xfce4 4.20, firefox-esr, vlc, calamares 3.3.14, lightdm, xserver-xorg-core
+2:21.1.16 - so a 32-bit trixie image would build and then have nothing to boot.
 
-## How the two can never be confused
+Debian 12 (bookworm) does have the kernel: `linux-image-686` and `linux-image-686-pae` 6.1.176, with xfce4 4.18,
+firefox-esr 140, vlc 3.0.23, calamares 3.2.61. So the light edition is bookworm/i386, and it follows that:
 
-- The ISO's filename carries the edition: `SakhrOS-home-amd64.hybrid.iso`, `SakhrOS-light-amd64.hybrid.iso`.
-- The ISO's volume label carries it too: `SAKHROS_V01` for home, `SAKHROS_LIGHT` for light.
-- Inside the image, `/etc/sakhros-edition` reads `light`, and `/etc/os-release` carries `VARIANT_ID=light`. Both are
-  asserted by the build hook, so an image that lost its marker fails the build instead of shipping.
+- The Arabic installer catalogue is built from the version bookworm ships. `scripts/iso/build.sh` sets
+  `CALAMARES_TS_VERSION=v3.2.61` for this edition (777 messages upstream) instead of the home edition's 3.3.14.
+- The UEFI boot binary is `grub-efi-ia32-bin`, not the amd64 one, so one image still boots legacy BIOS and 32-bit
+  UEFI.
 
-## What the light edition drops, and why
+## How the two editions cannot be confused
+
+- ISO filename: `SakhrOS-home-amd64.hybrid.iso`, `SakhrOS-light-i386.hybrid.iso`.
+- Volume label: `SAKHROS_V01` for home, `SAKHROS_LIGHT` for light.
+- Inside the image: `/etc/sakhros-edition` reads `light`, and `/etc/os-release` carries `VARIANT_ID=light`. Both are
+  asserted by a build hook, so an image that lost its marker fails the build instead of shipping.
+
+## What it drops, and why
 
 - **Wine and wine64.** 742 MB of libwine. The owner's decision on 2026-12-16: this edition is for people moving off
   Windows who want the desktop, not for running Windows programs, and a 768 MB machine cannot run them usefully
-  anyway. This is a decision, not an omission. If you want Wine, use the home image.
-- **Kate.** The editor pulls in the KParts stack for something konsole and dolphin already cover.
+  anyway. A decision, not an omission.
+- **Kate, and the Plasma desktop stack.** The light edition is XFCE; there is no Plasma to keep.
 
-Firefox stays (a browser is not optional) and so does `plasma-workspace-wallpapers`: on the 64ebacf image,
-plasmashell ran with a full process list and painted nothing without it, so those 129 MB buy a desktop that draws.
+What stays: Firefox ESR with the Arabic language pack, VLC, Thunar, a terminal, an editor, an image viewer, an
+archive manager, a screenshot tool, the network manager and PulseAudio. Those are the apps a person opens.
 
 ## The SiS 330 driver
 
-Debian removed `xserver-xorg-video-sis` in 2013 as unmaintained, and no archive package replaces it, so the light
-edition carries its own: `iso/packages/xserver-xorg-video-sis_0.12.0.3+xlibre-1_amd64.deb`, built unpatched from the
-XLibre fork of xf86-video-sis against Debian 13's Xorg 21.1 by the `sis driver probe` workflow
-(`.github/workflows/sis-driver.yml`), which is also the recipe to rebuild it.
+Debian removed `xserver-xorg-video-sis` in 2013 and nothing in the archive replaces it, so the light edition carries
+its own: `iso/packages/xserver-xorg-video-sis_*.deb`, built unpatched from the XLibre fork of xf86-video-sis by the
+`sis driver probe` workflow (`.github/workflows/sis-driver.yml`), which is also the recipe to rebuild it. That
+workflow now builds the module for i386 against bookworm's X server as well as for amd64 against trixie's, and it
+proves the module *loads* - a build that produces a .so nobody loaded is not evidence.
 
-The build does not trust a package list. The hook asserts that `/usr/lib/xorg/modules/drivers/sis_drv.so` exists in
-the image, is at least 1 MiB, resolves all its libraries, and that the package's own state says installed.
+The build does not trust a package list. The hook asserts `/usr/lib/xorg/modules/drivers/sis_drv.so` is present, is
+at least 1 MiB, resolves all its libraries, and that the package's own state says installed.
 
 Licence: BSD-3-clause, Copyright (C) 2001-2005 Thomas Winischhofer. Binary redistribution requires the notice, so the
-upstream `COPYING` ships as `/usr/share/doc/xserver-xorg-video-sis/copyright` inside the image, and the build asserts
-that file is there.
+upstream `COPYING` ships as `/usr/share/doc/xserver-xorg-video-sis/copyright`, and the build asserts that file exists.
 
 ## Fitting an 8 GB disk
 
@@ -52,6 +61,7 @@ and the measured installed size goes here, next to the number that has to cover 
 
 | what | home | light |
 | --- | --- | --- |
+| base | trixie amd64, Plasma 6 | bookworm i386, XFCE |
 | ISO | 1,295,843,328 bytes | filled after the light walk |
 | installed size | 3.5 GB on an 18 GB root | filled after the light walk |
 | idle RAM, booted install | 1137 MiB in a 1.2 GB VM | filled after the light walk |

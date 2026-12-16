@@ -110,6 +110,176 @@ WELCOME
     say "== welcome.conf: requiredStorage 5.0 GB, requiredRam 0.5 GB"
 fi
 
+# The light edition's desktop: XFCE wearing the home edition's identity. Same wallpaper, same dark flat theme, same
+# icons, same Arabic, panel at the bottom with the menu at the leading edge and one clock at the trailing edge, the
+# way the home build's own frames show it. Written as files rather than set by clicking, so a build either lands
+# them or fails.
+if [ "$EDITION" = light ]; then
+    mkdir -p config/hooks/live
+    cat > config/hooks/live/0130-sakhros-xfce.hook.chroot <<'XFCE'
+#!/bin/sh
+# Written by scripts/iso/build.sh for SAKHR_EDITION=light.
+set -eu
+fail=0
+check() { if ! eval "$2" >/dev/null 2>&1; then echo "XFCE_ASSERT_FAILED: $1" >&2; fail=1; fi; }
+SRC=/usr/local/lib/sakhros
+
+# Our theme, under the name XFCE and GTK look for.
+mkdir -p /usr/share/themes
+if [ -d "$SRC/theme/sakhr" ]; then
+    rm -rf /usr/share/themes/sakhr
+    cp -a "$SRC/theme/sakhr" /usr/share/themes/sakhr
+fi
+
+# Our wallpaper, in one place both the desktop and the greeter read.
+mkdir -p /usr/share/backgrounds
+for w in "$SRC/branding/sakhr/wallpaper.jpg" "$SRC/theme/sakhr/backgrounds/sakhr-wall-1280x800.jpg" \
+         "$SRC/theme/sakhr/backgrounds/sakhr.jpg"; do
+    if [ -f "$w" ]; then cp -f "$w" /usr/share/backgrounds/sakhros.jpg; break; fi
+done
+
+# Arabic, Cairo, and the numbers and dates that follow from it.
+cat > /etc/default/locale <<'LOCALE'
+LANG=ar_EG.UTF-8
+LC_ADDRESS=ar_EG.UTF-8
+LC_IDENTIFICATION=ar_EG.UTF-8
+LC_MEASUREMENT=ar_EG.UTF-8
+LC_MONETARY=ar_EG.UTF-8
+LC_NAME=ar_EG.UTF-8
+LC_NUMERIC=ar_EG.UTF-8
+LC_PAPER=ar_EG.UTF-8
+LC_TELEPHONE=ar_EG.UTF-8
+LC_TIME=ar_EG.UTF-8
+LOCALE
+printf '%s\n' 'Africa/Cairo' > /etc/timezone
+
+# GTK: our theme, the home edition's icons, and an Arabic-first font.
+mkdir -p /etc/gtk-3.0 /etc/xdg/gtk-3.0
+for f in /etc/gtk-3.0/settings.ini /etc/xdg/gtk-3.0/settings.ini; do
+    cat > "$f" <<'GTK'
+[Settings]
+gtk-theme-name=sakhr
+gtk-icon-theme-name=breeze
+gtk-font-name=Noto Sans Arabic 10
+gtk-application-prefer-dark-theme=true
+gtk-cursor-theme-name=Adwaita
+GTK
+done
+
+# The panel: bottom edge, full width, menu at the leading edge, one clock at the trailing edge.
+mkdir -p /etc/xdg/xfce4/xfconf/xfce-perchannel-xml
+cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-panel" version="1.0">
+  <property name="panels" type="array">
+    <value type="int" value="1"/>
+    <property name="panel-1" type="empty">
+      <property name="position" type="string" value="p=8;x=0;y=0"/>
+      <property name="length" type="uint" value="100"/>
+      <property name="length-adjust" type="bool" value="false"/>
+      <property name="position-locked" type="bool" value="true"/>
+      <property name="size" type="uint" value="36"/>
+      <property name="background-alpha" type="uint" value="100"/>
+      <property name="plugin-ids" type="array">
+        <value type="int" value="1"/>
+        <value type="int" value="2"/>
+        <value type="int" value="3"/>
+        <value type="int" value="4"/>
+        <value type="int" value="5"/>
+        <value type="int" value="6"/>
+        <value type="int" value="7"/>
+      </property>
+    </property>
+  </property>
+  <property name="plugins" type="empty">
+    <property name="plugin-1" type="string" value="whiskermenu"/>
+    <property name="plugin-2" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="firefox-esr.desktop"/>
+      </property>
+    </property>
+    <property name="plugin-3" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="thunar.desktop"/>
+      </property>
+    </property>
+    <property name="plugin-4" type="string" value="launcher">
+      <property name="items" type="array">
+        <value type="string" value="xfce4-terminal.desktop"/>
+      </property>
+    </property>
+    <property name="plugin-5" type="string" value="systray"/>
+    <property name="plugin-6" type="string" value="pulseaudio"/>
+    <property name="plugin-7" type="string" value="clock">
+      <property name="mode" type="uint" value="2"/>
+      <property name="digital-format" type="string" value="%H:%M"/>
+      <property name="show-seconds" type="bool" value="false"/>
+    </property>
+  </property>
+</channel>
+PANEL
+
+# The desktop: our wallpaper, icons off, so the first screen is the identity and not a home directory listing.
+cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml <<'DESK'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-desktop" version="1.0">
+  <property name="backdrop" type="empty">
+    <property name="screen0" type="empty">
+      <property name="monitor0" type="empty">
+        <property name="image-path" type="string" value="/usr/share/backgrounds/sakhros.jpg"/>
+        <property name="image-style" type="int" value="5"/>
+        <property name="last-image" type="string" value="/usr/share/backgrounds/sakhros.jpg"/>
+      </property>
+    </property>
+  </property>
+  <property name="desktop-icons" type="empty">
+    <property name="style" type="int" value="0"/>
+  </property>
+</channel>
+DESK
+
+# The greeter: our wallpaper behind it, and the live account signed in on its own so the installer is reachable
+# without a password nobody was told (the same rule the home edition shipped).
+mkdir -p /etc/lightdm
+cat > /etc/lightdm/lightdm.conf <<'LIGHTDM'
+[Seat:*]
+autologin-user=user
+autologin-user-timeout=0
+greeter-session=lightdm-gtk-greeter
+user-session=xfce
+LIGHTDM
+cat > /etc/lightdm/lightdm-gtk-greeter.conf <<'GREETER'
+[greeter]
+background=/usr/share/backgrounds/sakhros.jpg
+theme-name=sakhr
+icon-theme-name=breeze
+font-name=Noto Sans Arabic 11
+indicators=~host;~spacer;~clock;~spacer;~session;~power
+clock-format=%H:%M
+GREETER
+
+check "our theme is installed"              "test -s /usr/share/themes/sakhr/gtk-3.0/gtk.css"
+check "the wallpaper is in the image"       "test -s /usr/share/backgrounds/sakhros.jpg"
+check "the panel is at the bottom edge"     "grep -q 'p=8;x=0;y=0' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+check "the panel carries the whisker menu"  "grep -q 'whiskermenu' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+check "the panel carries exactly one clock" "[ \$(grep -c 'value=\"clock\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 1 ]"
+check "the desktop paints our wallpaper"    "grep -q '/usr/share/backgrounds/sakhros.jpg' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+check "GTK uses our theme and Arabic font"  "grep -qx 'gtk-theme-name=sakhr' /etc/gtk-3.0/settings.ini && grep -qx 'gtk-font-name=Noto Sans Arabic 10' /etc/gtk-3.0/settings.ini"
+check "the greeter autologins the live user" "grep -qx 'autologin-user=user' /etc/lightdm/lightdm.conf"
+check "the greeter paints our wallpaper"    "grep -qx 'background=/usr/share/backgrounds/sakhros.jpg' /etc/lightdm/lightdm-gtk-greeter.conf"
+check "the light edition is Arabic"         "grep -qx 'LC_TIME=ar_EG.UTF-8' /etc/default/locale"
+check "the light edition is on Cairo time"  "grep -qx 'Africa/Cairo' /etc/timezone"
+check "xfce4-session is the live session"   "test -s /usr/share/xsessions/xfce.desktop"
+if [ "$fail" -ne 0 ]; then
+    echo "STOP: the light edition's desktop did not land in the image" >&2
+    exit 1
+fi
+echo "XFCE_ASSERT=ok"
+XFCE
+    chmod +x config/hooks/live/0130-sakhros-xfce.hook.chroot
+    say "== xfce hook: theme, wallpaper, panel, greeter, locale, assertions"
+fi
+
 # The edition marker, and the assertions that make the light edition's two promises measurable inside the image
 # rather than assumed from a package list: the SiS module file itself is present and loadable, and the marker says
 # light. A green build that shipped no driver would be the defect class this project keeps hitting.
