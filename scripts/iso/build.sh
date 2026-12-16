@@ -382,6 +382,46 @@ if [ -d /home/user ]; then
     chown -R user:user /home/user/.config 2>/dev/null || true
 fi
 
+# The greeter is ours, not Debian's: our flat palette tone behind it (the wallpaper rule covers the greeter too, and
+# no wallpaper is chosen yet), and the live account named in Arabic rather than "Debian Live user". Measured on the
+# 5bec273 greeter frame: Debian's purple wallpaper, the account labelled in English.
+mkdir -p /usr/share/sddm/themes/breeze
+cat > /usr/share/sddm/themes/breeze/theme.conf.user <<'GREETER'
+[General]
+background=/usr/share/wallpapers/sakhr-flat.png
+GREETER
+mkdir -p /etc/live/config.conf.d
+cat > /etc/live/config.conf.d/sakhros.conf <<'LIVECONF'
+LIVE_USERFULLNAME="مستخدم صخر"
+LIVE_HOSTNAME="sakhr"
+LIVECONF
+
+# The kicker's menu file: plasmashell's launcher asks for "applications.menu" and Plasma ships
+# plasma-applications.menu, so every entry was reported invalid and the launcher was empty (measured on 5bec273).
+if [ -f /etc/xdg/menus/plasma-applications.menu ] && [ ! -e /etc/xdg/menus/applications.menu ]; then
+    ln -s plasma-applications.menu /etc/xdg/menus/applications.menu
+fi
+
+# Apply the look-and-feel on first login: Plasma does not expand a layout.js into a panel by itself for an account
+# that already exists, and without a containment the desktop area draws nothing.
+mkdir -p /usr/local/bin /etc/xdg/autostart
+cat > /usr/local/bin/sakhros-first-login <<'FIRST'
+#!/bin/sh
+MARK="$HOME/.config/sakhros-lookandfeel-applied"
+[ -e "$MARK" ] && exit 0
+plasma-apply-lookandfeel -a org.sakhros.desktop >/dev/null 2>&1 || true
+mkdir -p "$HOME/.config" && : > "$MARK"
+FIRST
+chmod 0755 /usr/local/bin/sakhros-first-login
+cat > /etc/xdg/autostart/sakhros-first-login.desktop <<'FIRSTD'
+[Desktop Entry]
+Type=Application
+Name=SakhrOS first login
+Exec=/usr/local/bin/sakhros-first-login
+X-KDE-autostart-phase=2
+NoDisplay=true
+FIRSTD
+
 # The greeter draws with the same software Qt backend, so it does not need GL either.
 mkdir -p /etc/environment.d
 printf 'QT_QUICK_BACKEND=software\n' > /etc/environment.d/50-sakhros-qt.conf
@@ -399,6 +439,10 @@ check "the session runs software Qt"      "grep -q 'QT_QUICK_BACKEND=software' /
 check "the session starts plasma on X11"  "grep -q 'startplasma-x11' /usr/share/xsessions/plasma-sakhr.desktop"
 check "our colour scheme is in the image" "test -s /usr/share/color-schemes/Sakhr.colors"
 check "the stand-in wallpaper is present" "test -s /usr/share/wallpapers/sakhr-flat.png"
+check "the greeter uses our flat tone"           "grep -q 'background=/usr/share/wallpapers/sakhr-flat.png' /usr/share/sddm/themes/breeze/theme.conf.user"
+check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /etc/live/config.conf.d/sakhros.conf"
+check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applications.menu"
+check "the look-and-feel is applied on first login" "test -x /usr/local/bin/sakhros-first-login"
 check "our look-and-feel package is in the image" "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
 check "accounts use our look-and-feel"           "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/skel/.config/kdeglobals"
 check "the system default selects our look-and-feel" "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/xdg/kdeglobals"
