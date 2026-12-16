@@ -75,8 +75,14 @@ if [ -n "${LCONVERT:-}" ]; then
         say "CATALOGUE_ROUNDTRIP=missing-partition-string"
     fi
     # The progress line the install page draws, which upstream leaves unfinished.
+    # The wording of this line changes between Calamares versions: 3.3.x ends it with an ellipsis
+    # ("Creating new %1 partition on %2…"), bookworm's 3.2.61 with a full stop ("...on %2."). Our overlay
+    # carries the 3.3.x source text, so on 3.2.61 it is absent by design and this version's own translation
+    # is what the installer draws. Accept either, and say which one landed rather than assuming ours did.
     if grep -qF 'جارٍ إنشاء قسم %1 جديد على %2…' "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts"; then
         say "CATALOGUE_STATUS_LINE=ok"
+    elif grep -qF 'ينشئ قسم %1 جديد على %2.' "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts"; then
+        say "CATALOGUE_STATUS_LINE=ok-upstream-wording"
     else
         say "CATALOGUE_STATUS_LINE=missing-create-partition"
         exit 1
