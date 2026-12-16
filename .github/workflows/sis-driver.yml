@@ -121,7 +121,11 @@ jobs:
         run: |
           set -eux
           SO=$(find /src/sis -name '*_drv.so' | head -1)
-          VERSION="1:0.12.0.3+xlibre-1"
+          # The version comes from the tag, not from a literal: the first run of this job packaged the 25.0.0 build
+          # as 0.12.0.3, which would have been a .deb lying about what it contains.
+          TAG="${{ matrix.tag }}"
+          VER="${TAG#xlibre-xf86-video-sis-}"
+          VERSION="1:${VER}+xlibre-1"
           ROOT=/tmp/deb/xserver-xorg-video-sis
           install -d "$ROOT/DEBIAN" "$ROOT/usr/lib/xorg/modules/drivers" \
                      "$ROOT/usr/share/doc/xserver-xorg-video-sis"
@@ -144,7 +148,8 @@ jobs:
             ' Debian removed its own xserver-xorg-video-sis in 2013 as unmaintained.' \
             > "$ROOT/DEBIAN/control"
           install -d /tmp/out
-          dpkg-deb --build --root-owner-group "$ROOT" "/tmp/out/xserver-xorg-video-sis_0.12.0.3+xlibre-1_amd64.deb"
+          dpkg-deb --build --root-owner-group "$ROOT" \
+            "/tmp/out/xserver-xorg-video-sis_${VER}+xlibre-1_amd64.deb"
           ls -l /tmp/out/
           dpkg-deb -I /tmp/out/*.deb
 
