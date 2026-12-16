@@ -29,12 +29,12 @@ EDITION=${SAKHR_EDITION:-home}
 case "$EDITION" in
     home)
         EDITION_LABEL="Home"; ISO_VOLUME="SAKHROS_V01"
-        DISTRO=trixie;  ARCH=amd64
+        DISTRO=trixie;  ARCH=amd64; BASE_NUM=13
         CALAMARES_TS_VERSION=v3.3.14
         ;;
     light)
         EDITION_LABEL="Light"; ISO_VOLUME="SAKHROS_LIGHT"
-        DISTRO=bookworm; ARCH=i386
+        DISTRO=bookworm; ARCH=i386; BASE_NUM=12
         CALAMARES_TS_VERSION=v3.2.61
         ;;
     *) echo "STOP: SAKHR_EDITION must be home or light, got '$EDITION'" >&2; exit 1 ;;
@@ -436,26 +436,26 @@ chmod +x config/hooks/live/0060-sakhros-identity.hook.chroot
 # ID_LIKE stays debian, and VERSION_ID/VERSION/VERSION_CODENAME keep describing the trixie base. Our own fields
 # sit beside them, and PRETTY_NAME and NAME are ours because that is the line a person reads.
 mkdir -p config/includes.chroot/etc
-cat > config/includes.chroot/etc/os-release <<'OSREL'
+cat > config/includes.chroot/etc/os-release <<OSREL
 PRETTY_NAME="SakhrOS 0.1 (pre)"
 NAME="SakhrOS"
 LOGO=sakhros
-VERSION="0.1 (pre) on Debian 13 (trixie)"
-VERSION_ID="13"
-VERSION_CODENAME=trixie
+VERSION="0.1 (pre) on Debian $BASE_NUM ($DISTRO)"
+VERSION_ID="$BASE_NUM"
+VERSION_CODENAME=$DISTRO
 ID=debian
 ID_LIKE=debian
 HOME_URL="https://github.com/Antar-linux-os/SakhrOS"
 SUPPORT_URL="https://github.com/Antar-linux-os/SakhrOS/issues"
 BUG_REPORT_URL="https://github.com/Antar-linux-os/SakhrOS/issues"
-DEBIAN_BASE="Debian GNU/Linux 13 (trixie)"
+DEBIAN_BASE="Debian GNU/Linux $BASE_NUM ($DISTRO)"
 SAKHROS_VERSION="0.1-pre"
 OSREL
-cat > config/includes.chroot/etc/lsb-release <<'LSBREL'
+cat > config/includes.chroot/etc/lsb-release <<LSBREL
 DISTRIB_ID=SakhrOS
 DISTRIB_RELEASE=0.1-pre
-DISTRIB_CODENAME=trixie
-DISTRIB_DESCRIPTION="SakhrOS 0.1 (pre)"
+DISTRIB_CODENAME=$DISTRO
+DISTRIB_DESCRIPTION="SakhrOS 0.1 (pre) on Debian $BASE_NUM"
 LSBREL
 
 
@@ -500,13 +500,18 @@ if [ -n "${DISPLAY:-}" ] && command -v matchbox-window-manager >/dev/null 2>&1 &
         sleep 1
     fi
 fi
-exec /usr/bin/calamares-install-debian "$@"
+if [ -x /usr/bin/calamares-install-debian ]; then
+    exec /usr/bin/calamares-install-debian "$@"
+fi
+exec /usr/bin/calamares "$@"
 LAUNCH
 chmod 0755 /usr/local/bin/sakhr-installer
-for entry in /usr/share/applications/calamares-install-debian.desktop /usr/share/applications/calamares.desktop; do
-    if [ -f "$entry" ]; then
-        sed -i 's|^Exec=.*|Exec=/usr/local/bin/sakhr-installer|' "$entry"
-    fi
+# Whichever entries this Debian's calamares package ships. bookworm's package has no
+# calamares-install-debian.desktop at all, and the assertion below named that file, so the light build stopped here
+# (run 49867246752) on a file that never existed. Rewrite every entry that is there, and fail if none is.
+for entry in /usr/share/applications/calamares*.desktop; do
+    [ -f "$entry" ] || continue
+    sed -i 's|^Exec=.*|Exec=/usr/local/bin/sakhr-installer|' "$entry"
 done
 
 # Read back what this hook wrote, the same way the Plasma hook does. A sed that matches nothing reports success and
@@ -515,7 +520,17 @@ fail=0
 check() { if ! eval "$2" >/dev/null 2>&1; then echo "INSTALLER_ASSERT_FAILED: $1" >&2; fail=1; fi; }
 check "the installer launcher is in place"     "test -x /usr/local/bin/sakhr-installer"
 check "the launcher looks for a window manager by reading xprop" "grep -q '_NET_SUPPORTING_WM_CHECK' /usr/local/bin/sakhr-installer && grep -q 'window id' /usr/local/bin/sakhr-installer"
-check "the installer entry runs our launcher"  "grep -q '^Exec=/usr/local/bin/sakhr-installer' /usr/share/applications/calamares-install-debian.desktop"
+# At least one Calamares entry has to exist (or nothing in the menu starts the installer), and every one that
+# exists has to start our launcher, so a stale entry cannot bypass the window manager.
+entries_ok() {
+    set -- /usr/share/applications/calamares*.desktop
+    [ -f "$1" ] || return 1
+    for e in "$@"; do
+        grep -q '^Exec=/usr/local/bin/sakhr-installer' "$e" || return 1
+    done
+    return 0
+}
+check "the installer entry runs our launcher"  "entries_ok"
 check "our Arabic catalogue is in the image"   "test -s /usr/share/calamares/lang/calamares_ar.qm"
 check "our branding is in place"               "test -s /etc/calamares/branding/sakhr/branding.desc"
 check "settings.conf points at our branding"   "grep -q '^branding: sakhr' /etc/calamares/settings.conf"
