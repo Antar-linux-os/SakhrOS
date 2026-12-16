@@ -610,7 +610,7 @@ check "the mark is installed as the app icon"    "test -s /usr/share/icons/hicol
 check "os-release names our logo"                "grep -qx 'LOGO=sakhros' /etc/os-release"
 check "the installer branding carries the mark"  "test -s /etc/calamares/branding/sakhr/palm.png"
 check "the splash carries our mark"              "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/splash/palm.png"
-check "our look-and-feel package is in the image" "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
+check "our look-and-feel package is in the image" "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/metadata.json && test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
 check "accounts use our look-and-feel"           "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/skel/.config/kdeglobals"
 check "the system default selects our look-and-feel" "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/xdg/kdeglobals"
 check "no hand-written panel layout ships"       "! test -f /etc/skel/.config/plasma-org.kde.plasmashell-appletsrc"
