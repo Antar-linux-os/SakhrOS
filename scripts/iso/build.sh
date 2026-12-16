@@ -301,33 +301,8 @@ BALOO
 # The DeX-style panel: one panel along the bottom edge holding the launcher, the window list, the tray and the
 # clock, with the first applications pinned. Plasma reads the layout from the user's config, so writing it here
 # means the first login looks like the design instead of like stock Plasma.
-cat > /etc/skel/.config/plasma-org.kde.plasmashell-appletsrc <<'PANEL'
-[Containments][1]
-formfactor=2
-immutability=1
-lastScreen=0
-location=4
-plugin=org.kde.panel
-wallpaperplugin=org.kde.image
-
-[Containments][1][Applets][2]
-immutability=1
-plugin=org.kde.plasma.kickoff
-
-[Containments][1][Applets][3]
-immutability=1
-plugin=org.kde.plasma.taskmanager
-[Containments][1][Applets][3][Configuration][General]
-launchers=applications:firefox-esr.desktop,applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:org.kde.kate.desktop
-
-[Containments][1][Applets][4]
-immutability=1
-plugin=org.kde.plasma.systemtray
-
-[Containments][1][Applets][5]
-immutability=1
-plugin=org.kde.plasma.digitalclock
-PANEL
+# The hand-written appletsrc is gone: it was the only containment on the image and it was malformed. Plasma gets
+# its layout from the look-and-feel package below, which Plasma expands into a real containment.
 
 # The live account exists by the time this hook runs, so give it the same defaults.
 if [ -d /home/user ]; then
@@ -381,6 +356,17 @@ COLORS
 # kwin_x11 and plasmashell running, every pixel black).
 mkdir -p /usr/share/plasma/look-and-feel
 cp -a /usr/local/lib/sakhros/desktop/look-and-feel/org.sakhros.desktop /usr/share/plasma/look-and-feel/ 2>/dev/null || true
+# System-wide, because /etc/skel is not enough: measured on the 00eb8ba image, /etc/skel/.config/kdeglobals carried
+# LookAndFeelPackage=org.sakhros.desktop and the live account's own kdeglobals did not, so Plasma never applied the
+# look-and-feel and the screen stayed black. /etc/xdg is read by every account whatever creates its home.
+mkdir -p /etc/xdg
+cat > /etc/xdg/kdeglobals <<'XDGKDE'
+[KDE]
+LookAndFeelPackage=org.sakhros.desktop
+ColorScheme=Sakhr
+SingleClick=false
+AnimationDurationFactor=0
+XDGKDE
 cat > /etc/skel/.config/kdeglobals <<'KDEG2'
 [KDE]
 AnimationDurationFactor=0
@@ -415,6 +401,8 @@ check "our colour scheme is in the image" "test -s /usr/share/color-schemes/Sakh
 check "the stand-in wallpaper is present" "test -s /usr/share/wallpapers/sakhr-flat.png"
 check "our look-and-feel package is in the image" "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
 check "accounts use our look-and-feel"           "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/skel/.config/kdeglobals"
+check "the system default selects our look-and-feel" "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/xdg/kdeglobals"
+check "no hand-written panel layout ships"       "! test -f /etc/skel/.config/plasma-org.kde.plasmashell-appletsrc"
 check "the language survives pkexec"      "grep -qx 'LANG=ar_EG.UTF-8' /etc/environment"
 check "the installer launcher is present" "test -x /usr/local/bin/sakhr-installer"
 check "no gdm3 on a Plasma image"         "! dpkg -l gdm3 2>/dev/null | grep -q '^ii'"
