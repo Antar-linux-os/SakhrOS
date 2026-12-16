@@ -402,8 +402,20 @@ if [ -f /etc/xdg/menus/plasma-applications.menu ] && [ ! -e /etc/xdg/menus/appli
     ln -s plasma-applications.menu /etc/xdg/menus/applications.menu
 fi
 
-# Apply the look-and-feel on first login: Plasma does not expand a layout.js into a panel by itself for an account
-# that already exists, and without a containment the desktop area draws nothing.
+# Apply the look-and-feel before the shell starts. An /etc/xdg/autostart entry did not run on the 6c81ff4 boot, so the
+# panel only appeared when I applied it by hand; plasma-workspace sources these scripts in the session environment
+# before plasmashell starts, which is the deterministic hook. The marker is per account, so a later login never undoes
+# a person's own changes.
+mkdir -p /etc/xdg/plasma-workspace/env
+cat > /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh <<'PLASMAENV'
+#!/bin/sh
+# Sourced by startplasma before plasmashell runs, so no `exit` here.
+if [ ! -e "$HOME/.config/sakhros-lookandfeel-applied" ]; then
+    plasma-apply-lookandfeel -a org.sakhros.desktop >/dev/null 2>&1 || true
+    mkdir -p "$HOME/.config" && : > "$HOME/.config/sakhros-lookandfeel-applied"
+fi
+PLASMAENV
+chmod 0644 /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh
 mkdir -p /usr/local/bin /etc/xdg/autostart
 cat > /usr/local/bin/sakhros-first-login <<'FIRST'
 #!/bin/sh
@@ -443,6 +455,8 @@ check "the greeter uses our flat tone"           "grep -q 'background=/usr/share
 check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /etc/live/config.conf.d/sakhros.conf"
 check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applications.menu"
 check "the look-and-feel is applied on first login" "test -x /usr/local/bin/sakhros-first-login"
+check "the session applies our look-and-feel before the shell starts" "test -s /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh"
+check "the layout sets our flat tone as the wallpaper" "grep -q 'sakhr-flat.png' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
 check "our look-and-feel package is in the image" "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
 check "accounts use our look-and-feel"           "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/skel/.config/kdeglobals"
 check "the system default selects our look-and-feel" "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/xdg/kdeglobals"

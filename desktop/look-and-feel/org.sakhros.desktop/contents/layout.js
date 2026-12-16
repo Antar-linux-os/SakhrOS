@@ -1,7 +1,9 @@
 // The DeX-style desktop: one panel along the bottom edge, launcher first, then the window list, the tray and the
-// clock, with the first applications pinned. Plasma expands this file into a real containment when the look-and-feel
-// is applied, which is the difference between a panel Plasma owns and a hand-written appletsrc that only looks like
-// one (measured 2026-12-16: without a layout the shell runs and the screen stays black).
+// clock, with the first applications pinned; and the desktop itself set to our flat palette tone, because no
+// wallpaper is chosen yet and Plasma's own default is Debian's purple one.
+//
+// Plasma expands this file into real containments when the look-and-feel is applied, which is the difference between
+// a panel Plasma owns and a hand-written appletsrc that only looked like one (measured 2026-12-16).
 var panel = new Panel("org.kde.panel")
 panel.location = "bottom"
 panel.height = 44
@@ -11,3 +13,11 @@ tasks.currentConfigGroup = ["General"]
 tasks.writeConfig("launchers", "applications:firefox-esr.desktop,applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:org.kde.kate.desktop")
 panel.addWidget("org.kde.plasma.systemtray")
 panel.addWidget("org.kde.plasma.digitalclock")
+
+// The desktop background: our flat tone, in our palette, until the owner picks a wallpaper.
+var desktops = desktopsForActivity(currentActivity())
+for (var i = 0; i < desktops.length; i++) {
+    desktops[i].wallpaperPlugin = "org.kde.image"
+    desktops[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"]
+    desktops[i].writeConfig("Image", "file:///usr/share/wallpapers/sakhr-flat.png")
+}
