@@ -40,6 +40,23 @@ on every start, so those numbers describe a session that starts rather than a de
 packages that supply it (plasma-pa, plasma-workspace-wallpapers, kscreen, systemsettings) are in as b391b8e
 and the frame from the next image is the proof.
 
+### What the Plasma leg cost, in defects worth remembering
+
+Four of these were invisible until something was actually run, and each now has a check that would catch it:
+
+- **A capture that measures nothing.** QEMU's screendump of the live guest comes back uniformly black while the
+  guest has a full desktop on it. Every frame taken that way said "no desktop" for an hour. The gate now takes its
+  pictures with `xwd` inside the guest.
+- **A session name SDDM ignores.** Debian's `/etc/sddm.conf` says `Session=plasma.desktop`, and SDDM reads that file
+  after `conf.d`, so our session was silently overruled and Plasma's Wayland session started instead: the same GL
+  wall that ended the GNOME edition.
+- **A sed that matches nothing.** The hook reported success, the image shipped Debian's line, and the Wayland session
+  started again. Both hooks now read every file they wrote back out of the image and fail the build if it is not what
+  we meant.
+- **A panel that was only ours.** A hand-written `plasma-org.kde.plasmashell-appletsrc` was the only thing holding a
+  panel together: remove it and plasmashell runs with no panel at all. The DeX panel has to be a Plasma look-and-feel
+  package, which Plasma itself expands into a real containment.
+
 ## The desktop decision, and what it changes
 
 The desktop is GNOME, lightened and styled by us - not a shell we build. That removes the hardest
