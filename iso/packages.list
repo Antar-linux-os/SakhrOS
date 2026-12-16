@@ -51,6 +51,13 @@ gettext-base
 # own branding component (scripts/installer/install-branding.sh).
 calamares
 calamares-settings-debian
+# Qt's own catalogue, which is where Back / Next / Cancel live. Measured on the published v0.1.0-pre image
+# at 1280x800: its installer is Arabic in the sidebar and steps, and its footer buttons are English,
+# because this list never installed /usr/share/qt6/translations/qtbase_ar.qm. The package alone does not
+# translate them - Calamares installs a translator for its own catalogue only, see
+# scripts/installer/build-calamares-patched.sh and patches/0001-load-qt-translations.patch - so this line
+# is the precondition, not the fix.
+qt6-translations-l10n
 # What the install path itself needs. Measured on 2026-12-15 by walking Calamares from the v0.1.0-pre image
 # with a blank virtio disk: the install stopped at unpackfs with "Failed to find unsquashfs", and the image
 # also lacked the binaries the bootloader and users jobs call. Each one below was checked by invoking it,
