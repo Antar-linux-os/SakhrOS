@@ -1,0 +1,49 @@
+# Overlay entries in scripts/installer/ar-flow.ts with no counterpart in this Calamares version's UI text.
+# ar-flow.ts is written against 3.3.14's wording; bookworm ships 3.2.61, whose keyboard, partition and user
+# pages are worded differently or lack these strings entirely ('Keyboard model:', 'No swap' and 'Use Active
+# Directory' do not appear as source strings in upstream's lang/calamares_ar.ts at v3.2.61 at all). Listing
+# them loses nothing in the shipped UI: there is no such string in that version to translate. The merge still
+# fails on any unplaced entry NOT on this list, and also on a listed entry that turns out placeable, so this
+# file cannot silently outlive the version it describes.
+#
+# format: context<TAB>source
+ChoicePage	No swap
+ChoicePage	Reuse swap
+Config	Keyboard layout has been set to %1/%2.
+Config	Keyboard model has been set to %1.
+Config	Set timezone to %1.
+CreatePartitionJob	Creating new %1 partition on %2…
+CreatePartitionTableJob	Creating new %1 partition table on %2…
+InitramfsJob	Creating initramfs…
+LocalePage	&Change…
+Page_Keyboard	Keyboard model:
+Page_Keyboard	Switch Keyboard:
+Page_UserSetup	Domain Administrator:
+Page_UserSetup	Domain:
+Page_UserSetup	IP Address (optional):
+Page_UserSetup	Password:
+Page_UserSetup	Use Active Directory
+PartitionModel	New Partition
+PartitionViewStep	<strong>Erase</strong> disk <strong>%2</strong> (%3) and install %1
+PartitionViewStep	<strong>Erase</strong> disk and install %1
+PartitionViewStep	<strong>Manual</strong> partitioning
+PartitionViewStep	<strong>Manual</strong> partitioning on disk <strong>%1</strong> (%2)
+PartitionViewStep	<strong>Replace</strong> a partition on disk <strong>%2</strong> (%3) with %1
+PartitionViewStep	<strong>Replace</strong> a partition with %1
+PartitionViewStep	An EFI system partition is necessary to start %1.<br/><br/>The EFI system partition does not meet recommendations. It is recommended to go back and select or create a suitable filesystem.
+PartitionViewStep	Create a swap file.
+PartitionViewStep	Disk <strong>%1</strong> (%2)
+PartitionViewStep	EFI system partition recommendation
+PartitionViewStep	Gathering system information…
+PartitionViewStep	Install %1 <strong>alongside</strong> another operating system
+PartitionViewStep	Install %1 <strong>alongside</strong> another operating system on disk <strong>%2</strong> (%3)
+PartitionViewStep	The minimum recommended size for the filesystem is %1 MiB.
+PartitionViewStep	You can continue with this EFI system partition configuration but your system may fail to start.
+SetPartFlagsJob	Set flags on %1MiB %2 partition
+SetPartFlagsJob	Set flags on %1MiB <strong>%2</strong> partition to <strong>%3</strong>
+SetPartFlagsJob	Set flags on new partition
+SetPartFlagsJob	Set flags on new partition to <strong>%1</strong>
+SetPartFlagsJob	Set flags on partition %1
+SetPartFlagsJob	Set flags on partition <strong>%1</strong> to <strong>%2</strong>
+WelcomePage	About %1 Installer
+WelcomePage	About %1 Setup

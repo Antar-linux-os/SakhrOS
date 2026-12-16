@@ -36,10 +36,22 @@ def read_entries(path):
 
 
 def main():
-    if len(sys.argv) != 4:
-        print('usage: merge-ar.py UPSTREAM.ts OVERLAY.ts OUTPUT.ts', file=sys.stderr)
+    if len(sys.argv) not in (4, 5):
+        print('usage: merge-ar.py UPSTREAM.ts OVERLAY.ts OUTPUT.ts [ABSENT.tsv]', file=sys.stderr)
         return 2
     upstream_path, overlay_path, out_path = sys.argv[1:4]
+    absent_path = sys.argv[4] if len(sys.argv) == 5 else None
+    # Entries that this Calamares version's UI text does not contain at all, one "context<TAB>source" per line.
+    # They are not a loss: there is no such string in that version to translate. Everything not listed here must
+    # still be placed, and a listed entry that *is* placeable means the list is stale and has to be fixed.
+    absent = set()
+    if absent_path:
+        for line in open(absent_path, encoding='utf-8'):
+            line = line.rstrip('\n')
+            if not line or line.startswith('#') or '\t' not in line:
+                continue
+            c, src = line.split('\t', 1)
+            absent.add((c, src))
 
     upstream = open(upstream_path, encoding='utf-8').read()
     overlay = read_entries(overlay_path)
@@ -98,17 +110,29 @@ def main():
 
     # Verify against the file we just wrote, not against our own bookkeeping.
     written = {(c, s): t for (c, s, t) in read_entries(out_path)}
-    still_open = [(c, s) for (c, s, t) in overlay if not written.get((c, s))]
-    print('overlay entries: %d, translated in output: %d' % (len(overlay), len(overlay) - len(still_open)))
-    if unplaced:
-        print('UNPLACED (%d):' % len(unplaced), file=sys.stderr)
-        for context, source, why in unplaced:
+    # An entry that this version does not contain is not "unfinished": there is nothing to finish.
+    still_open = [(c, s) for (c, s, t) in overlay if not written.get((c, s)) and (c, s) not in absent]
+    absent_used = absent & set((c, s) for (c, s, t) in overlay)
+    print('overlay entries: %d, placed: %d, absent in this version: %d'
+          % (len(overlay), len(overlay) - len(still_open) - len(absent_used), len(absent_used)))
+    unexpected = [u for u in unplaced if (u[0], u[1]) not in absent]
+    expected = [u for u in unplaced if (u[0], u[1]) in absent]
+    if expected:
+        print('ABSENT_AS_EXPECTED=%d' % len(expected))
+    if unexpected:
+        print('UNPLACED (%d):' % len(unexpected), file=sys.stderr)
+        for context, source, why in unexpected:
             print('  [%s] %r: %s' % (context, source[:70], why), file=sys.stderr)
+    stale = sorted(absent & set((c, s) for (c, s, t) in overlay if written.get((c, s))))
+    if stale:
+        print('STALE_ABSENT_LIST (%d): listed as absent but placed' % len(stale), file=sys.stderr)
+        for c, src in stale:
+            print('  [%s] %r' % (c, src[:70]), file=sys.stderr)
     if still_open:
         print('STILL UNFINISHED AFTER MERGE (%d):' % len(still_open), file=sys.stderr)
         for context, source in still_open:
             print('  [%s] %r' % (context, source[:70]), file=sys.stderr)
-    return 0 if not (unplaced or still_open) else 1
+    return 0 if not (unexpected or still_open or stale) else 1
 
 
 if __name__ == '__main__':
