@@ -2,17 +2,43 @@
 
 > **Four kinds of applications - Windows, Android, Linux, and Darwin - on one Arabic-first desktop,
 > open source.** Three are engineering (Wine, Waydroid, Linux itself); Darwin is research with no
-> promises. The base is **Debian 13 (trixie)** and the desktop is **a lightened GNOME in our style**.
+> promises. The base is **Debian 13 (trixie)** and the desktop is **KDE Plasma on X11, lightened and in our
+> style** - GNOME until 2026-12-16, when the owner changed it for the reasons in the next section.
 
 ## v0.1, stated once
 
-> **v0.1 is the Debian base + a lightened GNOME in our style + an Android window working + one
+> **v0.1 is the Debian base + a lightened Plasma in our style + an Android window working + one
 > x86_64 ISO.**
 
 Nothing else is in it: no Windows application in the definition of done, no macOS layer, no ARM64,
 no edition split.
 
 Owner's acceptance test: easy for an ordinary user, a good-looking interface.
+
+## The desktop changed to Plasma, 2026-12-16
+
+GNOME was the choice until the image was actually run under emulation. It could not paint there: gnome-shell
+cannot get GL on llvmpipe (`GL Helper exited with code 512`, "Refusing to try glamor on llvmpipe"), gdm3
+logged `no session desktop files installed` when the image shipped no `gnome-session`, and once that was
+fixed gdm3 trapped in libglib-2.0 and restarted until systemd gave up. The install gate could not get a
+desktop to start the installer from, and gdm kept taking display :0 from it.
+
+The owner's call: **KDE Plasma on X11**, DeX-style. X11 because it is what we can render and gate today -
+Plasma's Wayland session is where upstream is going and is the line that changes when the gate can drive it.
+SDDM replaces gdm, and `QT_QUICK_BACKEND=software` sits in the session file's Exec line rather than in a
+wrapper, because every process Plasma starts inherits the session environment and a wrapper covers only the
+first one.
+
+The lightening, all as defaults for every account rather than as removals after the fact: compositing off
+(there is no GPU under emulation), `AnimationDurationFactor=0`, baloo indexing off, no KDE PIM anywhere in
+the package list, and a bottom panel holding kickoff, the window list, the tray and the clock with the first
+applications pinned.
+
+Measured so far on the 64ebacf image: SDDM active, plasmashell and kwin running, **624 MB of RAM in use of
+1333 and 118 processes at rest** - but the screen stayed black, with `org.kde.plasma.private.volume` missing
+on every start, so those numbers describe a session that starts rather than a desktop a person can use. The
+packages that supply it (plasma-pa, plasma-workspace-wallpapers, kscreen, systemsettings) are in as b391b8e
+and the frame from the next image is the proof.
 
 ## The desktop decision, and what it changes
 
