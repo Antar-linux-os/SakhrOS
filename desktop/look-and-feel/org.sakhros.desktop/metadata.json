@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "SakhrOS" } ],
+        "Description": "SakhrOS desktop: one panel along the bottom, our colours, our wallpaper.",
+        "Id": "org.sakhros.desktop",
+        "License": "GPL-2.0+",
+        "Name": "SakhrOS",
+        "Name[ar]": "صخر"
+    }
+}

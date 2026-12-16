@@ -376,13 +376,20 @@ ForegroundNormal=255,255,255
 BackgroundNormal=43,45,48
 ForegroundNormal=247,248,249
 COLORS
+# The look-and-feel package: Plasma expands its layout.js into a real containment, which is what a hand-written
+# appletsrc never was. Without a layout the shell runs and the screen stays black (measured on 48ea16b: session up,
+# kwin_x11 and plasmashell running, every pixel black).
+mkdir -p /usr/share/plasma/look-and-feel
+cp -a /usr/local/lib/sakhros/desktop/look-and-feel/org.sakhros.desktop /usr/share/plasma/look-and-feel/ 2>/dev/null || true
 cat > /etc/skel/.config/kdeglobals <<'KDEG2'
 [KDE]
 AnimationDurationFactor=0
 SingleClick=false
 ColorScheme=Sakhr
+LookAndFeelPackage=org.sakhros.desktop
 [General]
 ColorScheme=Sakhr
+LookAndFeelPackage=org.sakhros.desktop
 KDEG2
 if [ -d /home/user ]; then
     cp -a /etc/skel/.config/. /home/user/.config/ 2>/dev/null || true
@@ -406,6 +413,8 @@ check "the session runs software Qt"      "grep -q 'QT_QUICK_BACKEND=software' /
 check "the session starts plasma on X11"  "grep -q 'startplasma-x11' /usr/share/xsessions/plasma-sakhr.desktop"
 check "our colour scheme is in the image" "test -s /usr/share/color-schemes/Sakhr.colors"
 check "the stand-in wallpaper is present" "test -s /usr/share/wallpapers/sakhr-flat.png"
+check "our look-and-feel package is in the image" "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
+check "accounts use our look-and-feel"           "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/skel/.config/kdeglobals"
 check "the language survives pkexec"      "grep -qx 'LANG=ar_EG.UTF-8' /etc/environment"
 check "the installer launcher is present" "test -x /usr/local/bin/sakhr-installer"
 check "no gdm3 on a Plasma image"         "! dpkg -l gdm3 2>/dev/null | grep -q '^ii'"
