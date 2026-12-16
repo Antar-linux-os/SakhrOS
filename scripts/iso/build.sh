@@ -77,6 +77,10 @@ fi
 # welcome.conf refuses far below that, and a refused install is not a smaller install. The numbers here are the
 # ones the walk on an 8 GB disk has to prove; the measured installed size lives in docs/light.md.
 if [ "$EDITION" = light ]; then
+    # This block runs before the Calamares overlay below creates its directories, so make ours first: the first
+    # light build stopped here with "cannot create .../modules/welcome.conf: Directory nonexistent" (run
+    # 49854387595, job sakhr iso (light)).
+    mkdir -p config/includes.chroot/etc/calamares/modules
     cat > config/includes.chroot/etc/calamares/modules/welcome.conf <<'WELCOME'
 ---
 showSupportUrl: false
