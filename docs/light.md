@@ -26,6 +26,14 @@ firefox-esr 140, vlc 3.0.23, calamares 3.2.61. So the light edition is bookworm/
 - Inside the image: `/etc/sakhros-edition` reads `light`, and `/etc/os-release` carries `VARIANT_ID=light`. Both are
   asserted by a build hook, so an image that lost its marker fails the build instead of shipping.
 
+## The first screen is English
+
+The boot menu is English because text mode cannot shape Arabic: the menu is drawn by isolinux in a plain bitmap
+font with no Arabic shaping and no right-to-left layout, so Arabic there comes out as disconnected letters in
+reverse order. Everything after that screen is Arabic. The alternative was painting the entries into the splash
+image and dropping the text menu, which would have cost the fail-safe entry and keyboard selection on a machine
+that may well need them, so the menu stays as it is.
+
 ## What it drops, and why
 
 - **Wine and wine64.** 742 MB of libwine. The owner's decision on 2026-12-16: this edition is for people moving off
