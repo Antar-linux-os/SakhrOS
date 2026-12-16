@@ -27,7 +27,20 @@ say() { printf '%s\n' "$*"; }
 [ -f "$UPSTREAM" ] || { say "STOP: no upstream catalogue at $UPSTREAM"; exit 1; }
 
 say "== merging our flow strings into upstream's Arabic catalogue"
-python3 "$REPO_ROOT/scripts/installer/merge-ar.py" "$UPSTREAM" "$REPO_ROOT/scripts/installer/ar-flow.ts" "$MERGED"
+# ar-flow.ts is written against 3.3.14's UI text. Another Calamares version words some pages differently or lacks
+# those strings entirely, and for those an overlay entry has no counterpart to place into. Each such version gets an
+# explicit list; the merge fails on any entry that is unplaced without being on it, and on any listed entry that
+# turns out placeable, so the list cannot silently outlive the version it describes.
+ABSENT=""
+if [ -n "${CALAMARES_TS_VERSION:-}" ] && [ -f "$REPO_ROOT/scripts/installer/ar-flow-absent-${CALAMARES_TS_VERSION}.txt" ]; then
+    ABSENT="$REPO_ROOT/scripts/installer/ar-flow-absent-${CALAMARES_TS_VERSION}.txt"
+fi
+if [ -n "$ABSENT" ]; then
+    say "== absent-entry list: $(basename "$ABSENT")"
+    python3 "$REPO_ROOT/scripts/installer/merge-ar.py" "$UPSTREAM" "$REPO_ROOT/scripts/installer/ar-flow.ts" "$MERGED" "$ABSENT"
+else
+    python3 "$REPO_ROOT/scripts/installer/merge-ar.py" "$UPSTREAM" "$REPO_ROOT/scripts/installer/ar-flow.ts" "$MERGED"
+fi
 
 say "== what is translated"
 python3 "$REPO_ROOT/scripts/installer/coverage.py" "$MERGED"

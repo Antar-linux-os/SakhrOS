@@ -39,6 +39,7 @@ case "$EDITION" in
         ;;
     *) echo "STOP: SAKHR_EDITION must be home or light, got '$EDITION'" >&2; exit 1 ;;
 esac
+export CALAMARES_TS_VERSION
 say "== base $DISTRO/$ARCH, calamares catalogue $CALAMARES_TS_VERSION"
 say "== edition $EDITION ($EDITION_LABEL)"
 
