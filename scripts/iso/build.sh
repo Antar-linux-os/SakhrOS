@@ -307,6 +307,86 @@ if [ -d /home/user ]; then
     chown -R user:user /home/user/.config 2>/dev/null || true
 fi
 
+# The desktop is not left black while the owner chooses a wallpaper: a flat tone from our palette stands in, and
+# nothing else is used until he has seen a wallpaper and picked one. theme/sakhr/backgrounds/sakhr.jpg is in the tree
+# but is not referenced here, for that reason.
+mkdir -p /usr/share/wallpapers
+cp -f /usr/local/lib/sakhros/theme/sakhr/backgrounds/flat.png /usr/share/wallpapers/sakhr-flat.png 2>/dev/null || true
+cat > /etc/skel/.config/plasma-org.kde.plasmashell-appletsrc <<'PANEL2'
+[Containments][0]
+plugin=org.kde.plasma.folder
+wallpaperplugin=org.kde.image
+[Containments][0][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/sakhr-flat.png
+
+[Containments][1]
+formfactor=2
+immutability=1
+lastScreen=0
+location=4
+plugin=org.kde.panel
+
+[Containments][1][Applets][2]
+immutability=1
+plugin=org.kde.plasma.kickoff
+
+[Containments][1][Applets][3]
+immutability=1
+plugin=org.kde.plasma.taskmanager
+[Containments][1][Applets][3][Configuration][General]
+launchers=applications:firefox-esr.desktop,applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:org.kde.kate.desktop
+
+[Containments][1][Applets][4]
+immutability=1
+plugin=org.kde.plasma.systemtray
+
+[Containments][1][Applets][5]
+immutability=1
+plugin=org.kde.plasma.digitalclock
+PANEL2
+
+# Our colours, so the panel is not stock Breeze grey: the same tokens the theme uses, as a Plasma colour scheme.
+mkdir -p /usr/share/color-schemes
+cat > /usr/share/color-schemes/Sakhr.colors <<'COLORS'
+[General]
+ColorScheme=Sakhr
+Name=Sakhr
+[Colors:Window]
+BackgroundNormal=35,38,42
+BackgroundAlternate=43,45,48
+ForegroundNormal=247,248,249
+ForegroundInactive=168,173,179
+DecorationFocus=176,65,62
+DecorationHover=176,65,62
+[Colors:View]
+BackgroundNormal=43,45,48
+BackgroundAlternate=51,54,58
+ForegroundNormal=247,248,249
+ForegroundInactive=168,173,179
+[Colors:Button]
+BackgroundNormal=51,54,58
+BackgroundAlternate=58,61,65
+ForegroundNormal=247,248,249
+[Colors:Selection]
+BackgroundNormal=176,65,62
+ForegroundNormal=255,255,255
+[Colors:Tooltip]
+BackgroundNormal=43,45,48
+ForegroundNormal=247,248,249
+COLORS
+cat > /etc/skel/.config/kdeglobals <<'KDEG2'
+[KDE]
+AnimationDurationFactor=0
+SingleClick=false
+ColorScheme=Sakhr
+[General]
+ColorScheme=Sakhr
+KDEG2
+if [ -d /home/user ]; then
+    cp -a /etc/skel/.config/. /home/user/.config/ 2>/dev/null || true
+    chown -R user:user /home/user/.config 2>/dev/null || true
+fi
+
 # The greeter draws with the same software Qt backend, so it does not need GL either.
 mkdir -p /etc/environment.d
 printf 'QT_QUICK_BACKEND=software\n' > /etc/environment.d/50-sakhros-qt.conf

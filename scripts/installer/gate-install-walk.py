@@ -14,6 +14,7 @@ photograph nobody looked at.
 Usage: python3 gate-install-walk.py IMAGE.iso [WORKDIR]
 Needs qemu-system-x86, qemu-img and the vncdotool python package.
 """
+import base64
 import os
 import re
 import socket
@@ -157,6 +158,30 @@ class Guest:
                 pass
 
 
+
+def guest_frame(guest, path):
+    """Take the picture from inside the guest, not from QEMU.
+
+    QEMU's screendump of this guest comes back uniformly black while the guest's X server has a full Plasma desktop
+    on it: measured on 2026-12-16, where xwd showed the panel, the pinned applications and the clock, and every
+    QEMU capture of the same moment was 3057 bytes of black. A gate that read that screendump would call a working
+    desktop broken, or a broken one working. xwd runs in the session's own environment and the PNG comes back over
+    the serial console.
+    """
+    out = guest.run("XAUTHORITY=$(ls /tmp/xauth_* 2>/dev/null | head -1) DISPLAY=:0 "
+                    "xwd -root -silent 2>/dev/null | xwdtopnm 2>/dev/null | pnmtopng 2>/dev/null | base64 -w0; echo",
+                    timeout=180) or ""
+    m = re.search(r"([A-Za-z0-9+/=]{500,})", out)
+    if not m:
+        return False
+    try:
+        with open(path, "wb") as fh:
+            fh.write(base64.b64decode(m.group(1)))
+    except (ValueError, OSError):
+        return False
+    return True
+
+
 def login(guest, user, password, prompt_timeout, login_timeout=60):
     if not guest.wait_for(r"login:", prompt_timeout):
         return "no login prompt on the serial console within %d s" % prompt_timeout
@@ -296,7 +321,9 @@ def walk_installer(guest):
 
         def shot(tag):
             step[0] += 1
-            client.captureScreen("/tmp/sakhr/frames/walk-%02d-%s.png" % (step[0], tag))
+            path = "/tmp/sakhr/frames/walk-%02d-%s.png" % (step[0], tag)
+            if not guest_frame(guest, path):
+                client.captureScreen(path)
 
         def click(point, tag=None):
             client.mouseMove(*point)
@@ -331,7 +358,8 @@ def walk_installer(guest):
         type_into(FIELD_PASS2, NEW_PASS)
         click(NEXT, "users-next")              # -> summary
         time.sleep(3)
-        client.captureScreen(SCREEN)
+        if not guest_frame(guest, SCREEN):
+            client.captureScreen(SCREEN)
         problem = footer_on_screen(guest)
         if problem:
             return problem

@@ -21,6 +21,11 @@ kde-config-gtk-style
 # (plasma-workspace-wallpapers), screen configuration (kscreen) and the settings application its menu points at.
 # Without the first two, plasmashell runs and paints nothing: measured on the 64ebacf image, where the session was
 # up with 118 processes and the screen stayed black even with Plasma's default layout.
+# xwd, for the frames: QEMU's own screendump of this guest comes back uniformly black while the guest's X server
+# has a full desktop on it (measured 2026-12-16: xwd inside the guest showed the panel and the clock, the QEMU
+# capture showed nothing), so the gate takes its pictures from inside the guest. netpbm converts them.
+x11-apps
+netpbm
 plasma-pa
 plasma-workspace-wallpapers
 kscreen
