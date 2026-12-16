@@ -76,6 +76,17 @@ user-setup
 xserver-xorg
 xserver-xorg-video-vesa
 
+# The installer window has to be placed by something, and the tools the hooks call have to exist. The home edition
+# carries the same two for the same reason: on the 1280x800 walk of 2026-12-15 an unmanaged Calamares grew taller
+# than the screen and its footer buttons sat below the bottom edge. matchbox-window-manager is the small WM our
+# launcher starts when the session has none; x11-utils supplies the xprop it asks first. gtk-update-icon-cache and
+# libglib2.0-bin are named because the XFCE hook calls gsettings and the icon cache tool, and with apt-recommends
+# off neither is guaranteed to arrive on its own.
+matchbox-window-manager
+x11-utils
+gtk-update-icon-cache
+libglib2.0-bin
+
 # Live session plumbing.
 live-boot
 live-config
