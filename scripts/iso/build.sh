@@ -273,6 +273,16 @@ SDDMCONF
 if [ -f /lib/live/config/0085-sddm ]; then
     sed -i 's|LIVE_SESSION="plasma.desktop"|LIVE_SESSION="plasma-sakhr"|' /lib/live/config/0085-sddm
 fi
+# The account's full name is what the greeter prints above the password box, and on the 6d3c431 greeter frame it read
+# "Debian Live user" in English. LIVE_USERFULLNAME in /etc/live/config.conf.d is not read by this live-config at all:
+# grep for it under /lib/live and /usr/lib/live finds nothing, so the variable we set was decoration. live-config runs
+# its components in numeric order and 0030-user-setup creates the account, so ours runs just after it and renames it.
+cat > /lib/live/config/0035-sakhros-fullname <<'FULLNAME'
+#!/bin/sh
+# Give the live account its Arabic full name, which the greeter shows.
+usermod -c "مستخدم صخر" user 2>/dev/null || true
+FULLNAME
+chmod 0755 /lib/live/config/0035-sakhros-fullname
 
 # The lightening, as defaults for every account: compositing off (there is no GPU to composite on under emulation),
 # animation durations at zero, file indexing off, and no KDE PIM anywhere in the package list.
@@ -504,6 +514,7 @@ check "the wallpapers are in the image"          "test -s /usr/share/wallpapers/
 check "the flat tone is kept as the fallback"    "test -s /usr/share/wallpapers/sakhr-flat.png"
 check "the wallpaper is applied on login"       "test -x /usr/local/bin/sakhros-wallpaper && test -s /etc/xdg/autostart/sakhros-wallpaper.desktop"
 check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /etc/live/config.conf.d/sakhros.conf"
+check "the greeter gets an Arabic full name"     "test -x /lib/live/config/0035-sakhros-fullname && grep -q 'usermod -c' /lib/live/config/0035-sakhros-fullname"
 check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applications.menu"
 check "the look-and-feel is applied on first login" "test -x /usr/local/bin/sakhros-first-login"
 check "the session applies our look-and-feel before the shell starts" "test -s /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh"
