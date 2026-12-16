@@ -103,6 +103,15 @@ printf 'LANG=ar_EG.UTF-8\n' > /etc/default/locale
 # Cancel in a frame where every word of our own branding was Arabic. pam_env reads /etc/environment for a pkexec
 # session, so the default language has to live there as well as in /etc/default/locale.
 printf 'LANG=ar_EG.UTF-8\nLC_ALL=ar_EG.UTF-8\n' > /etc/environment
+# Plasma keeps its own locale file, and it carried only LANG: the clock then formatted time in Latin digits while
+# dates came out in Arabic-Indic, which is how one clock drew the same instant twice in two digit systems. LC_TIME in
+# the system-wide file makes the time itself Arabic.
+mkdir -p /etc/xdg
+cat > /etc/xdg/plasma-localerc <<'PLOCALE'
+[Formats]
+LANG=ar_EG.UTF-8
+LC_TIME=ar_EG.UTF-8
+PLOCALE
 LOCALE
 chmod +x config/hooks/live/0050-sakhros-locale.hook.chroot
 
@@ -449,6 +458,10 @@ if [ -f /usr/share/sddm/themes/breeze/Main.qml ]; then
       -e 's|i18nd("plasma-desktop-sddm-theme", "Shut Down")|"أطفئ"|' \
       -e 's|i18ndc("plasma-desktop-sddm-theme", "For switching to a username and password prompt", "Other…")|"مستخدمون آخرون"|' \
       /usr/share/sddm/themes/breeze/Main.qml
+    # The virtual keyboard button drew its label on top of the session line at the bottom left (greeter frame,
+    # 6d3c431). The button keeps its icon and its function; the label goes, which is the room the session line needs.
+    sed -i 's|text: i18ndc("plasma-desktop-sddm-theme", "Button to show/hide virtual keyboard", "Virtual Keyboard")|text: ""|' \
+      /usr/share/sddm/themes/breeze/Main.qml
 fi
 
 # The lock screen gets the same image, so the three screens a person sees - boot, login, lock - carry one design.
@@ -525,6 +538,7 @@ check "the lock screen uses it too"              "grep -q 'sakhr-wall-1920x1080.
 check "the wallpapers are in the image"          "test -s /usr/share/wallpapers/sakhr/sakhr-wall-1920x1080.jpg && test -s /usr/share/wallpapers/sakhr/sakhr-wall-1280x800.jpg"
 check "the flat tone is kept as the fallback"    "test -s /usr/share/wallpapers/sakhr-flat.png"
 check "the wallpaper is applied on login"       "test -x /usr/local/bin/sakhros-wallpaper && test -s /etc/xdg/autostart/sakhros-wallpaper.desktop"
+check "Plasma formats time in Arabic"           "grep -qx 'LC_TIME=ar_EG.UTF-8' /etc/xdg/plasma-localerc"
 check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /etc/live/config.conf.d/sakhros.conf"
 check "the greeter gets an Arabic full name"     "test -x /lib/live/config/0035-sakhros-fullname && grep -q 'usermod -c' /lib/live/config/0035-sakhros-fullname"
 check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applications.menu"

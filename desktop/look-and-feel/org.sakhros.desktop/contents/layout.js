@@ -11,7 +11,11 @@ var tasks = panel.addWidget("org.kde.plasma.taskmanager")
 tasks.currentConfigGroup = ["General"]
 tasks.writeConfig("launchers", "applications:firefox-esr.desktop,applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:org.kde.kate.desktop")
 panel.addWidget("org.kde.plasma.systemtray")
-panel.addWidget("org.kde.plasma.digitalclock")
+var clock = panel.addWidget("org.kde.plasma.digitalclock")
+// One row, not two. The widget's own QML sets rows: showDate ? 1 : 2, so leaving showDate off is what draws the
+// time on one line and a second line under it (measured on the 8a6326d image: "12:22 PM" over "١٢:٢٢ م").
+clock.currentConfigGroup = ["General"]
+clock.writeConfig("showDate", "true")
 
 // The desktop background: the owner's own image - a palm with Arabic calligraphy on dark grey - cropped to 16:10 and
 // 16:9 with the palm centred. Color is the palette tone (#23262a, written as its three components), so that if the
