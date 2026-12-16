@@ -29,7 +29,16 @@ on:
       - 'theme/**'
       - 'branding/**'
       - '.github/workflows/iso.yml'
+  # A dispatch can ask for one edition only, so a light-only fix does not wait behind a 40-minute home rebuild
+  # that changes nothing published. Push builds still do both.
   workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Edition to build'
+        required: false
+        default: both
+        type: choice
+        options: [both, home, light]
 
 permissions:
   contents: read
@@ -41,7 +50,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [home, light]
+        # A dispatch naming one edition builds only that one; every push builds both.
+        edition: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.edition != 'both') && fromJSON(format('["{0}"]', github.event.inputs.edition)) || fromJSON('["home","light"]') }}
     name: sakhr iso (${{ matrix.edition }})
     steps:
       - uses: actions/checkout@v4
