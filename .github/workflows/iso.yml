@@ -55,7 +55,7 @@ jobs:
           # which vanished with the container (run 49511706158 produced 1053 MiB and the job still failed).
           docker run --rm --privileged \
             -v "$PWD":/repo -w /repo -e WORK=/repo/iso-work -e SAKHR_EDITION=${{ matrix.edition }} \
-            debian:trixie \
+            debian:${{ matrix.edition == 'light' && 'bookworm' || 'trixie' }} \
             sh -c 'apt-get update && apt-get install -y --no-install-recommends live-build xorriso squashfs-tools ca-certificates curl python3 qt6-l10n-tools && sh scripts/iso/build.sh' 2>&1 | tee /tmp/iso-build.log
           grep -E '^ISO_|^SQUASHFS_|^PACKAGES=|^ISO_RESULT|^ISO_EDITION' /tmp/iso-build.log || true
           # A build that produced no image must not report success.

@@ -1,178 +1,70 @@
 name: sis driver probe
 
-# Answers one question on a Debian trixie container: does the XLibre fork of xf86-video-sis build against Xorg 21.1,
-# and does the .so it produces load into that server? The SiS 330 ("Xabre") has no driver in Debian - the package was
-# removed from unstable in 2013 as unmaintained - so a 2D path on that hardware depends on this fork or on vesa.
+# Does the XLibre fork of xf86-video-sis build against the X server each edition ships, and does the module it
+# produces actually load into it? The SiS 330 ("Xabre") has no driver in Debian - the package was removed from
+# unstable in 2013 as unmaintained - so a 2D path on that hardware depends on this fork or on vesa.
+#
+# Two rows matter: amd64 on trixie for the home edition (Xorg 21.1.16), and i386 on bookworm for the light edition
+# (Xorg 21.1.7). Both run scripts/sis/build-deb.sh; the i386 row runs it through a nested docker run, because a
+# GitHub job cannot itself run inside an i386 container: the runner injects an amd64 node binary into it and every
+# actions/ step dies with "exec .../node: no such file or directory" (measured on run 49858438261).
 #
 # Kept out of the ISO workflows on purpose: this job builds a driver, not an image, and must never sit in the home
-# edition's build queue. It runs only when this file itself changes, or by hand.
+# edition's build queue. It runs when this file or the build script changes, or by hand.
 
 on:
   push:
     branches: ['v0.1/**']
     paths:
       - '.github/workflows/sis-driver.yml'
+      - 'scripts/sis/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  deb-amd64:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        # One row per question that still matters. 0.12.0.3 is the version that ships; amd64 is the home edition's
-        # server (trixie, Xorg 21.1.16) and i386 is the light edition's (bookworm, Xorg 21.1.7). The 25.0.0 probe is
-        # kept on the server it was already answered on, so its verdict stays reproducible without paying for it on
-        # both architectures.
-        include:
-          - { tag: xlibre-xf86-video-sis-0.12.0.3, distro: trixie,  platform: linux/amd64, arch: amd64 }
-          - { tag: xlibre-xf86-video-sis-0.12.0.3, distro: bookworm, platform: linux/386,   arch: i386 }
-          - { tag: xlibre-xf86-video-sis-25.0.0,      distro: trixie,  platform: linux/amd64, arch: amd64 }
-    name: sis ${{ matrix.tag }} (${{ matrix.arch }}, ${{ matrix.distro }})
-    container:
-      image: debian:${{ matrix.distro }}
-      options: --platform ${{ matrix.platform }}
+    container: debian:trixie
     steps:
-      - name: What server are we building against
+      - uses: actions/checkout@v4
+      - name: Build, load and package the module (amd64, trixie)
         run: |
           set -eux
-          . /etc/os-release; echo "OS=$PRETTY_NAME"
-          apt-get update
-          apt-get install -y --no-install-recommends dpkg-dev
-          dpkg-query -W xserver-xorg-core 2>/dev/null || true
-          apt-get install -y --no-install-recommends xserver-xorg-core
-          dpkg-query -W -f='SERVER_VERSION=${Version}\n' xserver-xorg-core
-          command -v X || command -v Xorg || ls /usr/lib/xorg/Xorg
-          (X -version || /usr/lib/xorg/Xorg -version) 2>&1 | head -5 || true
-
-      - name: Install build dependencies
-        run: |
-          set -eux
-          apt-get install -y --no-install-recommends \
-            ca-certificates git build-essential autoconf automake libtool pkg-config \
-            xutils-dev xorg-dev xserver-xorg-dev libdrm-dev
-
-      - name: Fetch the fork at the tag
-        run: |
-          set -eux
-          git clone --depth 1 --branch "${{ matrix.tag }}" \
-            https://github.com/X11Libre/xf86-video-sis /src/sis
-          cd /src/sis
-          git log --oneline -1
-          echo '--- the chip lines this is supposed to cover'
-          grep -nE '330|Xabre' README | head -8 || true
-
-      - name: Configure and build, unpatched
-        id: build
-        run: |
-          set -eux
-          cd /src/sis
-          autoreconf -fi >/tmp/autoreconf.log 2>&1 || { echo 'AUTORECONF_FAILED'; tail -40 /tmp/autoreconf.log; exit 1; }
-          ./configure --prefix=/usr --with-xorg-module-dir=/usr/lib/xorg/modules/drivers >/tmp/configure.log 2>&1 \
-            || { echo 'CONFIGURE_FAILED'; tail -60 /tmp/configure.log; exit 1; }
-          make -j"$(nproc)" >/tmp/make.log 2>&1 || { echo 'MAKE_FAILED'; tail -80 /tmp/make.log; exit 1; }
-          echo 'BUILD_OK'
-          # libtool puts the module under src/.libs, so find it rather than assume a path: the first run of this job
-          # built both tags cleanly and then failed on `ls src/*.so`, which is the check being wrong, not the build.
-          find /src/sis -name '*_drv.so' -o -name '*.la' | head -10
-          SO=$(find /src/sis -name '*_drv.so' | head -1)
-          test -n "$SO" || { echo 'NO_MODULE_PRODUCED'; exit 1; }
-          file "$SO"
-
-      - name: What ABI does the module declare
-        run: |
-          set -eux
-          SO=$(find /src/sis -name '*_drv.so' | head -1)
-          echo "SO=$SO"
-          strings "$SO" | grep -iE 'X\.Org Video Driver|ABI' | head -10 || true
-          echo '--- what the server itself is'
-          (X -version || /usr/lib/xorg/Xorg -version) 2>&1 | head -8 || true
-
-      - name: Does it load into Xorg 21.1
-        run: |
-          set -eux
-          SO=$(find /src/sis -name '*_drv.so' | head -1)
-          install -m0644 "$SO" /usr/lib/xorg/modules/drivers/sis_drv.so
-          cat > /tmp/sis.conf <<'CONF'
-          Section "Device"
-              Identifier "sis0"
-              Driver "sis"
-          EndSection
-          Section "Screen"
-              Identifier "screen0"
-              Device "sis0"
-          EndSection
-          CONF
-          # No SiS hardware exists in this container, so the server is expected to end at "no screens found". What
-          # matters is what happens before that: the loader either accepts the module or refuses it on ABI grounds.
-          set +e
-          XORG_BIN=$(command -v X || echo /usr/lib/xorg/Xorg)
-          timeout 25 "$XORG_BIN" :99 -config /tmp/sis.conf -logfile /tmp/X.log -noreset -novtswitch -sharevts
-          echo "X_EXIT=$?"
-          set -e
-          echo '--- loader lines'
-          grep -nE 'sis|ABI|mismatch|Failed to load|LoadModule' /tmp/X.log | head -60 || true
-          echo '--- did it load'
-          if grep -qiE 'Failed to load module "sis"|module.*ABI.*(mismatch|does not match)' /tmp/X.log; then
-            echo 'VERDICT=ABI_OR_LOAD_FAILURE'
-          elif grep -qiE 'Loading /usr/lib/xorg/modules/drivers/sis_drv\.so|Module sis:' /tmp/X.log; then
-            echo 'VERDICT=MODULE_LOADED'
-          else
-            echo 'VERDICT=NO_EVIDENCE'
-          fi
-
-      - name: Build a .deb
-        run: |
-          set -eux
-          SO=$(find /src/sis -name '*_drv.so' | head -1)
-          # The version comes from the tag, not from a literal: the first run of this job packaged the 25.0.0 build
-          # as 0.12.0.3, which would have been a .deb lying about what it contains.
-          TAG="${{ matrix.tag }}"
-          VER="${TAG#xlibre-xf86-video-sis-}"
-          VERSION="1:${VER}+xlibre-1"
-          ROOT=/tmp/deb/xserver-xorg-video-sis
-          install -d "$ROOT/DEBIAN" "$ROOT/usr/lib/xorg/modules/drivers" \
-                     "$ROOT/usr/share/doc/xserver-xorg-video-sis"
-          install -m0644 "$SO" "$ROOT/usr/lib/xorg/modules/drivers/sis_drv.so"
-          cp /src/sis/README "$ROOT/usr/share/doc/xserver-xorg-video-sis/README"
-          if [ -d /src/sis/man ]; then
-            install -d "$ROOT/usr/share/man/man4"
-            cp /src/sis/man/*.4 "$ROOT/usr/share/man/man4/" 2>/dev/null || true
-          fi
-          printf '%s\n' \
-            'Package: xserver-xorg-video-sis' \
-            "Version: $VERSION" \
-            "Architecture: ${{ matrix.arch }}" \
-            'Maintainer: SakhrOS build <build@sakhros.invalid>' \
-            'Section: x11' \
-            'Priority: optional' \
-            'Depends: xserver-xorg-core (>= 2:21.1)' \
-            "Description: Xorg video driver for the SiS 330 (Xabre) and the 300/315/340 series" \
-            ' Built unpatched from the XLibre fork of xf86-video-sis for Debian 13 (Xorg 21.1).' \
-            ' Debian removed its own xserver-xorg-video-sis in 2013 as unmaintained.' \
-            > "$ROOT/DEBIAN/control"
-          install -d /tmp/out
-          dpkg-deb --build --root-owner-group "$ROOT" \
-            "/tmp/out/xserver-xorg-video-sis_${VER}+xlibre-1_${{ matrix.arch }}.deb"
-          ls -l /tmp/out/
-          dpkg-deb -I /tmp/out/*.deb
-          echo "SIS_DEB=$(ls /tmp/out/*.deb)"
-          echo "SIS_ARCH=${{ matrix.arch }}"
-
+          sh scripts/sis/build-deb.sh xlibre-xf86-video-sis-0.12.0.3 amd64
       - name: Upload what came out
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sis-${{ matrix.tag }}-${{ matrix.arch }}
+          name: sis-0.12.0.3-amd64
           path: |
-            /tmp/out/*.deb
+            /out/*.deb
             /tmp/X.log
             /tmp/configure.log
             /tmp/make.log
-            /tmp/autoreconf.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  deb-i386:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, load and package the module (i386, bookworm)
+        run: |
+          set -eux
+          mkdir -p /tmp/out
+          docker run --rm --platform linux/386 \
+            -v "$PWD":/src -w /src -v /tmp/out:/out \
+            debian:bookworm \
+            sh -c 'apt-get update && sh scripts/sis/build-deb.sh xlibre-xf86-video-sis-0.12.0.3 i386'
+      - name: Upload what came out
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sis-0.12.0.3-i386
+          path: /tmp/out/*.deb
           if-no-files-found: warn
           retention-days: 14
