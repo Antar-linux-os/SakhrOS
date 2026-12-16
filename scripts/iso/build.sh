@@ -246,11 +246,18 @@ SDDM
 # file after the conf.d directory, so it wins over anything written there. Measured on the b391b8e image: with the
 # session set only in conf.d, sddm logged "Starting Wayland user session ... startplasma-wayland" and left a black
 # screen. Editing /etc/sddm.conf on the running guest made the same image start "X11 session ... startplasma-x11".
-if [ -f /etc/sddm.conf ]; then
-    sed -i 's|^Session=.*|Session=plasma-sakhr|' /etc/sddm.conf
-else
-    printf 'Session=plasma-sakhr\n' > /etc/sddm.conf
-fi
+# Written whole rather than patched. On the 7418259 image the sed left Debian's line in place, so the image still
+# started the Wayland session; a file we own cannot be missed by a pattern that does not match.
+cat > /etc/sddm.conf <<'SDDMCONF'
+[Autologin]
+User=user
+Session=plasma-sakhr
+Relogin=false
+[Theme]
+Current=breeze
+[General]
+Numlock=on
+SDDMCONF
 
 # The lightening, as defaults for every account: compositing off (there is no GPU to composite on under emulation),
 # animation durations at zero, file indexing off, and no KDE PIM anywhere in the package list.
