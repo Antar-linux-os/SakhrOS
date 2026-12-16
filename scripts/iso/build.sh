@@ -325,6 +325,35 @@ cp -f /usr/local/lib/sakhros/theme/sakhr/backgrounds/flat.png /usr/share/wallpap
 # Provenance is his to confirm before anything is published; the flat tone stays as the fallback.
 cp -f /usr/local/lib/sakhros/theme/sakhr/backgrounds/sakhr-wall-1280x800.jpg /usr/share/wallpapers/sakhr/ 2>/dev/null || true
 cp -f /usr/local/lib/sakhros/theme/sakhr/backgrounds/sakhr-wall-1920x1080.jpg /usr/share/wallpapers/sakhr/ 2>/dev/null || true
+# Plasma did not take the wallpaper from layout.js. Measured on the bbe718a image at 1280x800: the live containment
+# carried wallpaperplugin=org.kde.image but no [Wallpaper][org.kde.image][General] group at all, so writeConfig never
+# persisted and the desktop painted Plasma's default purple while the file and the check were both correct.
+# plasma-apply-wallpaperimage is the supported path and it is measured working, so it runs once per session from
+# autostart, where plasmashell is already up. This is the belt to layout.js's braces, not a replacement for it.
+cat > /usr/local/bin/sakhros-wallpaper <<'WALL'
+#!/bin/sh
+# Put the owner's wallpaper on the desktop. Runs from autostart, once per session.
+W=/usr/share/wallpapers/sakhr/sakhr-wall-1920x1080.jpg
+[ -s "$W" ] || exit 0
+i=0
+while [ "$i" -lt 60 ]; do
+    if plasma-apply-wallpaperimage "$W" >/dev/null 2>&1; then exit 0; fi
+    i=$((i+1))
+    sleep 0.5
+done
+exit 0
+WALL
+chmod 0755 /usr/local/bin/sakhros-wallpaper
+mkdir -p /etc/xdg/autostart
+cat > /etc/xdg/autostart/sakhros-wallpaper.desktop <<'WAUT'
+[Desktop Entry]
+Type=Application
+Name=صخر: خلفية سطح المكتب
+Exec=/usr/local/bin/sakhros-wallpaper
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel
+X-KDE-StartupNotify=false
+WAUT
 # No hand-written panel layout. Measured on 2026-12-16: with a hand-written appletsrc the desktop drew a panel,
 # and once that file was removed plasmashell came up with no panel at all, so the file was not describing a panel
 # Plasma would build - it was the only thing holding one together, badly. The right way to ship the DeX panel is a
@@ -473,6 +502,7 @@ check "the greeter uses the owner's wallpaper"   "grep -q 'sakhr-wall-1920x1080.
 check "the lock screen uses it too"              "grep -q 'sakhr-wall-1920x1080.jpg' /etc/xdg/kscreenlockerrc"
 check "the wallpapers are in the image"          "test -s /usr/share/wallpapers/sakhr/sakhr-wall-1920x1080.jpg && test -s /usr/share/wallpapers/sakhr/sakhr-wall-1280x800.jpg"
 check "the flat tone is kept as the fallback"    "test -s /usr/share/wallpapers/sakhr-flat.png"
+check "the wallpaper is applied on login"       "test -x /usr/local/bin/sakhros-wallpaper && test -s /etc/xdg/autostart/sakhros-wallpaper.desktop"
 check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /etc/live/config.conf.d/sakhros.conf"
 check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applications.menu"
 check "the look-and-feel is applied on first login" "test -x /usr/local/bin/sakhros-first-login"

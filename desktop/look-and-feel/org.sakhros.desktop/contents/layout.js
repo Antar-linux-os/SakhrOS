@@ -16,6 +16,11 @@ panel.addWidget("org.kde.plasma.digitalclock")
 // The desktop background: the owner's own image - a palm with Arabic calligraphy on dark grey - cropped to 16:10 and
 // 16:9 with the palm centred. Color is the palette tone (#23262a, written as its three components), so that if the
 // image is ever missing Plasma paints our dark grey rather than falling back to Debian's purple.
+//
+// Measured on the bbe718a image at 1280x800: the wallpaperPlugin and Color writes below take effect, but the Image
+// write does not persist - the live containment came up with wallpaperplugin=org.kde.image and no Image key, and the
+// desktop painted Plasma's default purple. The image is landed by /usr/local/bin/sakhros-wallpaper, run from
+// /etc/xdg/autostart once the session is up. Both are kept: this sets the plugin, that sets the picture.
 var desktops = desktopsForActivity(currentActivity())
 for (var i = 0; i < desktops.length; i++) {
     desktops[i].wallpaperPlugin = "org.kde.image"
