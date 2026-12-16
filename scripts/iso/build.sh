@@ -438,6 +438,18 @@ cat > /usr/share/sddm/themes/breeze/theme.conf.user <<'GREETER'
 [General]
 background=/usr/share/wallpapers/sakhr/sakhr-wall-1920x1080.jpg
 GREETER
+# The four buttons under the greeter's password box take their text from KDE's plasma-desktop-sddm-theme translation
+# domain, and its Arabic renders "Sleep" as "لم", which is not a word (greeter frame of the 6d3c431 image at
+# 1280x800). We do not control that catalogue, so the four labels are written as Arabic literals in the theme we ship:
+# تعليق for Sleep, أعد التشغيل for Restart, أطفئ for Shut Down, مستخدمون آخرون for Other….
+if [ -f /usr/share/sddm/themes/breeze/Main.qml ]; then
+    sed -i \
+      -e 's|i18nd("plasma-desktop-sddm-theme", "Sleep")|"تعليق"|' \
+      -e 's|i18nd("plasma-desktop-sddm-theme", "Restart")|"أعد التشغيل"|' \
+      -e 's|i18nd("plasma-desktop-sddm-theme", "Shut Down")|"أطفئ"|' \
+      -e 's|i18ndc("plasma-desktop-sddm-theme", "For switching to a username and password prompt", "Other…")|"مستخدمون آخرون"|' \
+      /usr/share/sddm/themes/breeze/Main.qml
+fi
 
 # The lock screen gets the same image, so the three screens a person sees - boot, login, lock - carry one design.
 mkdir -p /etc/xdg
