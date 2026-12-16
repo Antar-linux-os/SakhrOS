@@ -208,14 +208,9 @@ cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
         <value type="int" value="6"/>
         <value type="int" value="7"/>
       </property>
-      <!-- The home panel's dark tone, rather than XFCE's black default. -->
-      <property name="background-style" type="uint" value="1"/>
-      <property name="background-rgba" type="array">
-        <value type="double" value="0.168627"/>
-        <value type="double" value="0.168627"/>
-        <value type="double" value="0.168627"/>
-        <value type="double" value="0.960000"/>
-      </property>
+      <!-- No background-style/background-rgba here. With them in, the panel on the 2026-12-16 21:19 image ran
+           (one xfce4-panel process, clean exit) and painted nothing at all: the screen had no bar. The panel that
+           was verified to paint keeps its own default until a frame shows a tone applied without losing the bar. -->
     </property>
   </property>
   <property name="plugins" type="empty">
