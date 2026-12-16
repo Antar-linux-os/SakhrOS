@@ -63,9 +63,22 @@ jobs:
           # chroot; an unprivileged container fails at the binary stage.
           # WORK is inside the bind mount: the first build that worked wrote its ISO to the container's own /tmp,
           # which vanished with the container (run 49511706158 produced 1053 MiB and the job still failed).
+          # The base image comes from a public mirror of Docker Hub's official images, not from Docker Hub
+          # itself: anonymous pulls from docker.io began failing on 2026-12-16 with "authentication required -
+          # incorrect username or password" (run 49899866576, 44 seconds in, no ISO), and the two runs before it
+          # died on "429 Too Many Requests" from auth.docker.io. Both mirrors below serve the official images and
+          # accept anonymous pulls; the first one that answers is used.
+          BASE="debian:${{ matrix.edition == 'light' && 'bookworm' || 'trixie' }}"
+          IMAGE=""
+          for candidate in "public.ecr.aws/docker/library/$BASE" "mirror.gcr.io/library/$BASE"; do
+            if docker pull "$candidate"; then IMAGE="$candidate"; break; fi
+            echo "WARN: could not pull $candidate"
+          done
+          test -n "$IMAGE" || { echo "FAIL: no registry would serve $BASE"; exit 1; }
+          echo "BASE_IMAGE=$IMAGE"
           docker run --rm --privileged \
             -v "$PWD":/repo -w /repo -e WORK=/repo/iso-work -e SAKHR_EDITION=${{ matrix.edition }} \
-            debian:${{ matrix.edition == 'light' && 'bookworm' || 'trixie' }} \
+            "$IMAGE" \
             sh -c 'apt-get update && apt-get install -y --no-install-recommends live-build xorriso squashfs-tools ca-certificates curl python3 qt6-l10n-tools && sh scripts/iso/build.sh' 2>&1 | tee /tmp/iso-build.log
           grep -E '^ISO_|^SQUASHFS_|^PACKAGES=|^ISO_RESULT|^ISO_EDITION' /tmp/iso-build.log || true
           # A build that produced no image must not report success.
