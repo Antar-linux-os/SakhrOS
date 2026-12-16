@@ -262,8 +262,11 @@ SDDM
 # file after the conf.d directory, so it wins over anything written there. Measured on the b391b8e image: with the
 # session set only in conf.d, sddm logged "Starting Wayland user session ... startplasma-wayland" and left a black
 # screen. Editing /etc/sddm.conf on the running guest made the same image start "X11 session ... startplasma-x11".
-# Written whole rather than patched. On the 7418259 image the sed left Debian's line in place, so the image still
-# started the Wayland session; a file we own cannot be missed by a pattern that does not match.
+# Written whole rather than patched, and then defended: live-config's own sddm component rewrites this file on every
+# live boot. It decides the session by resolving /usr/bin/x-session-manager, and when that is startplasma-x11 it sets
+# LIVE_SESSION="plasma.desktop", which is the Wayland session's file name - the reason three images in a row started
+# Wayland after we had "fixed" the config. Measured on the edecaac image: /etc/sddm.conf carried a boot-time
+# timestamp and read Session=plasma.desktop, and /lib/live/config/0085-sddm is where that comes from.
 cat > /etc/sddm.conf <<'SDDMCONF'
 [Autologin]
 User=user
@@ -274,6 +277,9 @@ Current=breeze
 [General]
 Numlock=on
 SDDMCONF
+if [ -f /lib/live/config/0085-sddm ]; then
+    sed -i 's|LIVE_SESSION="plasma.desktop"|LIVE_SESSION="plasma-sakhr"|' /lib/live/config/0085-sddm
+fi
 
 # The lightening, as defaults for every account: compositing off (there is no GPU to composite on under emulation),
 # animation durations at zero, file indexing off, and no KDE PIM anywhere in the package list.
@@ -404,6 +410,7 @@ check "the language survives pkexec"      "grep -qx 'LANG=ar_EG.UTF-8' /etc/envi
 check "the installer launcher is present" "test -x /usr/local/bin/sakhr-installer"
 check "no gdm3 on a Plasma image"         "! dpkg -l gdm3 2>/dev/null | grep -q '^ii'"
 check "no gnome-session on a Plasma image" "! dpkg -l gnome-session 2>/dev/null | grep -q '^ii'"
+check "live-config cannot put the session back to Wayland" "! grep -q 'LIVE_SESSION=.plasma.desktop.' /lib/live/config/0085-sddm"
 if [ "$fail" -ne 0 ]; then
     echo "STOP: the Plasma configuration did not land in the image; see PLASMA_ASSERT_FAILED above" >&2
     exit 1
