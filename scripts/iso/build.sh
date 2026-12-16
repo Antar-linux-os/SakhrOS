@@ -457,6 +457,8 @@ check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applica
 check "the look-and-feel is applied on first login" "test -x /usr/local/bin/sakhros-first-login"
 check "the session applies our look-and-feel before the shell starts" "test -s /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh"
 check "the layout sets our flat tone as the wallpaper" "grep -q 'sakhr-flat.png' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
+check "our splash is in the image"               "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/splash/Splash.qml"
+check "the splash carries our mark"              "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/splash/palm.png"
 check "our look-and-feel package is in the image" "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
 check "accounts use our look-and-feel"           "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/skel/.config/kdeglobals"
 check "the system default selects our look-and-feel" "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/xdg/kdeglobals"
