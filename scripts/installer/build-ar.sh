@@ -61,6 +61,13 @@ if [ -n "${LCONVERT:-}" ]; then
     else
         say "CATALOGUE_ROUNDTRIP=missing-partition-string"
     fi
+    # The progress line the install page draws, which upstream leaves unfinished.
+    if grep -qF 'جارٍ إنشاء قسم %1 جديد على %2…' "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts"; then
+        say "CATALOGUE_STATUS_LINE=ok"
+    else
+        say "CATALOGUE_STATUS_LINE=missing-create-partition"
+        exit 1
+    fi
 else
     say "CATALOGUE_ROUNDTRIP=skipped (no lconvert)"
 fi

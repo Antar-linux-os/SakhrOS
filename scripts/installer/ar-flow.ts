@@ -466,4 +466,22 @@
       <translation>جارٍ إنشاء صورة الإقلاع الأولية…</translation>
     </message>
   </context>
+  <!-- The partition jobs' status lines. Upstream leaves both type="unfinished", so the progress line read
+       "Creating new ... partition on /dev/vda..." in English with one Arabic word inside it, the filesystem
+       name, which is translated elsewhere (frame w23.png, dbdc933). -->
+  <context>
+    <name>CreatePartitionJob</name>
+    <message>
+      <source>Creating new %1 partition on %2…</source>
+      <translation>جارٍ إنشاء قسم %1 جديد على %2…</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>CreatePartitionTableJob</name>
+    <message>
+      <source>Creating new %1 partition table on %2…</source>
+      <translation>جارٍ إنشاء جدول أقسام %1 جديد على %2…</translation>
+    </message>
+  </context>
 </TS>

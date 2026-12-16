@@ -58,6 +58,24 @@ if [ -f "$REPO_ROOT/branding/sakhr/branding.desc" ]; then
     cp -a "$REPO_ROOT/branding/sakhr" config/includes.chroot/etc/calamares/branding-sakhr
 fi
 
+# Where the location page starts. Calamares' own locale.conf defaults region/zone to America/New_York, and
+# Config::automaticLocaleConfiguration() derives the numbers-and-dates locale from the language *and the
+# location's country* (LocaleConfiguration::fromLanguageAndLocation). With the default location the page said
+# العربية (مصر) for the language and "American English (United States)" for numbers and dates in the same breath
+# (frame w16.png, dbdc933). At Cairo the same call yields ar_EG for both. useSystemTimezone picks up the live
+# session's timezone, which bootappend-live already sets to Africa/Cairo.
+mkdir -p config/includes.chroot/etc/calamares/modules
+cat > config/includes.chroot/etc/calamares/modules/locale.conf <<'LOCALECONF'
+---
+region: "Africa"
+zone: "Cairo"
+useSystemTimezone: true
+geoip:
+    style: "json"
+    url: "https://geoip.kde.org/v1/calamares"
+    selector: ""
+LOCALECONF
+
 # Our Arabic catalogue for Calamares has to be in the image, not only compiled somewhere. build-ar.sh merges our
 # flow overlay into upstream's file and compiles it into /usr/share/calamares/lang/, the one directory Calamares
 # 3.3.14 actually reads (Retranslator.cpp tryLoad with appDataDir). The v0.1.0-pre image shipped no catalogue at
@@ -217,6 +235,8 @@ check "the installer entry runs our launcher"  "grep -q '^Exec=/usr/local/bin/sa
 check "our Arabic catalogue is in the image"   "test -s /usr/share/calamares/lang/calamares_ar.qm"
 check "our branding is in place"               "test -s /etc/calamares/branding/sakhr/branding.desc"
 check "settings.conf points at our branding"   "grep -q '^branding: sakhr' /etc/calamares/settings.conf"
+check "the installer starts at Cairo"          "grep -qx 'zone: \"Cairo\"' /etc/calamares/modules/locale.conf"
+check "the installer takes the live timezone"   "grep -qx 'useSystemTimezone: true' /etc/calamares/modules/locale.conf"
 if [ "$fail" -ne 0 ]; then
     echo "STOP: the installer configuration did not land in the image; see INSTALLER_ASSERT_FAILED above" >&2
     exit 1
