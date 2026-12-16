@@ -266,17 +266,11 @@ cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
          digits even under LC_ALL=ar_EG.UTF-8 (measured 2026-12-17 in the live session: date '+%H:%M' -> 00:21 and
          date '+%OH:%OM' -> 00:21, while %p did come back as the Arabic day period). The home edition shows Arabic-Indic
          digits because it ships its own widget, so this edition runs its own script in a generic monitor, the same way. -->
-    <!-- Settings nested inside the plugin's own property, the form the clock plugin used on the image that painted a
-         clock. Written as a second plugin-7 property of type "empty" (the separator's form) the panel came up with no
-         clock at all on the 2026-12-17 00:35 image, while the plugin, the script and Colloid were all in the image.
-         Keys are genmon's own: /command, /update-period (milliseconds), /use-label, /enable-single-row, /font. -->
-    <property name="plugin-7" type="string" value="genmon">
-      <property name="command" type="string" value="/usr/local/bin/sakhros-clock"/>
-      <property name="update-period" type="int" value="10000"/>
-      <property name="use-label" type="bool" value="false"/>
-      <property name="enable-single-row" type="bool" value="true"/>
-      <property name="font" type="string" value="Noto Sans Arabic Bold 10"/>
-    </property>
+    <!-- Only the plugin type lives here. Its settings are written into the running channel by
+         /usr/local/bin/sakhros-clock-setup at first login: measured on the 2026-12-17 images, children nested inside
+         this string property are ignored by the panel (genmon came up showing its stock "xxx(genmon)" label), and a
+         second plugin-7 property of type empty made the panel drop the plugin altogether. -->
+    <property name="plugin-7" type="string" value="genmon"/>
   </property>
 </channel>
 PANEL
@@ -368,6 +362,29 @@ SRC
     rm -rf /tmp/colloid
 fi
 
+# The panel clock's settings. The panel ignores them in the shipped XML (see the panel block above), so they are
+# written into the running channel once, at first login, and the panel is restarted to pick them up.
+cat > /usr/local/bin/sakhros-clock-setup <<'CLOCKSETUP'
+#!/bin/sh
+# SakhrOS: point the panel's generic monitor at /usr/local/bin/sakhros-clock, once.
+# Keys are genmon's own: /command, /update-period (milliseconds), /use-label, /enable-single-row.
+set -eu
+xfconf-query -c xfce4-panel -p /plugins/plugin-7/command -s /usr/local/bin/sakhros-clock -t string
+xfconf-query -c xfce4-panel -p /plugins/plugin-7/update-period -s 10000 -t int
+xfconf-query -c xfce4-panel -p /plugins/plugin-7/use-label -s false -t bool
+xfconf-query -c xfce4-panel -p /plugins/plugin-7/enable-single-row -s true -t bool
+xfce4-panel -r
+CLOCKSETUP
+chmod 755 /usr/local/bin/sakhros-clock-setup
+cat > /etc/xdg/autostart/sakhros-clock-setup.desktop <<'CLOCKDESKTOP'
+[Desktop Entry]
+Type=Application
+Name=SakhrOS: set the panel clock
+Exec=/usr/local/bin/sakhros-clock-setup
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+CLOCKDESKTOP
+
 check "our theme is installed"              "test -s /usr/share/themes/sakhr/gtk-3.0/gtk.css"
 # No blanking and no DPMS: on the 2026-12-16 walk the live desktop went to "Display output is not active" after a
 # minute of no input, which reads as a dead machine, and on the machine this edition is for it would look worse.
@@ -387,7 +404,9 @@ check "the panel carries the whisker menu"  "grep -q 'whiskermenu' /etc/xdg/xfce
 check "the panel carries our own clock"      "grep -q '/usr/local/bin/sakhros-clock' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml && test -x /usr/local/bin/sakhros-clock"
 check "the panel clock plugin is installed"  "ls /usr/lib/*/xfce4/panel/plugins/libgenmon.so >/dev/null 2>&1"
 check "our clock prints Arabic-Indic digits" "sh /usr/local/bin/sakhros-clock | grep -q '[٠-٩]'"
-check "the panel defines its clock once"  "[ \$(grep -c 'name=\"plugin-7\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 1 ]"
+check "the clock setup runs at login"       "test -x /usr/local/bin/sakhros-clock-setup && test -s /etc/xdg/autostart/sakhros-clock-setup.desktop"
+check "the clock setup names the script"     "grep -q '/usr/local/bin/sakhros-clock' /usr/local/bin/sakhros-clock-setup"
+check "the panel carries one genmon clock"   "grep -q 'value=\"genmon\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 check "the panel carries no second clock"    "[ \$(grep -c 'value=\"clock\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 0 ]"
 check "the desktop paints our wallpaper"    "grep -q '/usr/share/backgrounds/sakhros.jpg' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
 check "the Colloid theme is in the image"     "test -s /usr/share/icons/Colloid-Dark/index.theme"
