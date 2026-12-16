@@ -292,6 +292,18 @@ clock-format=%H:%M
 GREETER
 
 check "our theme is installed"              "test -s /usr/share/themes/sakhr/gtk-3.0/gtk.css"
+# No blanking and no DPMS: on the 2026-12-16 walk the live desktop went to "Display output is not active" after a
+# minute of no input, which reads as a dead machine, and on the machine this edition is for it would look worse.
+mkdir -p /etc/xdg/autostart
+cat > /etc/xdg/autostart/sakhros-no-blank.desktop <<'NOBLANK'
+[Desktop Entry]
+Type=Application
+Name=SakhrOS: keep the screen awake
+Exec=sh -c "xset s off -dpms s noblank"
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+NOBLANK
+check "the screen is told not to blank"      "test -s /etc/xdg/autostart/sakhros-no-blank.desktop"
 check "the wallpaper is in the image"       "test -s /usr/share/backgrounds/sakhros.jpg"
 check "the panel is at the bottom edge"     "grep -q 'p=8;x=0;y=0' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 check "the panel carries the whisker menu"  "grep -q 'whiskermenu' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
@@ -534,6 +546,13 @@ if [ -n "${DISPLAY:-}" ] && command -v matchbox-window-manager >/dev/null 2>&1 &
 fi
 # Debian renamed its Calamares wrapper between releases: trixie has /usr/bin/calamares-install-debian, bookworm's
 # calamares-settings-debian has /usr/bin/install-debian. Run whichever exists, and the binary itself last.
+# The live account has passwordless sudo; pkexec needs a polkit authentication agent, and the XFCE session has
+# none, so launching the installer as the live user ended with "Error executing command as another user: Not
+# authorized" and no window at all (measured 2026-12-16 20:56 on the light image). Prefer sudo when it works
+# without a prompt, and keep Debian's wrappers for the cases where it does not.
+if sudo -n true 2>/dev/null; then
+    exec sudo -n /usr/bin/calamares "$@"
+fi
 if [ -x /usr/bin/calamares-install-debian ]; then
     exec /usr/bin/calamares-install-debian "$@"
 fi

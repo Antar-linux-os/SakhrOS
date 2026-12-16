@@ -10,8 +10,12 @@
 componentName:   sakhr
 welcomeStyleCalamares: true
 welcomeExpandingLogo: true
-windowExpanding: normal
-windowSize: 900px,600px
+# The summary page grows with the plan it lists, and on the 1280x800 walk of 2026-12-16 it grew past the bottom
+# edge: the footer buttons (رجوع / ثبّت / إلغاء) sat off the screen, so the install could not be started with the
+# mouse at all. "constrain" keeps the window inside the screen instead of letting it grow; the size below is what
+# a 1280x800 screen leaves once the panel is taken.
+windowExpanding: constrain
+windowSize: 1000px,680px
 windowPlacement: center
 
 strings:
