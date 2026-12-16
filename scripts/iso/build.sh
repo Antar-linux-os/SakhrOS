@@ -615,6 +615,9 @@ check "our splash is in the image"               "test -s /usr/share/plasma/look
 check "the mark is installed as the app icon"    "test -s /usr/share/icons/hicolor/256x256/apps/sakhros.png"
 check "os-release names our logo"                "grep -qx 'LOGO=sakhros' /etc/os-release"
 check "the installer welcome mark exists"     "grep -q 'palm-on-light.png' /etc/calamares/branding-sakhr/branding.desc && test -s /etc/calamares/branding-sakhr/palm-on-light.png"
+# The install page draws the slideshow on its #fbfbfb background. wallpaper.jpg (the emblem on black) drew
+# a black rectangle there (frame w23.png, dbdc933). Assert the slide that replaces it is the one in the image.
+check "the installer slide is the page-tone one" "grep -q 'slide-install.png' /etc/calamares/branding-sakhr/branding.desc && test -s /etc/calamares/branding-sakhr/slide-install.png"
 check "the installer branding carries the mark"  "test -s /etc/calamares/branding/sakhr/palm.png"
 check "the splash carries our mark"              "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/splash/palm.png"
 check "our look-and-feel package is in the image" "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/metadata.json && test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"

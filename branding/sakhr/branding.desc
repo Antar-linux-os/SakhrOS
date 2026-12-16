@@ -33,9 +33,14 @@ navigation: widget
 
 # Calamares requires a slideshow key and bails with "key not found: slideshow" without one - measured in run
 # 49473561107, where the installer died at startup and both frames came back blank. The list form is a set of
-# pictures, no QML needed, so the desktop artwork is the slide.
+# pictures, no QML needed.
+#
+# The slide is drawn on the install page, whose page background is #fbfbfb. wallpaper.jpg - the emblem on its
+# black field - was the slide and drew as a 312x312 black rectangle in the middle of that white page (frame
+# w23.png, dbdc933, 1280x800). slide-install.png is the same mark in the palette tone #23262a on the page's own
+# #fbfbfb, so the page shows the palm and no box.
 slideshow:
-    - "wallpaper.jpg"
+    - "slide-install.png"
 
 images:
     # The palm mark, 151x151, white on transparent: the file from the Sakhr repository, unchanged.
