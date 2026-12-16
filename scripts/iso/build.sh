@@ -387,7 +387,7 @@ check "the panel carries the whisker menu"  "grep -q 'whiskermenu' /etc/xdg/xfce
 check "the panel carries our own clock"      "grep -q '/usr/local/bin/sakhros-clock' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml && test -x /usr/local/bin/sakhros-clock"
 check "the panel clock plugin is installed"  "ls /usr/lib/*/xfce4/panel/plugins/libgenmon.so >/dev/null 2>&1"
 check "our clock prints Arabic-Indic digits" "sh /usr/local/bin/sakhros-clock | grep -q '[٠-٩]'"
-check "the panel defines its clock once"  "[ \$(grep -c 'name="plugin-7"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 1 ]"
+check "the panel defines its clock once"  "[ \$(grep -c 'name=\"plugin-7\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 1 ]"
 check "the panel carries no second clock"    "[ \$(grep -c 'value=\"clock\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 0 ]"
 check "the desktop paints our wallpaper"    "grep -q '/usr/share/backgrounds/sakhros.jpg' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
 check "the Colloid theme is in the image"     "test -s /usr/share/icons/Colloid-Dark/index.theme"
