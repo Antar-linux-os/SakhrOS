@@ -1,6 +1,5 @@
 // The DeX-style desktop: one panel along the bottom edge, launcher first, then the window list, the tray and the
-// clock, with the first applications pinned; and the desktop itself set to our flat palette tone, because no
-// wallpaper is chosen yet and Plasma's own default is Debian's purple one.
+// clock, with the first applications pinned; and the desktop itself carrying the owner's own wallpaper.
 //
 // Plasma expands this file into real containments when the look-and-feel is applied, which is the difference between
 // a panel Plasma owns and a hand-written appletsrc that only looked like one (measured 2026-12-16).
@@ -15,10 +14,12 @@ panel.addWidget("org.kde.plasma.systemtray")
 panel.addWidget("org.kde.plasma.digitalclock")
 
 // The desktop background: the owner's own image - a palm with Arabic calligraphy on dark grey - cropped to 16:10 and
-// 16:9 with the palm centred. The flat palette tone stays in the image as the fallback if the file is ever missing.
+// 16:9 with the palm centred. Color is the palette tone (#23262a, written as its three components), so that if the
+// image is ever missing Plasma paints our dark grey rather than falling back to Debian's purple.
 var desktops = desktopsForActivity(currentActivity())
 for (var i = 0; i < desktops.length; i++) {
     desktops[i].wallpaperPlugin = "org.kde.image"
     desktops[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"]
+    desktops[i].writeConfig("Color", "35,38,42")
     desktops[i].writeConfig("Image", "file:///usr/share/wallpapers/sakhr/sakhr-wall-1920x1080.jpg")
 }

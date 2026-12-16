@@ -166,19 +166,11 @@ if [ -f /usr/local/lib/sakhros/branding/sakhr/branding.desc ]; then
         sed -i 's|^branding:.*|branding: sakhr|' /etc/calamares/settings.conf
     fi
 fi
-# System-wide defaults, so a live user gets the Arabic session and our look without a first-run dialog.
-mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
-printf '%s\n' 'user-db:user' 'system-db:local' > /etc/dconf/profile/user
-cat > /etc/dconf/db/local.d/00-sakhros <<'DCONF'
-[org/gnome/desktop/interface]
-gtk-theme='Sakhr'
-color-scheme='prefer-dark'
-[org/gnome/shell]
-favorite-apps=['org.gnome.Nautilus.desktop','org.gnome.Terminal.desktop','org.gnome.Settings.desktop','org.gnome.Software.desktop','firefox-esr.desktop']
-[org/gnome/shell/extensions/user-theme]
-name='Sakhr'
-DCONF
-dconf update || true
+# No dconf database here. This block wrote a GNOME theme and GNOME favourites into /etc/dconf and called
+# `dconf update`. Two reasons it is gone: dconf is not installed in the chroot, so the call printed
+# "0100-sakhros-desktop.hook.chroot: 27: dconf: not found" in every build log, and nothing in a Plasma session
+# reads it - Plasma takes its theming from kdeglobals and the look-and-feel package. A config file nothing reads is
+# the same defect as a check that measures nothing.
 
 # The installer has to place its own window. On the 1280x800 walk of 2026-12-15 the Calamares summary page grew
 # taller than the screen and its footer buttons (رجوع / ثبّت / إلغاء) sat below the bottom edge: the image shipped no
@@ -485,7 +477,8 @@ check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /e
 check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applications.menu"
 check "the look-and-feel is applied on first login" "test -x /usr/local/bin/sakhros-first-login"
 check "the session applies our look-and-feel before the shell starts" "test -s /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh"
-check "the layout sets our flat tone as the wallpaper" "grep -q 'sakhr-flat.png' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
+check "the layout sets the owner's wallpaper"   "grep -q 'sakhr-wall-1920x1080.jpg' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
+check "the layout keeps the palette tone behind it" "grep -q 'Color.*35,38,42' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
 check "our splash is in the image"               "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/splash/Splash.qml"
 check "the mark is installed as the app icon"    "test -s /usr/share/icons/hicolor/256x256/apps/sakhros.png"
 check "os-release names our logo"                "grep -qx 'LOGO=sakhros' /etc/os-release"
