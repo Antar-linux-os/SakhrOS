@@ -42,9 +42,11 @@ images:
     # Calamares draws it in an 80x80 label at the top of the sidebar, so it is downscaled, never upscaled.
     productLogo:         "palm.png"
     productIcon:         "palm.png"
-    # The desktop's own artwork, 312x312, the emblem in grey on its black field: also unchanged from the
-    # Sakhr repository. It is small for this page; see README.md.
-    productWelcome:      "wallpaper.jpg"
+    # The welcome page is a white card, so the mark on it must be dark on transparent. wallpaper.jpg - the emblem
+    # on its black field - was used here and drew as a black rectangle pasted onto the page (installer frame,
+    # e5873b6 at 1280x800). palm-on-light.png is the same shape as palm.png, painted in the palette tone #23262a
+    # with the original alpha kept, so the palm sits on the page itself.
+    productWelcome:      "palm-on-light.png"
 
 style:
     SidebarBackground:        "#1c1e20"
