@@ -314,8 +314,12 @@ fi
 # The desktop is not left black while the owner chooses a wallpaper: a flat tone from our palette stands in, and
 # nothing else is used until he has seen a wallpaper and picked one. theme/sakhr/backgrounds/sakhr.jpg is in the tree
 # but is not referenced here, for that reason.
-mkdir -p /usr/share/wallpapers
+mkdir -p /usr/share/wallpapers/sakhr
 cp -f /usr/local/lib/sakhros/theme/sakhr/backgrounds/flat.png /usr/share/wallpapers/sakhr-flat.png 2>/dev/null || true
+# The owner's own wallpaper: a palm with Arabic calligraphy, cropped here to 16:10 and 16:9 with the palm centred.
+# Provenance is his to confirm before anything is published; the flat tone stays as the fallback.
+cp -f /usr/local/lib/sakhros/theme/sakhr/backgrounds/sakhr-wall-1280x800.jpg /usr/share/wallpapers/sakhr/ 2>/dev/null || true
+cp -f /usr/local/lib/sakhros/theme/sakhr/backgrounds/sakhr-wall-1920x1080.jpg /usr/share/wallpapers/sakhr/ 2>/dev/null || true
 # No hand-written panel layout. Measured on 2026-12-16: with a hand-written appletsrc the desktop drew a panel,
 # and once that file was removed plasmashell came up with no panel at all, so the file was not describing a panel
 # Plasma would build - it was the only thing holding one together, badly. The right way to ship the DeX panel is a
@@ -388,8 +392,17 @@ fi
 mkdir -p /usr/share/sddm/themes/breeze
 cat > /usr/share/sddm/themes/breeze/theme.conf.user <<'GREETER'
 [General]
-background=/usr/share/wallpapers/sakhr-flat.png
+background=/usr/share/wallpapers/sakhr/sakhr-wall-1920x1080.jpg
 GREETER
+
+# The lock screen gets the same image, so the three screens a person sees - boot, login, lock - carry one design.
+mkdir -p /etc/xdg
+cat > /etc/xdg/kscreenlockerrc <<'LOCK'
+[Greeter]
+WallpaperPlugin=org.kde.image
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/sakhr/sakhr-wall-1920x1080.jpg
+LOCK
 mkdir -p /etc/live/config.conf.d
 cat > /etc/live/config.conf.d/sakhros.conf <<'LIVECONF'
 LIVE_USERFULLNAME="مستخدم صخر"
@@ -451,7 +464,10 @@ check "the session runs software Qt"      "grep -q 'QT_QUICK_BACKEND=software' /
 check "the session starts plasma on X11"  "grep -q 'startplasma-x11' /usr/share/xsessions/plasma-sakhr.desktop"
 check "our colour scheme is in the image" "test -s /usr/share/color-schemes/Sakhr.colors"
 check "the stand-in wallpaper is present" "test -s /usr/share/wallpapers/sakhr-flat.png"
-check "the greeter uses our flat tone"           "grep -q 'background=/usr/share/wallpapers/sakhr-flat.png' /usr/share/sddm/themes/breeze/theme.conf.user"
+check "the greeter uses the owner's wallpaper"   "grep -q 'sakhr-wall-1920x1080.jpg' /usr/share/sddm/themes/breeze/theme.conf.user"
+check "the lock screen uses it too"              "grep -q 'sakhr-wall-1920x1080.jpg' /etc/xdg/kscreenlockerrc"
+check "the wallpapers are in the image"          "test -s /usr/share/wallpapers/sakhr/sakhr-wall-1920x1080.jpg && test -s /usr/share/wallpapers/sakhr/sakhr-wall-1280x800.jpg"
+check "the flat tone is kept as the fallback"    "test -s /usr/share/wallpapers/sakhr-flat.png"
 check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /etc/live/config.conf.d/sakhros.conf"
 check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applications.menu"
 check "the look-and-feel is applied on first login" "test -x /usr/local/bin/sakhros-first-login"

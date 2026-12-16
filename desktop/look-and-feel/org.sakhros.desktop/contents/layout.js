@@ -14,10 +14,11 @@ tasks.writeConfig("launchers", "applications:firefox-esr.desktop,applications:or
 panel.addWidget("org.kde.plasma.systemtray")
 panel.addWidget("org.kde.plasma.digitalclock")
 
-// The desktop background: our flat tone, in our palette, until the owner picks a wallpaper.
+// The desktop background: the owner's own image - a palm with Arabic calligraphy on dark grey - cropped to 16:10 and
+// 16:9 with the palm centred. The flat palette tone stays in the image as the fallback if the file is ever missing.
 var desktops = desktopsForActivity(currentActivity())
 for (var i = 0; i < desktops.length; i++) {
     desktops[i].wallpaperPlugin = "org.kde.image"
     desktops[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"]
-    desktops[i].writeConfig("Image", "file:///usr/share/wallpapers/sakhr-flat.png")
+    desktops[i].writeConfig("Image", "file:///usr/share/wallpapers/sakhr/sakhr-wall-1920x1080.jpg")
 }
