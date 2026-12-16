@@ -204,6 +204,22 @@ for entry in /usr/share/applications/calamares-install-debian.desktop /usr/share
         sed -i 's|^Exec=.*|Exec=/usr/local/bin/sakhr-installer|' "$entry"
     fi
 done
+
+# Read back what this hook wrote, the same way the Plasma hook does. A sed that matches nothing reports success and
+# changes nothing, and a desktop entry still pointing at Debian's wrapper would start an unplaced window.
+fail=0
+check() { if ! eval "$2" >/dev/null 2>&1; then echo "INSTALLER_ASSERT_FAILED: $1" >&2; fail=1; fi; }
+check "the installer launcher is in place"     "test -x /usr/local/bin/sakhr-installer"
+check "the launcher looks for a window manager by reading xprop" "grep -q '_NET_SUPPORTING_WM_CHECK' /usr/local/bin/sakhr-installer && grep -q 'window id' /usr/local/bin/sakhr-installer"
+check "the installer entry runs our launcher"  "grep -q '^Exec=/usr/local/bin/sakhr-installer' /usr/share/applications/calamares-install-debian.desktop"
+check "our Arabic catalogue is in the image"   "test -s /usr/share/calamares/lang/calamares_ar.qm"
+check "our branding is in place"               "test -s /etc/calamares/branding/sakhr/branding.desc"
+check "settings.conf points at our branding"   "grep -q '^branding: sakhr' /etc/calamares/settings.conf"
+if [ "$fail" -ne 0 ]; then
+    echo "STOP: the installer configuration did not land in the image; see INSTALLER_ASSERT_FAILED above" >&2
+    exit 1
+fi
+echo "INSTALLER_ASSERT=ok"
 HOOK
 chmod +x config/hooks/live/0100-sakhros-desktop.hook.chroot
 
@@ -370,6 +386,29 @@ fi
 # The greeter draws with the same software Qt backend, so it does not need GL either.
 mkdir -p /etc/environment.d
 printf 'QT_QUICK_BACKEND=software\n' > /etc/environment.d/50-sakhros-qt.conf
+
+# Read every file this hook wrote back out of the image and refuse to build if it does not say what we meant.
+# A sed that matches nothing reports success and changes nothing, which cost two builds on 2026-12-16: the image
+# shipped Session=plasma.desktop and started the Wayland session, and nothing anywhere said so. The assertion
+# belongs here, where the artefact is made, not in the walk, where it is only looked at.
+fail=0
+check() { if ! eval "$2" >/dev/null 2>&1; then echo "PLASMA_ASSERT_FAILED: $1" >&2; fail=1; fi; }
+check "sddm session is ours"              "grep -qx 'Session=plasma-sakhr' /etc/sddm.conf"
+check "sddm autologins the live user"     "grep -qx 'User=user' /etc/sddm.conf"
+check "our session file exists"           "test -s /usr/share/xsessions/plasma-sakhr.desktop"
+check "the session runs software Qt"      "grep -q 'QT_QUICK_BACKEND=software' /usr/share/xsessions/plasma-sakhr.desktop"
+check "the session starts plasma on X11"  "grep -q 'startplasma-x11' /usr/share/xsessions/plasma-sakhr.desktop"
+check "our colour scheme is in the image" "test -s /usr/share/color-schemes/Sakhr.colors"
+check "the stand-in wallpaper is present" "test -s /usr/share/wallpapers/sakhr-flat.png"
+check "the language survives pkexec"      "grep -qx 'LANG=ar_EG.UTF-8' /etc/environment"
+check "the installer launcher is present" "test -x /usr/local/bin/sakhr-installer"
+check "no gdm3 on a Plasma image"         "! dpkg -l gdm3 2>/dev/null | grep -q '^ii'"
+check "no gnome-session on a Plasma image" "! dpkg -l gnome-session 2>/dev/null | grep -q '^ii'"
+if [ "$fail" -ne 0 ]; then
+    echo "STOP: the Plasma configuration did not land in the image; see PLASMA_ASSERT_FAILED above" >&2
+    exit 1
+fi
+echo "PLASMA_ASSERT=ok"
 PLASMA
 chmod +x config/hooks/live/0110-sakhros-plasma.hook.chroot
 
