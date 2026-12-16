@@ -13,9 +13,10 @@
         "License": "GPL-2.0+",
         "Name": "ساعة صخر",
         "Name[en]": "SakhrOS Clock",
-        "Version": "0.1"
+        "Version": "0.2"
     },
     "X-Plasma-API": "declarativeappletscript",
-    "KPackageStructure": "Plasma/Applet",
-    "X-Plasma-MainScript": "ui/main.qml"
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml",
+    "KPackageStructure": "Plasma/Applet"
 }

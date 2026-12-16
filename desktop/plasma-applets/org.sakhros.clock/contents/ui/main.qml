@@ -5,13 +5,20 @@
 // in the containment). Rather than keep guessing at another widget's configuration, we ship the widget: one row, the
 // time only, and the digits written by this file so they are Arabic-Indic in an Arabic session and Latin otherwise.
 //
+// Measured on the b8ae315 image: the panel was ours and held this applet, and the applet drew nothing - an empty
+// circle where the time belongs. plasmashell said why, and it was not the drawing code:
+//   kf.plasma.quick: error when loading applet "org.sakhros.clock" - "This widget was written for an older unknown
+//   version of Plasma and is incompatible with Plasma 6."
+// Plasma 6 refuses an applet whose metadata does not declare its API version, so metadata.json now carries
+// X-Plasma-API-Minimum-Version 6.0, and the root here is PlasmoidItem, which is the shape Plasma 6 loads, instead of
+// a bare Item.
+//
 // The digits are mapped here rather than taken from Qt's locale data on purpose: Qt renders ar_EG times in Latin
 // digits on this image, which is the defect being fixed, so the mapping cannot be delegated back to it.
-import QtQuick 2.15
-import QtQuick.Layouts 1.15
-import org.kde.plasma.plasmoid 2.0
+import QtQuick
+import org.kde.plasma.plasmoid
 
-Item {
+PlasmoidItem {
     id: root
 
     readonly property var arabicDigits: ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"]
@@ -55,16 +62,14 @@ Item {
         onTriggered: root.now = new Date()
     }
 
-    Text {
-        id: clockText
-        anchors.centerIn: parent
+    compactRepresentation: Text {
         text: root.timeText()
         color: "#f7f8f9"
         font.pixelSize: 13
         verticalAlignment: Text.AlignVCenter
+        Layout.minimumWidth: implicitWidth + 12
+        Layout.preferredWidth: implicitWidth + 12
     }
 
-    Layout.minimumWidth: clockText.implicitWidth + 12
-    Layout.preferredWidth: clockText.implicitWidth + 12
-    Layout.minimumHeight: clockText.implicitHeight
+    fullRepresentation: compactRepresentation
 }

@@ -597,6 +597,7 @@ check "the wallpaper is applied on login"       "test -x /usr/local/bin/sakhros-
 check "Plasma formats time in Arabic"           "grep -qx 'LC_TIME=ar_EG.UTF-8' /etc/xdg/plasma-localerc"
 check "our own clock is in the image"           "test -s /usr/share/plasma/plasmoids/org.sakhros.clock/contents/ui/main.qml"
 check "the layout is where Plasma reads it"      "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layouts/org.kde.plasma.desktop-layout.js && test ! -e /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
+check "our clock declares the Plasma 6 API"    "grep -q 'X-Plasma-API-Minimum-Version' /usr/share/plasma/plasmoids/org.sakhros.clock/metadata.json"
 check "the layout uses our clock"               "grep -q 'org.sakhros.clock' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
 check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /etc/live/config.conf.d/sakhros.conf"
 check "the greeter gets an Arabic full name"     "test -x /lib/live/config/0035-sakhros-fullname && grep -q 'usermod -c' /lib/live/config/0035-sakhros-fullname"
