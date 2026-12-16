@@ -500,16 +500,24 @@ if [ -n "${DISPLAY:-}" ] && command -v matchbox-window-manager >/dev/null 2>&1 &
         sleep 1
     fi
 fi
+# Debian renamed its Calamares wrapper between releases: trixie has /usr/bin/calamares-install-debian, bookworm's
+# calamares-settings-debian has /usr/bin/install-debian. Run whichever exists, and the binary itself last.
 if [ -x /usr/bin/calamares-install-debian ]; then
     exec /usr/bin/calamares-install-debian "$@"
+fi
+if [ -x /usr/bin/install-debian ]; then
+    exec /usr/bin/install-debian "$@"
 fi
 exec /usr/bin/calamares "$@"
 LAUNCH
 chmod 0755 /usr/local/bin/sakhr-installer
-# Whichever entries this Debian's calamares package ships. bookworm's package has no
-# calamares-install-debian.desktop at all, and the assertion below named that file, so the light build stopped here
-# (run 49867246752) on a file that never existed. Rewrite every entry that is there, and fail if none is.
-for entry in /usr/share/applications/calamares*.desktop; do
+# Whichever entries this Debian ships, by the names it actually uses. Checked in the packages themselves on
+# 2026-12-16: trixie's calamares ships calamares-install-debian.desktop; bookworm's calamares ships
+# calamares.desktop (Exec: sh -c "pkexec calamares") and calamares-settings-debian ships install-debian.desktop
+# (Exec: install-debian). Naming only trixie's file stopped two light builds on a file that never existed there.
+set -- /usr/share/applications/calamares*.desktop \
+       /usr/share/applications/install-debian.desktop
+for entry in "$@"; do
     [ -f "$entry" ] || continue
     sed -i 's|^Exec=.*|Exec=/usr/local/bin/sakhr-installer|' "$entry"
 done
@@ -523,13 +531,21 @@ check "the launcher looks for a window manager by reading xprop" "grep -q '_NET_
 # At least one Calamares entry has to exist (or nothing in the menu starts the installer), and every one that
 # exists has to start our launcher, so a stale entry cannot bypass the window manager.
 entries_ok() {
-    set -- /usr/share/applications/calamares*.desktop
-    [ -f "$1" ] || return 1
+    set -- /usr/share/applications/calamares*.desktop \
+           /usr/share/applications/install-debian.desktop
+    found=0
     for e in "$@"; do
+        [ -f "$e" ] || continue
+        found=1
         grep -q '^Exec=/usr/local/bin/sakhr-installer' "$e" || return 1
     done
-    return 0
+    [ "$found" -eq 1 ]
 }
+# Say what is actually on disk when this fails, instead of only that it failed: two builds were spent guessing at
+# a file name.
+if ! entries_ok; then
+    echo "INSTALLER_DESKTOP_ENTRIES=$(ls /usr/share/applications/ 2>/dev/null | grep -iE 'calamares|debian' | tr '\n' ' ')" >&2
+fi
 check "the installer entry runs our launcher"  "entries_ok"
 check "our Arabic catalogue is in the image"   "test -s /usr/share/calamares/lang/calamares_ar.qm"
 check "our branding is in place"               "test -s /etc/calamares/branding/sakhr/branding.desc"
