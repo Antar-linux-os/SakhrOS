@@ -98,7 +98,9 @@ jobs:
       fail-fast: false
       matrix:
         # A dispatch naming one edition builds only that one; every push builds both.
-        edition: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.edition != 'both') && fromJSON(format('["{0}"]', github.event.inputs.edition)) || fromJSON('["home","light"]') }}
+        # A push builds the light edition only: the home edition is published and must not be rebuilt by
+        # accident. A dispatch can still ask for home, light or both.
+        edition: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.edition != 'both' && fromJSON(format('["{0}"]', github.event.inputs.edition)) || fromJSON('["home","light"]')) || fromJSON('["light"]') }}
     name: sakhr iso (${{ matrix.edition }})
     steps:
       - uses: actions/checkout@v4
