@@ -21,18 +21,32 @@ cd "$WORK"
 # has to be able to say which one it is without anyone reading the ISO's filename. `home` is the default so that a
 # build with no environment says the same thing it always did.
 EDITION=${SAKHR_EDITION:-home}
+# The light edition is 32-bit for the machine it is for (a Pentium 4 with 768 MB and a SiS 330). Debian 13 has no
+# i386 kernel at all - the trixie i386 Packages index contains zero linux-image-* packages - so 32-bit means Debian
+# 12, where linux-image-686 and linux-image-686-pae exist. Everything else in the edition follows from that: the
+# Calamares catalogue comes from the version bookworm actually ships (3.2.61, not 3.3.14), and the desktop is XFCE
+# rather than Plasma because Plasma 6 wants a machine this one is not.
 case "$EDITION" in
-    home)  EDITION_LABEL="Home";  ISO_VOLUME="SAKHROS_V01" ;;
-    light) EDITION_LABEL="Light"; ISO_VOLUME="SAKHROS_LIGHT" ;;
+    home)
+        EDITION_LABEL="Home"; ISO_VOLUME="SAKHROS_V01"
+        DISTRO=trixie;  ARCH=amd64
+        CALAMARES_TS_VERSION=v3.3.14
+        ;;
+    light)
+        EDITION_LABEL="Light"; ISO_VOLUME="SAKHROS_LIGHT"
+        DISTRO=bookworm; ARCH=i386
+        CALAMARES_TS_VERSION=v3.2.61
+        ;;
     *) echo "STOP: SAKHR_EDITION must be home or light, got '$EDITION'" >&2; exit 1 ;;
 esac
+say "== base $DISTRO/$ARCH, calamares catalogue $CALAMARES_TS_VERSION"
 say "== edition $EDITION ($EDITION_LABEL)"
 
 say "== live-build $(lb --version 2>/dev/null | head -1)"
 lb config noauto \
     --mode debian \
-    --distribution trixie \
-    --architectures amd64 \
+    --distribution "$DISTRO" \
+    --architectures "$ARCH" \
     --debian-installer false \
     --archive-areas "main contrib non-free-firmware" \
     --binary-images iso-hybrid \
@@ -182,7 +196,7 @@ LOCALECONF
 # `find / -name 'calamares_ar*.qm'` returns nothing - so every Arabic pixel in it came from upstream's embedded
 # 42.9%, and our 447 strings were compiled by nothing, because the build never called this script. It is called
 # here, and a build that cannot produce the .qm fails instead of shipping an image without one.
-CALAMARES_TS_VERSION=${CALAMARES_TS_VERSION:-v3.3.14}
+CALAMARES_TS_VERSION=${CALAMARES_TS_VERSION:-v3.3.14}   # set per edition above
 CALAMARES_TS=${TMPDIR:-/tmp}/calamares_ar_${CALAMARES_TS_VERSION}.ts
 say "== upstream Arabic catalogue $CALAMARES_TS_VERSION"
 if command -v curl >/dev/null 2>&1; then
@@ -767,6 +781,13 @@ fi
 echo "PLASMA_ASSERT=ok"
 PLASMA
 chmod +x config/hooks/live/0110-sakhros-plasma.hook.chroot
+# The Plasma hook is the home edition's desktop. The light edition is XFCE on a machine that cannot run Plasma 6,
+# so its own hook (0120-sakhros-xfce) does the equivalent job; leaving the Plasma one in would fail its assertions
+# on an image that has no Plasma to assert about.
+if [ "$EDITION" != home ]; then
+    rm -f config/hooks/live/0110-sakhros-plasma.hook.chroot
+    say "== plasma hook removed for the $EDITION edition"
+fi
 
 say "== lb build (this is the long part: debootstrap, then the chroot, then the squashfs)"
 # The exit status has to survive the pipe: a green job with no ISO is the defect class we keep hitting.
@@ -783,7 +804,7 @@ if [ -z "$ISO" ]; then
     exit 1
 fi
 # The filename is part of the edition marker: two ISOs from this repo must never be mistakable for each other.
-NEW_ISO="$WORK/SakhrOS-$EDITION-amd64.hybrid.iso"
+NEW_ISO="$WORK/SakhrOS-$EDITION-$ARCH.hybrid.iso"
 if [ "$ISO" != "$NEW_ISO" ]; then
     mv -f "$ISO" "$NEW_ISO"
     ISO=$NEW_ISO

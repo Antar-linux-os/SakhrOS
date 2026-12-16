@@ -161,7 +161,7 @@ jobs:
           ls -l /tmp/out/
           dpkg-deb -I /tmp/out/*.deb
           echo "SIS_DEB=$(ls /tmp/out/*.deb)"
-          echo "SIS_ARCH=${{ matrix.arch }}
+          echo "SIS_ARCH=${{ matrix.arch }}"
 
       - name: Upload what came out
         if: always()
