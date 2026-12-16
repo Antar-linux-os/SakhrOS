@@ -1,0 +1,33 @@
+--- a/src/modules/summary/SummaryPage.cpp
++++ b/src/modules/summary/SummaryPage.cpp
+@@ -23,6 +23,7 @@
+ #include "utils/Retranslator.h"
+ #include "viewpages/ExecutionViewStep.h"
+ 
++#include <QApplication>
+ #include <QBoxLayout>
+ #include <QLabel>
+ #include <QScrollArea>
+@@ -117,6 +118,22 @@
+ 
+         cDebug() << "Summary widget is larger than viewport, enlarge by" << enlarge << "to" << widgetSize;
+ 
++        // SakhrOS: never ask for more height than the screen has room for. The window
++        // itself is clamped to the desktop (CalamaresWindow::ensureSize), but this page
++        // keeps its full content height as a minimum, so the layout gives the footer row
++        // (Back / Next / Install) no room and it drops off the bottom of the screen.
++        // Measured on 1280x800: the page asked for 805 px on a 763 px desktop and the
++        // button row was cut off. Reserving the footer here makes the page scroll in its
++        // own QScrollArea instead of growing the window.
++        const int reservedForFrameAndButtons = 90;
++        const int room = QApplication::desktop()->availableGeometry( parent ).height() - reservedForFrameAndButtons;
++        if ( room > 0 && widgetSize.height() > room )
++        {
++            cDebug() << "Summary page asks for" << widgetSize.height() << "px, screen allows" << room
++                     << "-- capping, the page scrolls instead";
++            widgetSize.setHeight( room );
++        }
++
+         emit viewstep->ensureSize( widgetSize );  // Only expand height
+     }
+ }
