@@ -128,6 +128,7 @@ mkdir -p config/includes.chroot/etc
 cat > config/includes.chroot/etc/os-release <<'OSREL'
 PRETTY_NAME="SakhrOS 0.1 (pre)"
 NAME="SakhrOS"
+LOGO=sakhros
 VERSION="0.1 (pre) on Debian 13 (trixie)"
 VERSION_ID="13"
 VERSION_CODENAME=trixie
@@ -314,6 +315,18 @@ fi
 # The desktop is not left black while the owner chooses a wallpaper: a flat tone from our palette stands in, and
 # nothing else is used until he has seen a wallpaper and picked one. theme/sakhr/backgrounds/sakhr.jpg is in the tree
 # but is not referenced here, for that reason.
+# The mark the owner made: the palm on rock inside a circle. It is the canonical logo, lifted from his black
+# background to a transparent PNG at the sizes we need, plus a version on the palette tone for the places that
+# cannot do alpha. Nothing here is redrawn or recoloured beyond what transparency needs.
+for size in 16 24 32 48 64 128 256 512; do
+    dir=/usr/share/icons/hicolor/${size}x${size}/apps
+    mkdir -p "$dir"
+    cp -f /usr/local/lib/sakhros/branding/sakhr/mark/sakhr-mark-${size}.png "$dir/sakhros.png" 2>/dev/null || true
+done
+mkdir -p /usr/share/pixmaps
+cp -f /usr/local/lib/sakhros/branding/sakhr/mark/sakhr-mark-on-tone-256.png /usr/share/pixmaps/sakhros.png 2>/dev/null || true
+gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+
 mkdir -p /usr/share/wallpapers/sakhr
 cp -f /usr/local/lib/sakhros/theme/sakhr/backgrounds/flat.png /usr/share/wallpapers/sakhr-flat.png 2>/dev/null || true
 # The owner's own wallpaper: a palm with Arabic calligraphy, cropped here to 16:10 and 16:9 with the palm centred.
@@ -474,6 +487,9 @@ check "the look-and-feel is applied on first login" "test -x /usr/local/bin/sakh
 check "the session applies our look-and-feel before the shell starts" "test -s /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh"
 check "the layout sets our flat tone as the wallpaper" "grep -q 'sakhr-flat.png' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
 check "our splash is in the image"               "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/splash/Splash.qml"
+check "the mark is installed as the app icon"    "test -s /usr/share/icons/hicolor/256x256/apps/sakhros.png"
+check "os-release names our logo"                "grep -qx 'LOGO=sakhros' /etc/os-release"
+check "the installer branding carries the mark"  "test -s /etc/calamares/branding/sakhr/palm.png"
 check "the splash carries our mark"              "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/splash/palm.png"
 check "our look-and-feel package is in the image" "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
 check "accounts use our look-and-feel"           "grep -q 'LookAndFeelPackage=org.sakhros.desktop' /etc/skel/.config/kdeglobals"
