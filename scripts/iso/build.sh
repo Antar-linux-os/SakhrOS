@@ -129,6 +129,27 @@ fi
 # way the home build's own frames show it. Written as files rather than set by clicking, so a build either lands
 # them or fails.
 if [ "$EDITION" = light ]; then
+    # Colloid, the icon theme he chose ("خلينا ف الأخير colloid", 2026-12-16 20:44) and said the colour of does not
+    # matter. Debian packages no Colloid, so upstream's source is vendored at a pinned commit and unpacked by the
+    # desktop hook. GPL-3.0: the licence text and the source address travel into the image with it.
+    # The hash is GitHub's archive of that commit. If GitHub ever regenerates the archive this build stops instead of
+    # shipping a different theme than the one reviewed.
+    COLLOID_COMMIT=ceac6608ecd0e40025cbc2ebbd32bf0e0f4ebc6a
+    COLLOID_SHA256=3f731f9f13b1c1403893561ff92adec7b3ab07c5495f55c78c111b07a10a296e
+    COLLOID_TARBALL=${TMPDIR:-/tmp}/colloid-icon-theme-$COLLOID_COMMIT.tar.gz
+    if [ ! -s "$COLLOID_TARBALL" ]; then
+        curl -fsSL -o "$COLLOID_TARBALL" \
+            "https://github.com/vinceliuice/Colloid-icon-theme/archive/$COLLOID_COMMIT.tar.gz" \
+            || { say "STOP: could not download the Colloid icon theme"; exit 1; }
+    fi
+    echo "$COLLOID_SHA256  $COLLOID_TARBALL" | sha256sum -c - >/dev/null \
+        || { say "STOP: the Colloid tarball does not match the pinned hash"; exit 1; }
+    mkdir -p config/includes.chroot/usr/local/lib/sakhros
+    cp -f "$COLLOID_TARBALL" config/includes.chroot/usr/local/lib/sakhros/colloid-icon-theme.tar.gz
+    say "== colloid icon theme $COLLOID_COMMIT vendored, sha256 verified"
+fi
+
+if [ "$EDITION" = light ]; then
     mkdir -p config/hooks/live
     cat > config/hooks/live/0130-sakhros-xfce.hook.chroot <<'XFCE'
 #!/bin/sh
@@ -177,7 +198,7 @@ for f in /etc/gtk-3.0/settings.ini /etc/xdg/gtk-3.0/settings.ini; do
     cat > "$f" <<'GTK'
 [Settings]
 gtk-theme-name=sakhr
-gtk-icon-theme-name=breeze
+gtk-icon-theme-name=Colloid-Dark
 gtk-font-name=Noto Sans Arabic 10
 gtk-application-prefer-dark-theme=true
 gtk-cursor-theme-name=Adwaita
@@ -291,7 +312,7 @@ cat > /etc/lightdm/lightdm-gtk-greeter.conf <<'GREETER'
 [greeter]
 background=/usr/share/backgrounds/sakhros.jpg
 theme-name=sakhr
-icon-theme-name=breeze
+icon-theme-name=Colloid-Dark
 font-name=Noto Sans Arabic 11
 indicators=~host;~spacer;~clock;~spacer;~session;~power
 clock-format=%H:%M
@@ -325,6 +346,26 @@ printf '%s %s\n' "$out" "$ap"
 CLOCK
 chmod 755 /usr/local/bin/sakhros-clock
 
+# Colloid, the icon theme he chose. Only the dark variant is kept: the other two upstream installs alongside it cost
+# 55 MB of image and the desktop never asks for them.
+COLLOID_TARBALL=/usr/local/lib/sakhros/colloid-icon-theme.tar.gz
+if [ -f "$COLLOID_TARBALL" ]; then
+    rm -rf /tmp/colloid && mkdir -p /tmp/colloid
+    tar xzf "$COLLOID_TARBALL" -C /tmp/colloid
+    ( cd /tmp/colloid/Colloid-icon-theme-*/ && bash ./install.sh -t default -s default -d /usr/share/icons >/dev/null )
+    rm -rf /usr/share/icons/Colloid /usr/share/icons/Colloid-Light
+    mkdir -p /usr/share/doc/colloid-icon-theme
+    cp /tmp/colloid/Colloid-icon-theme-*/LICENSE /usr/share/doc/colloid-icon-theme/copyright
+    cat > /usr/share/doc/colloid-icon-theme/SOURCE <<'SRC'
+Colloid icon theme, GPL-3.0-or-later.
+Upstream: https://github.com/vinceliuice/Colloid-icon-theme
+Vendored at commit ceac6608ecd0e40025cbc2ebbd32bf0e0f4ebc6a, unpacked at build time by
+scripts/iso/build.sh; only the Colloid-Dark variant is installed. The source of that commit is
+the tarball named above, obtainable from the upstream address.
+SRC
+    rm -rf /tmp/colloid
+fi
+
 check "our theme is installed"              "test -s /usr/share/themes/sakhr/gtk-3.0/gtk.css"
 # No blanking and no DPMS: on the 2026-12-16 walk the live desktop went to "Display output is not active" after a
 # minute of no input, which reads as a dead machine, and on the machine this edition is for it would look worse.
@@ -346,6 +387,11 @@ check "the panel clock plugin is installed"  "ls /usr/lib/*/xfce4/panel/plugins/
 check "our clock prints Arabic-Indic digits" "sh /usr/local/bin/sakhros-clock | grep -q '[٠-٩]'"
 check "the panel carries no second clock"    "[ \$(grep -c 'value=\"clock\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 0 ]"
 check "the desktop paints our wallpaper"    "grep -q '/usr/share/backgrounds/sakhros.jpg' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+check "the Colloid theme is in the image"     "test -s /usr/share/icons/Colloid-Dark/index.theme"
+check "the Colloid licence travels with it"  "test -s /usr/share/doc/colloid-icon-theme/copyright"
+check "only the dark Colloid variant ships"  "[ ! -d /usr/share/icons/Colloid-Light ]"
+check "GTK draws with Colloid"               "grep -qx 'gtk-icon-theme-name=Colloid-Dark' /etc/gtk-3.0/settings.ini"
+check "the greeter draws with Colloid"       "grep -qx 'icon-theme-name=Colloid-Dark' /etc/lightdm/lightdm-gtk-greeter.conf"
 check "GTK uses our theme and Arabic font"  "grep -qx 'gtk-theme-name=sakhr' /etc/gtk-3.0/settings.ini && grep -qx 'gtk-font-name=Noto Sans Arabic 10' /etc/gtk-3.0/settings.ini"
 check "the greeter autologins the live user" "grep -qx 'autologin-user=user' /etc/lightdm/lightdm.conf"
 check "the greeter paints our wallpaper"    "grep -qx 'background=/usr/share/backgrounds/sakhros.jpg' /etc/lightdm/lightdm-gtk-greeter.conf"
