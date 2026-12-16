@@ -1,0 +1,8 @@
+# Overlay entries in scripts/installer/ar-flow.ts with no counterpart in this Calamares version's UI text.
+# ar-flow.ts carries both versions' wording where the two word a line differently, so that one overlay serves
+# the home edition (3.3.14) and the light edition (3.2.61). This file lists what 3.3.14 does not have.
+# The merge fails on any unplaced entry NOT on this list, and on a listed entry that turns out placeable, so
+# this file cannot silently outlive the version it describes.
+#
+# format: context<TAB>source
+Config	Set timezone to %1/%2.

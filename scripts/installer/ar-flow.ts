@@ -396,6 +396,21 @@
       <source>Set timezone to %1.</source>
       <translation>تعيين المنطقة الزمنية إلى %1.</translation>
     </message>
+    <!-- bookworm's 3.2.61 names both the region and the zone. -->
+    <message>
+      <source>Set timezone to %1/%2.</source>
+      <translation>تعيين المنطقة الزمنية إلى %1/%2.</translation>
+    </message>
+    <!-- The two lines under the map on the location page, and again on the summary page. Upstream leaves both
+         unfinished in every version, so they were the English text a person reads while choosing a country. -->
+    <message>
+      <source>The system language will be set to %1.</source>
+      <translation>ستكون لغة النظام %1.</translation>
+    </message>
+    <message>
+      <source>The numbers and dates locale will be set to %1.</source>
+      <translation>سيكون إقليم الأرقام والتواريخ %1.</translation>
+    </message>
     <message>
       <source>Keyboard model has been set to %1.</source>
       <translation>تم تعيين طراز لوحة المفاتيح إلى %1.</translation>
@@ -439,6 +454,47 @@
     <message>
       <source>Set flags on new partition to &lt;strong&gt;%1&lt;/strong&gt;</source>
       <translation>تعيين علامات القسم الجديد إلى &lt;strong&gt;%1&lt;/strong&gt;</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>Calamares::ViewManager</name>
+    <!-- Upstream translates the main window's Install button as "&amp;ثبت", which is the imperative "record!"
+         rather than the noun for installing. -->
+    <message>
+      <source>&amp;Install</source>
+      <translation>&amp;تثبيت</translation>
+    </message>
+    <!-- The last page's button. Upstream leaves it empty in 3.2.61, so the button read English "&amp;Done". -->
+    <message>
+      <source>&amp;Done</source>
+      <translation>&amp;إنهاء</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>Calamares::ExecutionViewStep</name>
+    <message>
+      <source>Install</source>
+      <translation>تثبيت</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>FinishedViewStep</name>
+    <!-- The step's own name in the sidebar and on the last page. Upstream says "أنهِ" (finish! as a command),
+         which the sidebar draws as "أنه"; إنهاء is the plain noun. -->
+    <message>
+      <source>Finish</source>
+      <translation>إنهاء</translation>
+    </message>
+  </context>
+
+  <context>
+    <name>FinishedQmlViewStep</name>
+    <message>
+      <source>Finish</source>
+      <translation>إنهاء</translation>
     </message>
   </context>
 
