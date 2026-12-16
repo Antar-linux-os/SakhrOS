@@ -130,6 +130,16 @@ cat > /etc/xdg/plasma-localerc <<'PLOCALE'
 LANG=ar_EG.UTF-8
 LC_TIME=ar_EG.UTF-8
 PLOCALE
+# The live session must not lock itself while the installer runs. Measured on dbdc933: the session auto-locked
+# after a few idle minutes during a 30-minute install, the live user has no password, and the lock screen would
+# not let anyone past it, so the installer sat behind a lock screen nobody could open (frames w27-w31.png). The
+# live user keeps no password on purpose: a password nobody was told is worse than no lock.
+cat > /etc/xdg/kscreenlockerrc <<'KLOCKER'
+[Daemon]
+Autolock=false
+Timeout=0
+LockOnResume=false
+KLOCKER
 LOCALE
 chmod +x config/hooks/live/0050-sakhros-locale.hook.chroot
 
@@ -619,6 +629,7 @@ check "the wallpapers are in the image"          "test -s /usr/share/wallpapers/
 check "the flat tone is kept as the fallback"    "test -s /usr/share/wallpapers/sakhr-flat.png"
 check "the wallpaper is applied on login"       "test -x /usr/local/bin/sakhros-wallpaper && test -s /etc/xdg/autostart/sakhros-wallpaper.desktop"
 check "Plasma formats time in Arabic"           "grep -qx 'LC_TIME=ar_EG.UTF-8' /etc/xdg/plasma-localerc"
+check "the live session does not auto-lock"     "grep -qx 'Autolock=false' /etc/xdg/kscreenlockerrc && grep -qx 'Timeout=0' /etc/xdg/kscreenlockerrc"
 check "our own clock is in the image"           "test -s /usr/share/plasma/plasmoids/org.sakhros.clock/contents/ui/main.qml"
 check "the layout is where Plasma reads it"      "test -s /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layouts/org.kde.plasma.desktop-layout.js && test ! -e /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layout.js"
 check "our clock declares the Plasma 6 API"    "grep -q 'X-Plasma-API-Minimum-Version' /usr/share/plasma/plasmoids/org.sakhros.clock/metadata.json"

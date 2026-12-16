@@ -198,3 +198,22 @@ emulated CPU was given SSSE3 (`-cpu max`), run 49382558028. Waydroid's own check
 **Can we work around it?** No, not for Android applications. The floor is real. What we can do is detect
 it first: `scripts/preflight.sh` reports `CPU_SSSE3=no` and the Android gate fails with that reason, and
 the first-run message is written for a person, in Arabic. Issues #23 and #24.
+
+---
+
+## 16. The installer's log button reads "Toggle log" in English
+
+**Constraint.** The execution page's log button is created with the literal string `"Toggle log"` and no
+`tr()` call, so no translation catalogue is consulted and no `.qm` can change it.
+
+**What it means.** One English label in an otherwise Arabic installer, beside the progress bar. It is a
+known wart, not a bug we can fix from our side.
+
+**Where it comes from.** Calamares v3.3.14, `src/libcalamaresui/viewpages/ExecutionViewStep.cpp` line 104:
+`toolBar->addAction( icon, "Toggle log" )`. Our own Arabic catalogue cannot reach a string that never
+entered a catalogue; the overlay that covers the rest of the flow is `scripts/installer/ar-flow.ts`.
+
+**Can we work around it?** Only by patching Calamares and building it ourselves instead of using Debian's
+package. One toolbar action does not justify carrying a fork, so for 0.1 the label stays English and the
+fix belongs upstream. The same call sets the button's icon from the theme, so the control is still
+recognisable without reading it.
