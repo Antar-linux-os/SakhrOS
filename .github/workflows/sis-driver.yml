@@ -56,7 +56,11 @@ jobs:
         run: |
           set -eux
           mkdir -p /tmp/out
-          docker run --rm --platform linux/386 \
+          # seccomp=unconfined: 32-bit binaries on a 64-bit kernel can be refused the legacy socket syscalls by
+          # Docker's default profile, which shows up as apt being unable to resolve anything ("Temporary failure
+          # resolving 'deb.debian.org'", then "Unable to locate package" for every name) rather than as a syscall
+          # error. Measured on runs 49858438261 and 49860776257.
+          docker run --rm --platform linux/386 --security-opt seccomp=unconfined \
             -v "$PWD":/src -w /src -v /tmp/out:/out \
             debian:bookworm \
             sh -c 'apt-get update && sh scripts/sis/build-deb.sh xlibre-xf86-video-sis-0.12.0.3 i386'
