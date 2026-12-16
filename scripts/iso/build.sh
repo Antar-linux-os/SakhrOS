@@ -508,10 +508,30 @@ chmod 0644 /etc/xdg/plasma-workspace/env/sakhros-lookandfeel.sh
 mkdir -p /usr/local/bin /etc/xdg/autostart
 cat > /usr/local/bin/sakhros-first-login <<'FIRST'
 #!/bin/sh
+# Apply our look-and-feel once, and only claim it once it has actually applied.
+#
+# The previous version swallowed the command's failure with "|| true" and wrote the marker regardless. On the 89b2d31
+# image that is exactly what happened: the marker existed, and the panel was still Plasma's own default - a pager and
+# a show-desktop widget our layout never adds, and Plasma's digitalclock in the tray corner - which is why the clock
+# config, the wallpaper from layout.js and the panel all failed to take. A marker that records an attempt rather than
+# a result is the same defect as a check that measures nothing.
 MARK="$HOME/.config/sakhros-lookandfeel-applied"
 [ -e "$MARK" ] && exit 0
-plasma-apply-lookandfeel -a org.sakhros.desktop >/dev/null 2>&1 || true
-mkdir -p "$HOME/.config" && : > "$MARK"
+LOG="$HOME/.cache/sakhros-lookandfeel.log"
+mkdir -p "$HOME/.cache"
+i=0
+while [ "$i" -lt 60 ]; do
+    if plasma-apply-lookandfeel -a org.sakhros.desktop >>"$LOG" 2>&1; then
+        mkdir -p "$HOME/.config"
+        : > "$MARK"
+        exit 0
+    fi
+    i=$((i+1))
+    sleep 1
+done
+# No marker: the next login tries again, and the log says why.
+echo "sakhros-first-login: look-and-feel did not apply after 60 attempts" >>"$LOG"
+exit 1
 FIRST
 chmod 0755 /usr/local/bin/sakhros-first-login
 cat > /etc/xdg/autostart/sakhros-first-login.desktop <<'FIRSTD'
