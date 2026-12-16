@@ -17,6 +17,10 @@ on:
     paths:
       - 'iso/**'
       - 'scripts/iso/**'
+      # The installer scripts are copied into the image and the Arabic catalogue is built from them, so a change
+      # there changes the image. Missing this cost a cycle: the catalogue fix that unblocked the light edition was
+      # pushed to scripts/installer/ and started no build at all.
+      - 'scripts/installer/**'
       # The image is not only iso/: build.sh copies these three trees into it, and the desktop panel, the clock
       # plasmoid and the branding all live here. With the filter narrow, a fix to the clock plasmoid changed nothing
       # in any image until someone happened to touch scripts/iso as well (measured 2026-12-16: commit 1cf8363 fixed
