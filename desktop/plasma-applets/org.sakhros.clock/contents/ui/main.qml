@@ -13,6 +13,9 @@
 // X-Plasma-API-Minimum-Version 6.0, and the root here is PlasmoidItem, which is the shape Plasma 6 loads, instead of
 // a bare Item.
 //
+// Measured on the 4dc997b desktop frame: the time read ٤:١٥ and the meridiem marker was clipped at the panel's
+// right edge, because the slot was only 12px wider than the text. The padding is 30px so the marker has room.
+//
 // The digits are mapped here rather than taken from Qt's locale data on purpose: Qt renders ar_EG times in Latin
 // digits on this image, which is the defect being fixed, so the mapping cannot be delegated back to it.
 import QtQuick
@@ -68,8 +71,8 @@ PlasmoidItem {
         color: "#f7f8f9"
         font.pixelSize: 13
         verticalAlignment: Text.AlignVCenter
-        Layout.minimumWidth: implicitWidth + 12
-        Layout.preferredWidth: implicitWidth + 12
+        Layout.minimumWidth: implicitWidth + 30
+        Layout.preferredWidth: implicitWidth + 30
     }
 
     fullRepresentation: compactRepresentation

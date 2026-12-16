@@ -458,9 +458,13 @@ GREETER
 # domain, and its Arabic renders "Sleep" as "لم", which is not a word (greeter frame of the 6d3c431 image at
 # 1280x800). We do not control that catalogue, so the four labels are written as Arabic literals in the theme we ship:
 # تعليق for Sleep, أعد التشغيل for Restart, أطفئ for Shut Down, مستخدمون آخرون for Other….
+# Measured on the 4dc997b greeter frame: Sleep still read "لم". The replacement looked for i18nd(...) but the theme
+# calls i18ndc("plasma-desktop-sddm-theme", "Suspend to RAM", "Sleep") - a context argument the pattern did not have,
+# so it matched nothing and the label fell through to the catalogue. The other three render correctly from the
+# catalogue on their own, which is why only this one needed the literal. Asserted after the edit, below.
 if [ -f /usr/share/sddm/themes/breeze/Main.qml ]; then
     sed -i \
-      -e 's|i18nd("plasma-desktop-sddm-theme", "Sleep")|"تعليق"|' \
+      -e 's|i18ndc("plasma-desktop-sddm-theme", "Suspend to RAM", "Sleep")|"تعليق"|g' \
       -e 's|i18nd("plasma-desktop-sddm-theme", "Restart")|"أعد التشغيل"|' \
       -e 's|i18nd("plasma-desktop-sddm-theme", "Shut Down")|"أطفئ"|' \
       -e 's|i18ndc("plasma-desktop-sddm-theme", "For switching to a username and password prompt", "Other…")|"مستخدمون آخرون"|' \
@@ -600,6 +604,7 @@ check "the layout is where Plasma reads it"      "test -s /usr/share/plasma/look
 check "our clock declares the Plasma 6 API"    "grep -q 'X-Plasma-API-Minimum-Version' /usr/share/plasma/plasmoids/org.sakhros.clock/metadata.json"
 check "the layout uses our clock"               "grep -q 'org.sakhros.clock' /usr/share/plasma/look-and-feel/org.sakhros.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
 check "the live account is named in Arabic"      "grep -q 'LIVE_USERFULLNAME' /etc/live/config.conf.d/sakhros.conf"
+check "the greeter says تعليق, not لم"        "! grep -q '\"Suspend to RAM\", \"Sleep\"' /usr/share/sddm/themes/breeze/Main.qml && grep -q 'تعليق' /usr/share/sddm/themes/breeze/Main.qml"
 check "the greeter gets an Arabic full name"     "test -x /lib/live/config/0035-sakhros-fullname && grep -q 'usermod -c' /lib/live/config/0035-sakhros-fullname"
 check "the launcher's menu file exists"          "test -e /etc/xdg/menus/applications.menu"
 check "the look-and-feel is applied on first login" "test -x /usr/local/bin/sakhros-first-login"
