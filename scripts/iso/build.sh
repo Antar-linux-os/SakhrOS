@@ -231,8 +231,11 @@ cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
       </property>
     </property>
     <!-- An expanding separator pushes the tray and the clock to the trailing edge, the way the home panel has them,
-         instead of letting them sit next to the launchers on the left. -->
-    <property name="plugin-8" type="string" value="separator">
+         instead of letting them sit next to the launchers on the left. Its settings go in their own "empty" property:
+         nested inside the string property the whole panel channel failed to load and the screen had no bar at all
+         (measured 2026-12-16 on the aa1ada5 image, and the corrected form was then proven by frame on that guest). -->
+    <property name="plugin-8" type="string" value="separator"/>
+    <property name="plugin-8" type="empty">
       <property name="expand" type="bool" value="true"/>
       <property name="style" type="uint" value="0"/>
     </property>
