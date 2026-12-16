@@ -44,7 +44,54 @@ permissions:
   contents: read
 
 jobs:
+  # The light edition's installer is our own build of Calamares, because two defects live in Calamares' source
+  # and cannot be reached from branding or a config key:
+  #   - the summary page asks for more height than a 1280x800 screen has, so the footer row falls off the bottom
+  #     (patches/0002-summary-footer-fits-screen.patch);
+  #   - the first page's Back / Next / Cancel are looked up in a translation context no catalogue carries, so the
+  #     welcome page shows English until the first view change (patches/0003-footer-buttons-from-the-catalogue.patch).
+  # The image is bookworm i386, so the .deb is built in a bookworm i386 chroot: i386 binaries run on the amd64
+  # runner as they are, no emulation involved. The version carries +sakhr1 so it is newer than the archive's
+  # 3.2.61-1+b1 and live-build actually replaces it.
+  calamares-deb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    name: calamares 3.2.61 patched (bookworm i386)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the patched Calamares in a bookworm i386 chroot
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends debootstrap
+          sudo debootstrap --arch=i386 --variant=minbase --include=ca-certificates bookworm /chroot http://deb.debian.org/debian
+          sudo cp /etc/resolv.conf /chroot/etc/resolv.conf
+          printf 'deb http://deb.debian.org/debian bookworm main\ndeb-src http://deb.debian.org/debian bookworm main\n' | sudo tee /chroot/etc/apt/sources.list
+          sudo mkdir -p /chroot/src /chroot/repo
+          sudo mount --bind "$PWD" /chroot/repo
+          sudo chroot /chroot /bin/sh -c 'apt-get update && apt-get install -y --no-install-recommends build-essential dpkg-dev fakeroot devscripts ca-certificates'
+          sudo chroot /chroot /bin/sh -c 'cd /src && apt-get source calamares'
+          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && for p in /repo/scripts/installer/patches/0002-summary-footer-fits-screen.patch /repo/scripts/installer/patches/0003-footer-buttons-from-the-catalogue.patch; do patch -p1 --batch < "$p"; done'
+          # The patches must be visible in the source that is built, not only applied and forgotten.
+          sudo chroot /chroot /bin/sh -c 'grep -n "Calamares::ViewManager" /src/calamares-3.2.61/src/calamares/CalamaresWindow.cpp | head'
+          sudo chroot /chroot /bin/sh -c 'grep -n "reservedForFrameAndButtons" /src/calamares-3.2.61/src/modules/summary/SummaryPage.cpp | head'
+          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && apt-get build-dep -y calamares'
+          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && dch --newversion 3.2.61-1+sakhr1 --distribution bookworm "SakhrOS: the summary footer stays on a 1280x800 screen, and the first page buttons come from the catalogue."'
+          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -b -uc -us -j2'
+          mkdir -p deb
+          sudo cp /chroot/src/calamares_*_i386.deb deb/
+          ls -l deb/
+
+      - name: Upload the .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: calamares-patched-i386
+          path: deb/*.deb
+          if-no-files-found: error
+
   iso:
+    needs: calamares-deb
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -55,6 +102,23 @@ jobs:
     name: sakhr iso (${{ matrix.edition }})
     steps:
       - uses: actions/checkout@v4
+
+      # The patched Calamares goes into the pool live-build installs after the package lists, the same way the SiS
+      # driver does. Without it the image keeps the archive's own Calamares and both defects stay.
+      - name: Take the patched Calamares
+        uses: actions/download-artifact@v4
+        with:
+          name: calamares-patched-i386
+          path: deb
+
+      - name: Put the patched Calamares in the light edition's pool
+        run: |
+          set -euxo pipefail
+          ls -l deb/
+          if [ "${{ matrix.edition }}" = light ]; then
+            cp deb/calamares_*_i386.deb iso/packages/
+            ls -l iso/packages/
+          fi
 
       - name: Build the ISO in a privileged Debian trixie container
         run: |
