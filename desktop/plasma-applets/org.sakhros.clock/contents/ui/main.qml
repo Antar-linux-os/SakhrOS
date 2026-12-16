@@ -16,6 +16,7 @@
 // The digits are mapped here rather than taken from Qt's locale data on purpose: Qt renders ar_EG times in Latin
 // digits on this image, which is the defect being fixed, so the mapping cannot be delegated back to it.
 import QtQuick
+import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 
 PlasmoidItem {
