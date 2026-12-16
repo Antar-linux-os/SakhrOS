@@ -1,0 +1,39 @@
+--- a/src/calamares/CalamaresWindow.cpp
++++ b/src/calamares/CalamaresWindow.cpp
+@@ -188,10 +188,17 @@
+     bottomLayout->addStretch();
+ 
+     // Create buttons and sets an initial icon; the icons may change
++    //
++    // SakhrOS: the initial text is looked up in the Calamares::ViewManager context, the one the
++    // catalogue actually carries (ViewManager.cpp uses tr( "&Next" ) and friends, and the Arabic
++    // .ts has &Next -> &التالي, &Back -> &رجوع, &Cancel -> &إلغاء there). Asking with the
++    // CalamaresWindow context finds nothing in any language, so the first page showed English
++    // buttons until the first view change replaced their text. Measured on the light ISO: the
++    // welcome page read Cancel / Next / Back and every later page was Arabic.
+     {
+         auto* back
+             = new QPushButton( getButtonIcon( QStringLiteral( "go-previous" ) ),
+-                               QCoreApplication::translate( CalamaresWindow::staticMetaObject.className(), "&Back" ),
++                               QCoreApplication::translate( "Calamares::ViewManager", "&Back" ),
+                                navigation );
+         back->setObjectName( "view-button-back" );
+         back->setEnabled( viewManager->backEnabled() );
+@@ -207,7 +214,7 @@
+     {
+         auto* next
+             = new QPushButton( getButtonIcon( QStringLiteral( "go-next" ) ),
+-                               QCoreApplication::translate( CalamaresWindow::staticMetaObject.className(), "&Next" ),
++                               QCoreApplication::translate( "Calamares::ViewManager", "&Next" ),
+                                navigation );
+         next->setObjectName( "view-button-next" );
+         next->setEnabled( viewManager->nextEnabled() );
+@@ -224,7 +231,7 @@
+     {
+         auto* quit
+             = new QPushButton( getButtonIcon( QStringLiteral( "dialog-cancel" ) ),
+-                               QCoreApplication::translate( CalamaresWindow::staticMetaObject.className(), "&Cancel" ),
++                               QCoreApplication::translate( "Calamares::ViewManager", "&Cancel" ),
+                                navigation );
+         quit->setObjectName( "view-button-cancel" );
+         QObject::connect( quit, &QPushButton::clicked, viewManager, &Calamares::ViewManager::quit );
