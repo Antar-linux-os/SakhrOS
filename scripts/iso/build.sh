@@ -236,16 +236,21 @@ mkdir -p /etc/sddm.conf.d
 cat > /etc/sddm.conf.d/10-sakhros.conf <<'SDDM'
 [Autologin]
 User=user
-# SDDM names a session by its file name without the .desktop suffix. With "plasma-sakhr.desktop" it found no such
-# session and fell back to the default, which on this image is Plasma's Wayland session: measured on the 64ebacf
-# image, where kwin_wayland_wrapper started, asked for GL, and left a black screen with plasmashell not running.
-Session=plasma-sakhr
 Relogin=false
 [Theme]
 Current=breeze
 [General]
 Numlock=on
 SDDM
+# Debian ships /etc/sddm.conf with "Session=plasma.desktop", which is Plasma's Wayland session, and SDDM reads that
+# file after the conf.d directory, so it wins over anything written there. Measured on the b391b8e image: with the
+# session set only in conf.d, sddm logged "Starting Wayland user session ... startplasma-wayland" and left a black
+# screen. Editing /etc/sddm.conf on the running guest made the same image start "X11 session ... startplasma-x11".
+if [ -f /etc/sddm.conf ]; then
+    sed -i 's|^Session=.*|Session=plasma-sakhr|' /etc/sddm.conf
+else
+    printf 'Session=plasma-sakhr\n' > /etc/sddm.conf
+fi
 
 # The lightening, as defaults for every account: compositing off (there is no GPU to composite on under emulation),
 # animation durations at zero, file indexing off, and no KDE PIM anywhere in the package list.
