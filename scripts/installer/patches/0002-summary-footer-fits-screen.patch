@@ -1,14 +1,16 @@
 --- a/src/modules/summary/SummaryPage.cpp
 +++ b/src/modules/summary/SummaryPage.cpp
-@@ -23,6 +23,7 @@
+@@ -23,7 +23,9 @@
  #include "utils/Retranslator.h"
  #include "viewpages/ExecutionViewStep.h"
  
 +#include <QApplication>
  #include <QBoxLayout>
++#include <QDesktopWidget>
  #include <QLabel>
  #include <QScrollArea>
-@@ -117,6 +118,22 @@
+ 
+@@ -117,6 +119,22 @@
  
          cDebug() << "Summary widget is larger than viewport, enlarge by" << enlarge << "to" << widgetSize;
  
