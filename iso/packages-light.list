@@ -61,9 +61,14 @@ gettext-base
 
 # The installer, and everything the install path itself needs - the same list the home edition proved by walking
 # it, with the UEFI binary for 32-bit firmware in place of the amd64 one.
+#   rsync           - unpackfs runs unsquashfs first, then rsync to copy the tree onto the target. Without it the
+#                     install stops at unpackfs with "rsync failed with error code 127" (127 = command not found)
+#                     after the partitions are already created. Measured on 2026-12-16 in the live session:
+#                     `which rsync` printed nothing; installing rsync there let the same walk proceed.
 calamares
 calamares-settings-debian
 squashfs-tools
+rsync
 grub2-common
 grub-pc-bin
 grub-efi-ia32-bin

@@ -65,7 +65,11 @@ calamares-settings-debian
 #                     "The password fails the dictionary check - error loading dictionary" and Next stays disabled
 #   user-setup      - live-config creates the live account with it; without it the image has no console login at all
 #                     and SDDM's autologin is the only way in (apt-recommends is off, so it is not pulled in)
+#   rsync           - unpackfs copies the unsquashed tree onto the target with rsync; without it the install stops
+#                     with "rsync failed with error code 127". It was present here only through some other package's
+#                     dependency closure, which is why the home walk passed; nothing asked for it by name.
 squashfs-tools
+rsync
 grub2-common
 grub-pc-bin
 grub-efi-amd64-bin
