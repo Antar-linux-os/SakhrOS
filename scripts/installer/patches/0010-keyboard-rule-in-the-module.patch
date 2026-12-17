@@ -1,0 +1,156 @@
+--- a/src/modules/keyboard/Config.h
++++ b/src/modules/keyboard/Config.h
+@@ -21,6 +21,15 @@
+ #include <QTimer>
+ #include <QUrl>
+ 
++/** SakhrOS: the keyboard rule, in one place. Declared here because both the apply in this module and the job
++ * that writes the target's keyboard files ask it; see the definition in Config.cpp.
++ */
++namespace SakhrKeyboard
++{
++QStringList normalisedLayouts( const QString& chosen );
++QStringList normalisedVariants( const QString& chosen, const QString& variant );
++}  // namespace SakhrKeyboard
++
+ class Config : public QObject
+ {
+     Q_OBJECT
+--- a/src/modules/keyboard/Config.cpp
++++ b/src/modules/keyboard/Config.cpp
+@@ -78,20 +78,15 @@
+     return r;
+ }
+ 
+-/* SakhrOS: the set of layouts the running session gets, from the layout the person chose.
+- *
+- * Calamares only adds a second layout when its own table (:/non-ascii-layouts) names one for the chosen layout.
+- * That table has no entry for ara, so choosing Arabic on the keyboard page left the live session with ara alone:
+- * the users page then asks for a Latin login name and there is no Latin to type, and Alt+Shift has nothing to
+- * switch to. Measured on the light image of 2026-12-17 (build 50000051187, frames w346filled.png and w347alt.png).
+- *
+- * The rule here is the same one the target-side script applies (/usr/local/sbin/sakhros-keyboard-fix.sh, written
+- * by scripts/iso/build.sh): keep the chosen layout, put us first, make sure ara is present, and switch with
+- * grp:alt_shift_toggle. One rule, both sides, so the session during the install and the installed system cannot
+- * disagree about what a person's keyboard does.
++/* SakhrOS: the keyboard rule, in one place. The running session and the installed system must end up with
++ * the same layouts, so the apply below and the job that writes /etc/default/keyboard and 00-keyboard.conf both
++ * ask these two functions. us first, because a Latin username and password must always be typeable; the chosen
++ * layout kept with its own variant; ara present; and grp:alt_shift_toggle so the two can be swapped. Measured
++ * 2026-12-17 on build 851a253: with the rule only in a shellprocess step that never ran, the installed system came
++ * out with ara alone and no switch key.
+  */
+-static QStringList
+-sakhros_normalised_layouts( const QString& chosen )
++QStringList
++SakhrKeyboard::normalisedLayouts( const QString& chosen )
+ {
+     QStringList out { QStringLiteral( "us" ) };
+     if ( !chosen.isEmpty() && chosen != QStringLiteral( "us" ) )
+@@ -105,6 +100,17 @@
+     return out;
+ }
+ 
++QStringList
++SakhrKeyboard::normalisedVariants( const QString& chosen, const QString& variant )
++{
++    QStringList out;
++    for ( const QString& layout : normalisedLayouts( chosen ) )
++    {
++        out << ( layout == chosen ? variant : QString() );
++    }
++    return out;
++}
++
+ /* Returns group-switch setxkbd option if set
+  * or an empty string otherwise
+  */
+@@ -241,12 +247,8 @@
+ 
+     // SakhrOS: apply the normalised set, not the chosen layout alone. The chosen layout keeps its own variant;
+     // the layouts we add carry no variant (an empty entry in -variant is how setxkbmap is told that).
+-    const QStringList layouts = sakhros_normalised_layouts( m_selectedLayout );
+-    QStringList variants;
+-    for ( const QString& layout : layouts )
+-    {
+-        variants << ( layout == m_selectedLayout ? m_selectedVariant : QString() );
+-    }
++    const QStringList layouts = SakhrKeyboard::normalisedLayouts( m_selectedLayout );
++    const QStringList variants = SakhrKeyboard::normalisedVariants( m_selectedLayout, m_selectedVariant );
+ 
+     QProcess::execute(
+         "setxkbmap", xkbmap_layout_args( layouts, variants, QStringLiteral( "grp:alt_shift_toggle" ) ) );
+--- a/src/modules/keyboard/SetKeyboardLayoutJob.cpp
++++ b/src/modules/keyboard/SetKeyboardLayoutJob.cpp
+@@ -17,6 +17,7 @@
+ 
+ #include "SetKeyboardLayoutJob.h"
+ 
++#include "Config.h"
+ #include "GlobalStorage.h"
+ #include "JobQueue.h"
+ #include "utils/CalamaresUtilsSystem.h"
+@@ -266,33 +267,24 @@
+               "        MatchIsKeyboard \"on\"\n";
+ 
+ 
+-    if ( m_additionalLayoutInfo.additionalLayout.isEmpty() )
++    // SakhrOS: the rule from SakhrKeyboard, so this file and /etc/default/keyboard cannot disagree with the
++    // session the person installed from. us first, the chosen layout with its own variant, ara present, and the
++    // switch key written whether or not the chosen layout needed a second one.
++    if ( !m_layout.isEmpty() )
+     {
+-        if ( !m_layout.isEmpty() )
++        const QStringList layouts = SakhrKeyboard::normalisedLayouts( m_layout );
++        const QStringList variants = SakhrKeyboard::normalisedVariants( m_layout, m_variant );
++        stream << "        Option \"XkbLayout\" \"" << layouts.join( ',' ) << "\"\n";
++        bool anyVariant = false;
++        for ( const QString& v : variants )
+         {
+-            stream << "        Option \"XkbLayout\" \"" << m_layout << "\"\n";
++            anyVariant = anyVariant || !v.isEmpty();
+         }
+-
+-        if ( !m_variant.isEmpty() )
+-        {
+-            stream << "        Option \"XkbVariant\" \"" << m_variant << "\"\n";
+-        }
+-    }
+-    else
+-    {
+-        if ( !m_layout.isEmpty() )
++        if ( anyVariant )
+         {
+-            stream << "        Option \"XkbLayout\" \"" << m_additionalLayoutInfo.additionalLayout << "," << m_layout
+-                   << "\"\n";
++            stream << "        Option \"XkbVariant\" \"" << variants.join( ',' ) << "\"\n";
+         }
+-
+-        if ( !m_variant.isEmpty() )
+-        {
+-            stream << "        Option \"XkbVariant\" \"" << m_additionalLayoutInfo.additionalVariant << "," << m_variant
+-                   << "\"\n";
+-        }
+-
+-        stream << "        Option \"XkbOptions\" \"" << m_additionalLayoutInfo.groupSwitcher << "\"\n";
++        stream << "        Option \"XkbOptions\" \"grp:alt_shift_toggle\"\n";
+     }
+ 
+     stream << "EndSection\n";
+@@ -323,10 +315,13 @@
+     stream << "# KEYBOARD CONFIGURATION FILE\n\n"
+               "# Consult the keyboard(5) manual page.\n\n";
+ 
++    // SakhrOS: the same rule as the X11 file and the running session (SakhrKeyboard in Config.h).
++    const QStringList layouts = SakhrKeyboard::normalisedLayouts( m_layout );
++    const QStringList variants = SakhrKeyboard::normalisedVariants( m_layout, m_variant );
+     stream << "XKBMODEL=\"" << m_model << "\"\n";
+-    stream << "XKBLAYOUT=\"" << m_layout << "\"\n";
+-    stream << "XKBVARIANT=\"" << m_variant << "\"\n";
+-    stream << "XKBOPTIONS=\"\"\n\n";
++    stream << "XKBLAYOUT=\"" << layouts.join( ',' ) << "\"\n";
++    stream << "XKBVARIANT=\"" << variants.join( ',' ) << "\"\n";
++    stream << "XKBOPTIONS=\"grp:alt_shift_toggle\"\n\n";
+     stream << "BACKSPACE=\"guess\"\n";
+     stream.flush();
+ 
