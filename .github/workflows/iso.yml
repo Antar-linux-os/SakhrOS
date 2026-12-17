@@ -147,7 +147,7 @@ jobs:
           docker run --rm --privileged \
             -v "$PWD":/repo -w /repo -e WORK=/repo/iso-work -e SAKHR_EDITION=${{ matrix.edition }} \
             "$IMAGE" \
-            sh -c 'apt-get update && apt-get install -y --no-install-recommends live-build xorriso squashfs-tools ca-certificates curl python3 qt6-l10n-tools && sh scripts/iso/build.sh' 2>&1 | tee /tmp/iso-build.log
+            sh -c 'apt-get update && apt-get install -y --no-install-recommends live-build xorriso squashfs-tools ca-certificates curl python3 qt6-l10n-tools gettext && sh scripts/iso/build.sh' 2>&1 | tee /tmp/iso-build.log
           grep -E '^ISO_|^SQUASHFS_|^PACKAGES=|^ISO_RESULT|^ISO_EDITION' /tmp/iso-build.log || true
           # A build that produced no image must not report success.
           test -n "$(ls -1 iso-work/*.iso 2>/dev/null)" || { echo 'FAIL: no ISO was produced'; exit 1; }

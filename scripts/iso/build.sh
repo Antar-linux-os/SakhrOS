@@ -792,6 +792,9 @@ LOCALECONF
 CALAMARES_TS_VERSION=${CALAMARES_TS_VERSION:-v3.3.14}   # set per edition above
 CALAMARES_TS=${TMPDIR:-/tmp}/calamares_ar_${CALAMARES_TS_VERSION}.ts
 say "== upstream Arabic catalogue $CALAMARES_TS_VERSION"
+# Same staleness guard as the python catalogue below: a file left by an earlier build would satisfy the -s test
+# after a failed download, and the image would carry a catalogue nobody re-fetched.
+rm -f "$CALAMARES_TS"
 if command -v curl >/dev/null 2>&1; then
     curl -fsSL -o "$CALAMARES_TS" \
         "https://raw.githubusercontent.com/calamares/calamares/$CALAMARES_TS_VERSION/lang/calamares_ar.ts" \
@@ -807,6 +810,49 @@ if [ -s "$CALAMARES_TS" ]; then
     say "CATALOGUE_IN_IMAGE=$(ls config/includes.chroot/usr/share/calamares/lang/ | tr '\n' ' ')"
 else
     say "STOP: no upstream Arabic catalogue; refusing to build an image without one"
+    exit 1
+fi
+
+# The Python modules do not read that catalogue at all. unpackfs, the module that unpacks the squashfs onto the
+# target, translates through gettext with the domain calamares-python, compiled from upstream's
+# lang/python/ar/LC_MESSAGES/python.po. So the failure dialog and the install page's progress line come from a
+# second catalogue in a second format, and the .ts work never reaches them. Measured on the light ISO 2026-12-17:
+# "Failed to unpack image ..." in English above an Arabic rsync line (frame w185full), and
+# "Unpacking image 1/1, file 2547/86667" on the install page (frame w214prog). Upstream's po has every unpackfs
+# string empty except the rsync one, which is why that one line was Arabic. merge-po.py places our entries and
+# fails if one does not land; the .mo is then read back with msgunfmt, so "we translated it" is not the evidence,
+# the compiled file is. gettext is installed in the build container for this step.
+PY_PO=${TMPDIR:-/tmp}/calamares_python_ar_${CALAMARES_TS_VERSION}.po
+# Remove any catalogue a previous build left behind first: with the file already there, a failed download would
+# leave the -s test below passing on stale input and the build would report success over last night's strings.
+rm -f "$PY_PO"
+if command -v curl >/dev/null 2>&1; then
+    curl -fsSL -o "$PY_PO" \
+        "https://raw.githubusercontent.com/calamares/calamares/$CALAMARES_TS_VERSION/lang/python/ar/LC_MESSAGES/python.po" \
+        || say "WARN: could not download upstream's python catalogue"
+fi
+if [ -s "$PY_PO" ]; then
+    command -v msgfmt >/dev/null 2>&1 || { say "STOP: no msgfmt (apt install gettext); the Python modules would stay English"; exit 1; }
+    mkdir -p config/includes.chroot/usr/share/locale/ar/LC_MESSAGES
+    python3 "$REPO_ROOT/scripts/installer/merge-po.py" "$PY_PO" \
+        "$REPO_ROOT/scripts/installer/ar-python-overlay.po" \
+        "${TMPDIR:-/tmp}/calamares_python_ar_merged.po" \
+        || { say "STOP: the python catalogue could not be merged"; exit 1; }
+    msgfmt -o config/includes.chroot/usr/share/locale/ar/LC_MESSAGES/calamares-python.mo \
+        "${TMPDIR:-/tmp}/calamares_python_ar_merged.po" \
+        || { say "STOP: msgfmt could not compile the python catalogue"; exit 1; }
+    test -s config/includes.chroot/usr/share/locale/ar/LC_MESSAGES/calamares-python.mo \
+        || { say "STOP: no calamares-python.mo in the image"; exit 1; }
+    # Read the compiled catalogue back: the failure heading and the progress line, exactly as they are drawn.
+    if msgunfmt config/includes.chroot/usr/share/locale/ar/LC_MESSAGES/calamares-python.mo \
+        | grep -qF 'فشل فك ضغط الصورة'; then
+        say "PYTHON_CATALOGUE=ok"
+    else
+        say "STOP: the compiled python catalogue does not carry our failure heading"
+        exit 1
+    fi
+else
+    say "STOP: no upstream python catalogue; the install page and the failure dialog would stay English"
     exit 1
 fi
 

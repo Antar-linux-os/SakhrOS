@@ -1,0 +1,66 @@
+# Arabic for Calamares' Python modules, which do not read the Qt catalogue.
+#
+# Calamares' C++ UI loads calamares_<lang>.qm. Its Python modules call gettext instead, with the domain
+# calamares-python, compiled from lang/python/<lang>/LC_MESSAGES/python.po in the upstream source tree. That is a
+# second catalogue in a second format, and our .ts work never reaches it.
+#
+# Measured on the light ISO 2026-12-17: the 2 GiB install failed with a dialog whose heading read
+# "Failed to unpack image \"/run/live/medium/live/filesystem.squashfs\"" in English above
+# "فشل rsync مع رمز الخطأ 11." in Arabic (frame w185full), and the install page's progress line read
+# "Unpacking image 1/1, file 2547/86667" (frame w214prog). Checking upstream's po at v3.2.61:
+# "rsync failed with error code {}." is translated, which is why that line was Arabic, while
+# "Failed to unpack image \"{}\"" and "Unpacking image {}/{}, file {}/{}" are empty. Every unpackfs string in
+# that file is empty except those two.
+#
+# These are the module's own error and progress messages, so they appear in the failure dialog and on the
+# install page. Placeholders are Python str.format fields and are kept exactly as they are.
+#
+# merge-po.py places each entry into upstream's file, replacing the empty msgstr and dropping a fuzzy flag, and
+# fails if an entry ends up untranslated. The compiled calamares-python.mo is asserted in the image build.
+
+msgid ""
+msgstr ""
+"Project-Id-Version: calamares-python-sakhr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+
+# Progress, drawn under the progress bar on the install page.
+msgid "Unpacking image {}/{}, file {}/{}"
+msgstr "فك ضغط الصورة {}/{}، الملف {}/{}"
+
+msgid "Starting to unpack {}"
+msgstr "بدء فك ضغط {}"
+
+# The heading of the failure dialog, the one frame w185full showed in English.
+msgid "Failed to unpack image \"{}\""
+msgstr "فشل فك ضغط الصورة \"{}\""
+
+# Configuration and precondition errors: these are the "Details:" body when the module refuses to run.
+msgid "No mount point for root partition"
+msgstr "لا توجد نقطة وصل لقسم الجذر"
+
+msgid "globalstorage does not contain a \"rootMountPoint\" key."
+msgstr "لا يحتوي globalstorage على المفتاح \"rootMountPoint\"."
+
+msgid "Bad mount point for root partition"
+msgstr "نقطة وصل قسم الجذر غير صالحة"
+
+msgid "rootMountPoint is \"{}\", which does not exist."
+msgstr "قيمة rootMountPoint هي \"{}\"، وهي غير موجودة."
+
+msgid "Bad unpackfs configuration"
+msgstr "إعداد unpackfs غير صالح"
+
+msgid "There is no configuration information."
+msgstr "لا توجد معلومات إعداد."
+
+msgid "The filesystem for \"{}\" ({}) is not supported by your current kernel"
+msgstr "نظام الملفات \"{}\" ({}) غير مدعوم في نواة النظام الحالية"
+
+msgid "The source filesystem \"{}\" does not exist"
+msgstr "نظام ملفات المصدر \"{}\" غير موجود"
+
+msgid "The destination \"{}\" in the target system is not a directory"
+msgstr "المسار الهدف \"{}\" في النظام المُثبَّت ليس مجلدًا"
