@@ -25,6 +25,9 @@ ristretto
 xarchiver
 xfce4-screenshooter
 xfce4-whiskermenu-plugin
+# The keyboard layout indicator in the panel. The installer writes us,ara (see scripts/iso/build.sh), and a person
+# needs to see which layout is active and how to switch, so the indicator is not decoration.
+xfce4-xkb-plugin
 xfce4-taskmanager
 xfce4-power-manager
 xfce4-notifyd

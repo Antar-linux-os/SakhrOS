@@ -97,6 +97,16 @@ strings over it and the build asserts the gettext lookup returns Arabic.
 
 ## Restarting after the install
 
+## Hook order, and the checks that die before they run
+
+The image's chroot hooks run in filename order, and `check()` is defined partway down some of them. Anything a hook
+does above that definition cannot call it: under `set -eu` the hook exits with "check: not found" and the build
+reports a failure that says nothing about the thing being checked. Twice now an assertion written in that position
+would have died before it measured anything. Anything placed above `check()` asserts itself with an explicit
+`if ... then echo ... >&2; exit 1; fi` instead. The same rule applies across hooks: `/etc/sakhros-edition` is written
+by the 0120 hook, so the 0100 hook is told which edition it is applying at build time rather than reading a file
+that does not exist yet.
+
 Calamares' own "restart now" reboots the machine into the live ISO again whenever the boot order still points at
 the installation medium - which is exactly what a virtual machine with the ISO attached does. The install is not at
 fault and nothing was lost. The reliable route after "انتهينا." is to reach a console (Ctrl-Alt-F2), run

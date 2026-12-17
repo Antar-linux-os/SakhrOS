@@ -308,6 +308,12 @@ cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
          therefore shipped into the user's home and the skeleton further down. The panel rewrites that file from its
          own memory when it exits, so it must be in place before the first panel starts, which is what shipping it
          does. -->
+    <!-- The keyboard layout indicator, next to the clock: with us,ara written by the installer, a person needs to
+         see which layout is active and how to switch. No settings are written for it on purpose - xfce4-xkb-plugin
+         keeps its own in its panel rc file, and inventing keys for a plugin we have not yet seen draw is how a
+         plugin ends up silently dropped. The install frame decides whether it draws; if it does not, that is a
+         frame-verified answer and not a guess. -->
+    <property name="plugin-9" type="string" value="xkb"/>
     <property name="plugin-7" type="string" value="genmon"/>
   </property>
 </channel>
@@ -461,6 +467,8 @@ check "the clock rc keeps the period in ms"  "grep -qx 'UpdatePeriod=30000' /hom
 check "no clock keys the plugin never reads" "! grep -q 'name=\"use-label\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 check "the panel is dark"                    "grep -q 'name=\"background-style\" type=\"uint\" value=\"1\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml && [ \$(grep -c 'value type=\"double\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -ge 4 ]"
 check "the panel carries one genmon clock"   "grep -q 'value=\"genmon\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+check "the panel carries one layout indicator" "[ \$(grep -c 'value=\"xkb\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 1 ]"
+check "the layout indicator plugin is installed" "ls /usr/lib/*/xfce4/panel/plugins/libxkb.so >/dev/null 2>&1"
 check "each plugin is declared once"         "[ \$(grep -c 'name=\"plugin-8\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 1 ]"
 check "the separator expands"                "grep -A3 'name=\"plugin-8\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml | grep -q 'name=\"expand\" type=\"bool\" value=\"true\"'"
 check "the panel carries no second clock"    "[ \$(grep -c 'value=\"clock\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 0 ]"
