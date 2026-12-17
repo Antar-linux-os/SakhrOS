@@ -1069,23 +1069,53 @@ script:
 KBMD
     if [ -f /etc/calamares/settings.conf ] && ! grep -q 'sakhros-keyboard' /etc/calamares/settings.conf; then
         python3 - <<'KBYAML'
-import re
+# The step goes in the exec phase, after the keyboard module and before the target is unmounted. An earlier
+# version inserted it before the "- finished" line, which is a show step in phase 3, and a show phase only loads
+# view modules: Calamares skipped the job, the string was in the file, the build's grep for it passed, and the
+# step never ran. Measured 2026-12-17 on the installed system: XKBLAYOUT="us" and no ara, which is exactly what
+# an unrun step leaves behind.
 p = '/etc/calamares/settings.conf'
 lines = open(p).read().split('\n')
 out = []
+in_exec = False
+inserted = False
 for line in lines:
-    if re.match(r'^\s*-\s*finished\s*$', line):
-        indent = line[:len(line) - len(line.lstrip())]
-        out.append(indent + '- shellprocess@sakhros-keyboard')
+    stripped = line.strip()
+    if stripped.startswith('- exec:'):
+        in_exec = True
+    elif stripped.startswith('- show:'):
+        in_exec = False
+    if in_exec and stripped == '- umount' and not inserted:
+        out.append(line[:len(line) - len(line.lstrip())] + '- shellprocess@sakhros-keyboard')
+        inserted = True
     out.append(line)
+if not inserted:
+    raise SystemExit('no - umount in the exec phase, so the keyboard step has nowhere to go')
 open(p, 'w').write('\n'.join(out))
 KBYAML
     fi
     # The hook's check() helper is defined further down, so these assert themselves. Each one reads the artefact
     # the installer will actually run.
     kb_fail=0
-    grep -q 'shellprocess@sakhros-keyboard' /etc/calamares/settings.conf \
-        || { echo "INSTALLER_ASSERT_FAILED: the keyboard step is not in settings.conf" >&2; kb_fail=1; }
+    # In the exec phase, not merely somewhere in the file: a grep for the name passes on a file where a show phase
+    # will refuse to load it, which is how this step sat unrun in the image built at 05:29 today.
+    python3 - <<'KBCHECK' || kb_fail=1
+import sys
+p = '/etc/calamares/settings.conf'
+in_exec = False
+found = False
+for line in open(p).read().split('\n'):
+    s = line.strip()
+    if s.startswith('- exec:'):
+        in_exec = True
+    elif s.startswith('- show:'):
+        in_exec = False
+    elif in_exec and s == '- shellprocess@sakhros-keyboard':
+        found = True
+if not found:
+    print('INSTALLER_ASSERT_FAILED: the keyboard step is not in the exec phase of settings.conf', file=sys.stderr)
+    sys.exit(1)
+KBCHECK
     [ -x /usr/local/sbin/sakhros-keyboard-fix.sh ] \
         || { echo "INSTALLER_ASSERT_FAILED: the keyboard fix script is not executable" >&2; kb_fail=1; }
     # Each case runs the script the installer will run, against a sample file, and reads the result back. A grep
