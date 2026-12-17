@@ -582,4 +582,171 @@
       <translation>لا توجد ذاكرة عمل كافية في النظام. المطلوب %1 جيجابايت على الأقل.</translation>
     </message>
   </context>
+
+  <!-- libpwquality's messages, which the Users page shows under the password field. Upstream translates all of
+       them through QCoreApplication::translate("PWQ", ...) (src/modules/users/CheckPWQuality.cpp at v3.2.61) and
+       every one is empty in lang/calamares_ar.ts at that tag, so a weak password would be refused with an English
+       sentence in the middle of an Arabic page. Measured on the light ISO 2026-12-17: the Users page took
+       sakhr1234 with all four checks green and no message at all, because the password policy is off by default.
+       These entries are what a person sees once the policy is on; turning the policy on is a separate decision
+       and is not made here. -->
+  <context>
+    <name>PWQ</name>
+    <message>
+      <source>Password is too short</source>
+      <translation>كلمة المرور قصيرة جدًا</translation>
+    </message>
+    <message>
+      <source>Password is too long</source>
+      <translation>كلمة المرور طويلة جدًا</translation>
+    </message>
+    <message>
+      <source>Password is too weak</source>
+      <translation>كلمة المرور ضعيفة جدًا</translation>
+    </message>
+    <message>
+      <source>Memory allocation error when setting '%1'</source>
+      <translation>خطأ في تخصيص الذاكرة عند ضبط '%1'</translation>
+    </message>
+    <message>
+      <source>Memory allocation error</source>
+      <translation>خطأ في تخصيص الذاكرة</translation>
+    </message>
+    <message>
+      <source>The password is the same as the old one</source>
+      <translation>كلمة المرور مطابقة للقديمة</translation>
+    </message>
+    <message>
+      <source>The password is a palindrome</source>
+      <translation>كلمة المرور تُقرأ من الجهتين بالتساوي</translation>
+    </message>
+    <message>
+      <source>The password differs with case changes only</source>
+      <translation>كلمة المرور لا تختلف عن القديمة إلا في حالة الأحرف</translation>
+    </message>
+    <message>
+      <source>The password is too similar to the old one</source>
+      <translation>كلمة المرور شبيهة جدًا بالقديمة</translation>
+    </message>
+    <message>
+      <source>The password contains the user name in some form</source>
+      <translation>كلمة المرور تحتوي اسم المستخدم بصورة ما</translation>
+    </message>
+    <message>
+      <source>The password contains words from the real name of the user in some form</source>
+      <translation>كلمة المرور تحتوي كلمات من الاسم الحقيقي للمستخدم بصورة ما</translation>
+    </message>
+    <message>
+      <source>The password contains forbidden words in some form</source>
+      <translation>كلمة المرور تحتوي كلمات محظورة بصورة ما</translation>
+    </message>
+    <message>
+      <source>The password contains too few digits</source>
+      <translation>كلمة المرور تحتوي أرقامًا قليلة جدًا</translation>
+    </message>
+    <message>
+      <source>The password contains too few uppercase letters</source>
+      <translation>كلمة المرور تحتوي حروفًا كبيرة قليلة جدًا</translation>
+    </message>
+    <message>
+      <source>The password contains too few lowercase letters</source>
+      <translation>كلمة المرور تحتوي حروفًا صغيرة قليلة جدًا</translation>
+    </message>
+    <message>
+      <source>The password contains too few non-alphanumeric characters</source>
+      <translation>كلمة المرور تحتوي رموزًا (غير حروف وأرقام) قليلة جدًا</translation>
+    </message>
+    <message>
+      <source>The password does not contain enough character classes</source>
+      <translation>كلمة المرور لا تحتوي أصنافًا كافية من المحارف</translation>
+    </message>
+    <message>
+      <source>The password contains too many same characters consecutively</source>
+      <translation>كلمة المرور تحتوي محارف متطابقة متتالية أكثر من اللازم</translation>
+    </message>
+    <message>
+      <source>The password contains too many characters of the same class consecutively</source>
+      <translation>كلمة المرور تحتوي محارف متتالية من الصنف نفسه أكثر من اللازم</translation>
+    </message>
+    <message>
+      <source>The password is a rotated version of the previous one</source>
+      <translation>كلمة المرور نسخة مُدارة من السابقة</translation>
+    </message>
+    <message>
+      <source>The password contains too long of a monotonic character sequence</source>
+      <translation>كلمة المرور تحتوي تسلسلًا رتيبًا طويلًا جدًا من المحارف</translation>
+    </message>
+    <message>
+      <source>No password supplied</source>
+      <translation>لم تُدخَل كلمة مرور</translation>
+    </message>
+    <message>
+      <source>Password is empty</source>
+      <translation>كلمة المرور فارغة</translation>
+    </message>
+    <message>
+      <source>Cannot obtain random numbers from the RNG device</source>
+      <translation>تعذّر الحصول على أرقام عشوائية من جهاز توليد الأرقام</translation>
+    </message>
+    <message>
+      <source>Password generation failed - required entropy too low for settings</source>
+      <translation>فشل توليد كلمة المرور: العشوائية المطلوبة أقل من اللازم لهذه الإعدادات</translation>
+    </message>
+    <message>
+      <source>The password fails the dictionary check - %1</source>
+      <translation>كلمة المرور لم تجتز فحص القاموس: %1</translation>
+    </message>
+    <message>
+      <source>The password fails the dictionary check</source>
+      <translation>كلمة المرور لم تجتز فحص القاموس</translation>
+    </message>
+    <message>
+      <source>Unknown setting - %1</source>
+      <translation>إعداد غير معروف: %1</translation>
+    </message>
+    <message>
+      <source>Unknown setting</source>
+      <translation>إعداد غير معروف</translation>
+    </message>
+    <message>
+      <source>Bad integer value of setting - %1</source>
+      <translation>قيمة عددية غير صالحة للإعداد: %1</translation>
+    </message>
+    <message>
+      <source>Bad integer value</source>
+      <translation>قيمة عددية غير صالحة</translation>
+    </message>
+    <message>
+      <source>Setting %1 is not of integer type</source>
+      <translation>الإعداد %1 ليس من النوع العددي</translation>
+    </message>
+    <message>
+      <source>Setting is not of integer type</source>
+      <translation>الإعداد ليس من النوع العددي</translation>
+    </message>
+    <message>
+      <source>Setting %1 is not of string type</source>
+      <translation>الإعداد %1 ليس من نوع النص</translation>
+    </message>
+    <message>
+      <source>Setting is not of string type</source>
+      <translation>الإعداد ليس من نوع النص</translation>
+    </message>
+    <message>
+      <source>Opening the configuration file failed</source>
+      <translation>تعذّر فتح ملف الإعداد</translation>
+    </message>
+    <message>
+      <source>The configuration file is malformed</source>
+      <translation>ملف الإعداد تالف البنية</translation>
+    </message>
+    <message>
+      <source>Fatal failure</source>
+      <translation>فشل جسيم</translation>
+    </message>
+    <message>
+      <source>Unknown error</source>
+      <translation>خطأ غير معروف</translation>
+    </message>
+  </context>
 </TS>

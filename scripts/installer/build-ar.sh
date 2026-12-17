@@ -146,6 +146,18 @@ if [ -n "${LCONVERT:-}" ]; then
         grep -qF "$want" "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts" || { miss=$((miss+1)); say "MISSING: $want"; }
     done
     [ "$miss" -eq 0 ] && say "REQUIREMENTS_SENTENCES=ok" || { say "REQUIREMENTS_SENTENCES=missing-$miss"; exit 1; }
+    # libpwquality's messages, which the Users page prints under the password field. Upstream has the lookup and an
+    # empty translation for every one of them, so the check is on the compiled catalogue, not on our file.
+    miss=0
+    for want in \
+        'كلمة المرور قصيرة جدًا' \
+        'كلمة المرور ضعيفة جدًا' \
+        'كلمة المرور مطابقة للقديمة' \
+        'كلمة المرور تحتوي اسم المستخدم بصورة ما'
+    do
+        grep -qF "$want" "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts" || { miss=$((miss+1)); say "MISSING: $want"; }
+    done
+    [ "$miss" -eq 0 ] && say "PWQ_MESSAGES=ok" || { say "PWQ_MESSAGES=missing-$miss"; exit 1; }
 else
     say "CATALOGUE_ROUNDTRIP=skipped (no lconvert)"
 fi
