@@ -903,45 +903,95 @@ fi
 # XKBLAYOUT="ara": the greeter then accepted only Arabic glyphs and a Latin username could not be typed at all
 # (measured 2026-12-17 on the installed 012b827 system: typing "sakhr" produced Arabic glyphs, and setxkbmap on the
 # greeter display returned success while changing nothing). The fix belongs where the layout is written, not on a
-# test disk: a shellprocess step runs in the target after the keyboard module and writes us,ara to
-# /etc/default/keyboard and to the localed-generated 00-keyboard.conf, so Arabic sits on a switch key and Latin is
-# the default.
+# test disk: a shellprocess step runs in the target after the keyboard module and rewrites /etc/default/keyboard and
+# the localed-generated 00-keyboard.conf. It does not impose us,ara: us goes first because a Latin username and
+# password must always be typeable, the layout the person chose is kept, ara is appended so Arabic typing is
+# available, and grp:alt_shift_toggle is set so the two are reachable. Measured on the live ISO 2026-12-17: an
+# Arabic keyboard page writes ara alone, and the installer then refuses a Latin username, so the step is load
+# bearing for every install, not only the Arabic one.
 if [ "@EDITION@" = light ]; then
     cat > /usr/local/sbin/sakhros-keyboard-fix.sh <<'KBFIX'
 #!/bin/sh
 # Runs inside the freshly installed system as the last Calamares step. Written by scripts/iso/build.sh.
+#
+# It preserves the layout the person chose on the keyboard page and only guarantees what has to be guaranteed:
+# us first (so a Latin username and password can always be typed), their own layout kept, ara appended (so Arabic
+# typing is available for a full name), and a switch key for the two. An earlier version hard-wrote us,ara and so
+# replaced the choice of anyone who picked English (US) or French; that is a silent override of the person
+# installing and it is gone.
+#
+# SAKHROS_KBD and SAKHROS_KBDCONF exist so the build can run this script against sample files and assert the
+# result, instead of asserting that the text "us,ara" appears somewhere in it.
 set -eu
-kbd=/etc/default/keyboard
-if [ -f "$kbd" ] && grep -q '^XKBLAYOUT=' "$kbd"; then
-    sed -i 's|^XKBLAYOUT=.*|XKBLAYOUT="us,ara"|' "$kbd"
-elif [ -f "$kbd" ]; then
-    printf 'XKBLAYOUT="us,ara"\n' >> "$kbd"
-else
-    printf 'XKBMODEL="pc105"\nXKBLAYOUT="us,ara"\nXKBVARIANT=""\nXKBOPTIONS="grp:alt_shift_toggle"\nBACKSPACE="guess"\n' > "$kbd"
+kbd=${SAKHROS_KBD:-/etc/default/keyboard}
+conf=${SAKHROS_KBDCONF:-/etc/X11/xorg.conf.d/00-keyboard.conf}
+
+if [ ! -f "$kbd" ]; then
+    printf 'XKBMODEL="pc105"\nXKBLAYOUT="us"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n' > "$kbd"
 fi
-# The switch key, so the Arabic layout is reachable: Alt+Shift, the same combination the panel indicator and the
-# docs name.
-if grep -q '^XKBOPTIONS=' "$kbd"; then
-    grep -q 'grp:alt_shift_toggle' "$kbd" || sed -i 's|^XKBOPTIONS=.*|XKBOPTIONS="grp:alt_shift_toggle"|' "$kbd"
-else
-    printf 'XKBOPTIONS="grp:alt_shift_toggle"\n' >> "$kbd"
-fi
-conf=/etc/X11/xorg.conf.d/00-keyboard.conf
-mkdir -p /etc/X11/xorg.conf.d
+
+readval() { sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\\1/p" "$kbd" | head -1; }
+
+cur=$(readval XKBLAYOUT)
+[ -n "$cur" ] || cur=us
+curvar=$(readval XKBVARIANT)
+curopt=$(readval XKBOPTIONS)
+
+new=""; newvar=""
+addp() {  # addp LAYOUT VARIANT
+    case ",$new," in
+        *",$1,"*) return 0 ;;
+    esac
+    if [ -z "$new" ]; then new="$1"; newvar="$2"; else new="$new,$1"; newvar="$newvar,$2"; fi
+}
+# Their layouts in their order, each carrying the variant that sits in the same position.
+pairs=$(printf '%s\n%s\n' "$cur" "$curvar" | awk -F, '
+    NR==1 { n=split($0,L,","); next }
+    { nv=split($0,V,","); for (i=1;i<=n;i++) printf "%s|%s\n", L[i], (i<=nv ? V[i] : "") }')
+# us first, whatever they chose, because a Latin username and password must always be typeable.
+addp us ""
+oldIFS=$IFS; IFS='
+'
+for pair in $pairs; do
+    addp "${pair%%|*}" "${pair#*|}"
+done
+IFS=$oldIFS
+addp ara ""
+
+# Options: keep theirs, add the group toggle if it is missing.
+newopt="$curopt"
+case ",$newopt," in
+    *",grp:alt_shift_toggle,"*) ;;
+    *) if [ -z "$newopt" ]; then newopt="grp:alt_shift_toggle"; else newopt="$newopt,grp:alt_shift_toggle"; fi ;;
+esac
+
+setkv() {  # setkv KEY VALUE
+    if grep -q "^$1=" "$kbd"; then
+        sed -i "s|^$1=.*|$1=\"$2\"|" "$kbd"
+    else
+        printf '%s="%s"\n' "$1" "$2" >> "$kbd"
+    fi
+}
+setkv XKBLAYOUT "$new"
+setkv XKBVARIANT "$newvar"
+setkv XKBOPTIONS "$newopt"
+
+mkdir -p "$(dirname "$conf")"
 if [ -f "$conf" ] && grep -q 'XkbLayout' "$conf"; then
-    sed -i 's|Option "XkbLayout".*|Option "XkbLayout" "us,ara"|' "$conf"
+    sed -i "s|Option \"XkbLayout\".*|Option \"XkbLayout\" \"$new\"|" "$conf"
 elif [ -f "$conf" ]; then
-    sed -i 's|^Section "InputClass"|Section "InputClass"\n        Option "XkbLayout" "us,ara"|' "$conf"
+    sed -i "s|^Section \"InputClass\"|Section \"InputClass\"\n        Option \"XkbLayout\" \"$new\"|" "$conf"
 else
-    cat > "$conf" <<'XORG'
+    cat > "$conf" <<XORG
 Section "InputClass"
         Identifier "system-keyboard"
         MatchIsKeyboard "on"
-        Option "XkbLayout" "us,ara"
+        Option "XkbLayout" "$new"
+        Option "XkbOptions" "$newopt"
 EndSection
 XORG
 fi
-echo "sakhros-keyboard-fix: XKBLAYOUT=$(sed -n 's/^XKBLAYOUT=//p' "$kbd")"
+echo "sakhros-keyboard-fix: XKBLAYOUT=$new XKBOPTIONS=$newopt"
 KBFIX
     chmod 755 /usr/local/sbin/sakhros-keyboard-fix.sh
     cat > /etc/calamares/modules/shellprocess@sakhros-keyboard.conf <<'KBMD'
@@ -972,10 +1022,35 @@ KBYAML
         || { echo "INSTALLER_ASSERT_FAILED: the keyboard step is not in settings.conf" >&2; kb_fail=1; }
     [ -x /usr/local/sbin/sakhros-keyboard-fix.sh ] \
         || { echo "INSTALLER_ASSERT_FAILED: the keyboard fix script is not executable" >&2; kb_fail=1; }
-    grep -q 'us,ara' /usr/local/sbin/sakhros-keyboard-fix.sh \
-        || { echo "INSTALLER_ASSERT_FAILED: the keyboard fix does not write us,ara" >&2; kb_fail=1; }
+    # Each case runs the script the installer will run, against a sample file, and reads the result back. A grep
+    # for "us,ara" inside the script would pass even if the script replaced the layout the person chose, which is
+    # exactly the bug this rewrite removes.
+    kbtmp=$(mktemp -d)
+    kbcase() {  # kbcase NAME LAYOUT VARIANT OPTIONS WANT_LAYOUT [WANT_OPTION]
+        printf 'XKBMODEL="pc105"\nXKBLAYOUT="%s"\nXKBVARIANT="%s"\nXKBOPTIONS="%s"\nBACKSPACE="guess"\n' \
+            "$2" "$3" "$4" > "$kbtmp/kbd"
+        if ! SAKHROS_KBD="$kbtmp/kbd" SAKHROS_KBDCONF="$kbtmp/xorg.conf" \
+                /usr/local/sbin/sakhros-keyboard-fix.sh >/dev/null 2>&1; then
+            echo "INSTALLER_ASSERT_FAILED: the keyboard fix failed on $1" >&2; kb_fail=1; return 0
+        fi
+        got=$(sed -n 's/^XKBLAYOUT="\(.*\)"/\1/p' "$kbtmp/kbd")
+        [ "$got" = "$5" ] || {
+            echo "INSTALLER_ASSERT_FAILED: keyboard fix on $1 gave '$got', wanted '$5'" >&2; kb_fail=1; }
+        grep -q 'grp:alt_shift_toggle' "$kbtmp/kbd" || {
+            echo "INSTALLER_ASSERT_FAILED: no group toggle after $1" >&2; kb_fail=1; }
+        if [ -n "${6:-}" ]; then
+            grep -q "$6" "$kbtmp/kbd" || {
+                echo "INSTALLER_ASSERT_FAILED: option $6 was dropped on $1" >&2; kb_fail=1; }
+        fi
+    }
+    kbcase "an Arabic keyboard page"      ara    "" ""            us,ara
+    kbcase "an English keyboard page"     us     "" ""            us,ara
+    kbcase "a French keyboard page"       fr     "" ""            us,fr,ara
+    kbcase "us,ara already written"       us,ara "" ""            us,ara
+    kbcase "an existing switch option"    fr     "" "terminate:ctrl_alt_bksp" us,fr,ara terminate:ctrl_alt_bksp
+    rm -rf "$kbtmp"
     [ "$kb_fail" -eq 0 ] || exit 1
-    echo "KEYBOARD_FIX=installed (us,ara, grp:alt_shift_toggle)"
+    echo "KEYBOARD_FIX=installed (us first, the chosen layout kept, ara appended, grp:alt_shift_toggle)"
 fi
 # No dconf database here. This block wrote a GNOME theme and GNOME favourites into /etc/dconf and called
 # `dconf update`. Two reasons it is gone: dconf is not installed in the chroot, so the call printed
