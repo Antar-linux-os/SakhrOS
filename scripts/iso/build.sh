@@ -806,16 +806,20 @@ LOCALECONF
 # الفرنسية selected - the model selects by list order and the layout detection lands there - so a person who pressed
 # Next without touching anything would have installed a French arrangement under an Arabic label. Patch 0007 reads
 # these two keys, so the default is written down here instead of inherited from ordering. Light edition only.
+# The file has to go into the image's overlay, not onto the build host: written to /etc/calamares/modules it landed
+# in the container and never in the ISO, and the keyboard page kept opening on the list-order row (measured on the
+# 3a959dd image, frame w365kbd7.png). The assert reads the overlay path the image is built from.
 if [ "@EDITION@" = light ]; then
-    cat > /etc/calamares/modules/keyboard.conf <<'KEYBOARDCONF'
+    mkdir -p config/includes.chroot/etc/calamares/modules
+    cat > config/includes.chroot/etc/calamares/modules/keyboard.conf <<'KEYBOARDCONF'
 ---
 layout: ara
 variant: qwerty
 KEYBOARDCONF
     check "the keyboard page opens on the Arabic layout" \
-        "grep -qx 'layout: ara' /etc/calamares/modules/keyboard.conf"
+        "grep -qx 'layout: ara' config/includes.chroot/etc/calamares/modules/keyboard.conf"
     check "the keyboard page opens on the qwerty variant" \
-        "grep -qx 'variant: qwerty' /etc/calamares/modules/keyboard.conf"
+        "grep -qx 'variant: qwerty' config/includes.chroot/etc/calamares/modules/keyboard.conf"
 fi
 
 # Our Arabic catalogue for Calamares has to be in the image, not only compiled somewhere. build-ar.sh merges our
