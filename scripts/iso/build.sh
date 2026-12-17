@@ -109,19 +109,35 @@ if [ "$EDITION" = light ]; then
     # light build stopped here with "cannot create .../modules/welcome.conf: Directory nonexistent" (run
     # 49854387595, job sakhr iso (light)).
     mkdir -p config/includes.chroot/etc/calamares/modules
-    cat > config/includes.chroot/etc/calamares/modules/welcome.conf <<'WELCOME'
+    # The keys have to sit inside a "requirements" map. At v3.2.61, src/modules/welcome/Config.cpp:422-429 passes
+    # only configurationMap.value("requirements") to the checker, and with anything else it logs "no valid
+    # requirements map found in welcome" and checks nothing at all. This file used to carry requiredStorage and
+    # requiredRam at the top level, so the welcome page checked nothing: a 2 GiB disk went through every page and
+    # died inside unpackfs with rsync's error 11 and a 100% full target (frames w185full, w186d2, 2026-12-17).
+    # WelcomeViewStep::isNextEnabled() returns the widget's verdict, so a requirement that is really checked does
+    # block the Next button rather than only printing a warning.
+    #
+    # The numbers are the edition's floor and they come from measurement, not from a round number just above the
+    # footprint: the unpack writes more than the settled system, so the disk figure has to cover the peak.
+    # docs/light.md carries both figures and how they were taken; they are overridable from the environment so the
+    # build that follows a measurement does not need a source edit.
+    SAKHR_MIN_DISK_GIB=${SAKHR_MIN_DISK_GIB:-5.0}
+    SAKHR_MIN_RAM_GIB=${SAKHR_MIN_RAM_GIB:-0.5}
+    cat > config/includes.chroot/etc/calamares/modules/welcome.conf <<WELCOME
 ---
 showSupportUrl: false
 showKnownIssuesUrl: false
 showReleaseNotesUrl: false
-requiredStorage: 5.0
-requiredRam: 0.5
-check:
-    - storage
-    - ram
-    - power
+requirements:
+    requiredStorage: $SAKHR_MIN_DISK_GIB
+    requiredRam: $SAKHR_MIN_RAM_GIB
+    # No power check (a desktop has no battery, and the check refuses a machine with none) and no screen check
+    # (1024x600 netbooks are in scope for this edition).
+    check:
+        - storage
+        - ram
 WELCOME
-    say "== welcome.conf: requiredStorage 5.0 GB, requiredRam 0.5 GB"
+    say "== welcome.conf: requirements map, requiredStorage $SAKHR_MIN_DISK_GIB GiB, requiredRam $SAKHR_MIN_RAM_GIB GiB"
 fi
 
 # The light edition's desktop: XFCE wearing the home edition's identity. Same wallpaper, same dark flat theme, same
@@ -736,15 +752,19 @@ check "the SiS driver package is installed"  "dpkg-query -W -f='\${Status}' xser
 check "the licence travels with the driver"  "test -s /usr/share/doc/xserver-xorg-video-sis/copyright"
 check "the edition marker says light"        "grep -qx '$EDITION' /etc/sakhros-edition"
 check "os-release carries the variant"       "grep -qx 'VARIANT_ID=$EDITION' /etc/os-release"
-check "the installer accepts an 8 GB disk"   "grep -qx 'requiredStorage: 5.0' /etc/calamares/modules/welcome.conf"
-check "the installer accepts 768 MB of RAM"  "grep -qx 'requiredRam: 0.5' /etc/calamares/modules/welcome.conf"
+# The shape matters as much as the numbers: keys outside the requirements map are ignored by the module, so an
+# assertion that only greps the value would pass on a file that checks nothing, which is exactly what happened.
+check "the requirement check is a requirements map" "grep -qx 'requirements:' /etc/calamares/modules/welcome.conf"
+check "the disk minimum is inside it"        "grep -qx '    requiredStorage: @MIN_DISK@' /etc/calamares/modules/welcome.conf"
+check "the memory minimum is inside it"      "grep -qx '    requiredRam: @MIN_RAM@' /etc/calamares/modules/welcome.conf"
+check "the disk check is enabled"            "grep -qx '        - storage' /etc/calamares/modules/welcome.conf"
 if [ "$fail" -ne 0 ]; then
     echo "STOP: the light edition's markers or driver did not land in the image" >&2
     exit 1
 fi
 echo "EDITION_ASSERT=ok"
 EDITIONHOOK
-    sed -i "s|@EDITION@|$EDITION|;s|@LABEL@|$EDITION_LABEL|" config/hooks/live/0120-sakhros-edition.hook.chroot
+    sed -i "s|@EDITION@|$EDITION|;s|@LABEL@|$EDITION_LABEL|;s|@MIN_DISK@|$SAKHR_MIN_DISK_GIB|;s|@MIN_RAM@|$SAKHR_MIN_RAM_GIB|" config/hooks/live/0120-sakhros-edition.hook.chroot
     chmod +x config/hooks/live/0120-sakhros-edition.hook.chroot
     say "== edition hook: /etc/sakhros-edition, os-release VARIANT_ID, SiS module assertions"
 fi

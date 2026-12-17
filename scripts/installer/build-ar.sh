@@ -136,6 +136,16 @@ if [ -n "${LCONVERT:-}" ]; then
         grep -qF "$want" "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts" || { miss=$((miss+1)); say "MISSING: $want"; }
     done
     [ "$miss" -eq 0 ] && say "ERROR_DETAILS=ok" || { say "ERROR_DETAILS=missing-$miss"; exit 1; }
+    # The welcome page's requirement sentences, which are what a small disk sees instead of an English dialog
+    # halfway through unpacking.
+    miss=0
+    for want in \
+        'لا توجد مساحة قرص كافية. المطلوب %1 جيجابايت على الأقل.' \
+        'لا توجد ذاكرة عمل كافية في النظام. المطلوب %1 جيجابايت على الأقل.'
+    do
+        grep -qF "$want" "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts" || { miss=$((miss+1)); say "MISSING: $want"; }
+    done
+    [ "$miss" -eq 0 ] && say "REQUIREMENTS_SENTENCES=ok" || { say "REQUIREMENTS_SENTENCES=missing-$miss"; exit 1; }
 else
     say "CATALOGUE_ROUNDTRIP=skipped (no lconvert)"
 fi

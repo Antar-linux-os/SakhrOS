@@ -558,4 +558,28 @@
       <translation>التفاصيل:</translation>
     </message>
   </context>
+
+  <!-- The welcome page's requirement check. Upstream leaves all four of these type="unfinished", so a machine
+       that cannot take the install was refused in English (and the 2 GiB attempt got as far as unpacking before
+       rsync failed, because nothing checked the disk at all). The two sentences carry the number, which is why
+       the welcome page can state the minimum instead of only refusing: %1 is the requirement in GiB. -->
+  <context>
+    <name>GeneralRequirements</name>
+    <message>
+      <source>has at least %1 GiB available drive space</source>
+      <translation>يملك مساحة قرص متاحة لا تقل عن %1 جيجابايت</translation>
+    </message>
+    <message>
+      <source>There is not enough drive space. At least %1 GiB is required.</source>
+      <translation>لا توجد مساحة قرص كافية. المطلوب %1 جيجابايت على الأقل.</translation>
+    </message>
+    <message>
+      <source>has at least %1 GiB working memory</source>
+      <translation>يملك ذاكرة عمل لا تقل عن %1 جيجابايت</translation>
+    </message>
+    <message>
+      <source>The system does not have enough working memory. At least %1 GiB is required.</source>
+      <translation>لا توجد ذاكرة عمل كافية في النظام. المطلوب %1 جيجابايت على الأقل.</translation>
+    </message>
+  </context>
 </TS>
