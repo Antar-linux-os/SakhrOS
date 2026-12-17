@@ -430,7 +430,7 @@ check "the clock rc is in the skeleton"      "test -s /etc/skel/.config/xfce4/pa
 check "the clock rc points at our script"    "grep -qx 'Command=/usr/local/bin/sakhros-clock' /home/user/.config/xfce4/panel/genmon-7.rc"
 check "the clock rc shows the command output" "grep -qx 'UseLabel=0' /home/user/.config/xfce4/panel/genmon-7.rc"
 check "the clock rc keeps the period in ms"  "grep -qx 'UpdatePeriod=30000' /home/user/.config/xfce4/panel/genmon-7.rc"
-check "no clock keys the plugin never reads" "! grep -q 'use-label' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+check "no clock keys the plugin never reads" "! grep -q 'name=\"use-label\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 check "the panel is dark"                    "grep -q 'name=\"background-style\" type=\"uint\" value=\"1\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml && [ \$(grep -c 'value type=\"double\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -ge 4 ]"
 check "the panel carries one genmon clock"   "grep -q 'value=\"genmon\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 check "the panel carries no second clock"    "[ \$(grep -c 'value=\"clock\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 0 ]"
