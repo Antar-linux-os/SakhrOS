@@ -86,7 +86,7 @@ jobs:
           sudo chroot /chroot /bin/sh -c 'grep -n "Set keyboard layout to %1." /src/calamares-3.2.61/src/modules/keyboard/Config.cpp'
           # The keyboard normalisation has to be in the source that is built, in both places it acts: the apply
           # that runs on every change, and the leave-the-page apply that covers a person who never touched it.
-          sudo chroot /chroot /bin/sh -c 'grep -n "sakhros_normalised_layouts" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp'
+          sudo chroot /chroot /bin/sh -c 'grep -n "SakhrKeyboard::normalisedLayouts" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp'
           sudo chroot /chroot /bin/sh -c 'grep -n -A2 "^Config::finalize" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp'
           sudo chroot /chroot /bin/sh -c 'grep -n "applyConfiguredLayout" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp /src/calamares-3.2.61/src/modules/keyboard/Config.h'
           # The keyboard rule has to be in the module that writes the files, on both sides: the running session
