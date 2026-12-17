@@ -661,7 +661,7 @@ fi
 NMMO=/usr/share/locale/ar/LC_MESSAGES/nm-applet.mo
 if [ -f "$NMMO" ] && command -v msgunfmt >/dev/null 2>&1 && command -v msgfmt >/dev/null 2>&1; then
     msgunfmt "$NMMO" > /tmp/nm-base.po
-    python3 "$SRC/installer/merge-po.py" /tmp/nm-base.po "$SRC/installer/nm-applet-ar-extra.po" /tmp/nm-merged.po
+    python3 "$SRC/merge-po.py" /tmp/nm-base.po "$SRC/nm-applet-ar-extra.po" /tmp/nm-merged.po
     msgfmt -o "$NMMO" /tmp/nm-merged.po
     nmgot=$(LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 gettext -d nm-applet 'You are now connected to "%s".' || true)
     echo "NM_CONNECTED_STRING=$nmgot"
@@ -823,6 +823,11 @@ fi
 mkdir -p config/includes.chroot/usr/local/lib/sakhros
 cp -a "$REPO_ROOT/theme" "$REPO_ROOT/desktop" "$REPO_ROOT/branding" config/includes.chroot/usr/local/lib/sakhros/
 cp -a "$REPO_ROOT/scripts" config/includes.chroot/usr/local/lib/sakhros/
+# The l10n hook runs inside the chroot, where the repo is not mounted, so every overlay it merges has to be a file
+# in the image: the greeter's .po is written above, and this one is copied here rather than referenced through
+# scripts/installer/, which the chroot does not have (build 50052253870 died on exactly that path).
+cp "$REPO_ROOT/scripts/installer/nm-applet-ar-extra.po" \
+   config/includes.chroot/usr/local/lib/sakhros/nm-applet-ar-extra.po
 # The licence text for the .deb pool, so the hook can install it as the package's copyright file.
 if [ -d "$REPO_ROOT/iso/packages" ]; then
     mkdir -p config/includes.chroot/usr/local/lib/sakhros/iso-packages
