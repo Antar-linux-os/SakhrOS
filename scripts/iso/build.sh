@@ -649,7 +649,13 @@ for pkg in vlc-l10n xfce4-panel xfwm4 xfdesktop4 xfce4-session xfce4-settings th
         note "$pkg is not in the image"
         continue
     fi
-    files=$(dpkg -L "$pkg" 2>/dev/null | grep -E '^/usr/share/locale/ar/.*\.mo$' || true)
+    # Ask for the -data sibling as well. Debian splits several XFCE applications: the binary package carries no
+    # catalogues at all and thunar-data, xfdesktop4-data and xfce4-power-manager-data carry thunar.mo, xfdesktop.mo
+    # and xfce4-power-manager.mo (checked in the bookworm and trixie archives on 2026-12-17). Asking only the
+    # binary package reported three fully translated applications as having no Arabic at all on the 4c74d17 build.
+    # The lookup is by file path, so the domain's case does not matter here - the package split does.
+    files=$( { dpkg -L "$pkg" 2>/dev/null; dpkg -L "${pkg}-data" 2>/dev/null; } \
+             | grep -E '^/usr/share/locale/ar/.*\.mo$' || true)
     if [ -z "$files" ]; then
         # Reported, not fatal: on the 4c74d17 build xfdesktop4, thunar and xfce4-power-manager came back this way.
         # Whether their Arabic lives in another package is a question for the install frame, not for a guess here.
