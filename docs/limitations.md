@@ -303,3 +303,29 @@ change the target belongs in the module that already writes that file, so there 
 no config name to get wrong and no ordering to be on the wrong side of. Where a shellprocess step is genuinely
 needed, it is written as a map with its `config:` key and the build asserts the module's effect on a sample file,
 not the presence of the entry.
+
+## 21. Calamares never loads a Qt translation, so every Qt-owned string stays in the source language
+
+**What a person sees.** The keyboard page's two lists are the page where a beginner chooses their layout, and on
+the Arabic installer they read Albanian, Amharic, Arabic, Armenian, Azerbaijani, with "A user-defined custom
+Layout" at the top of the variant list and one Arabic row, الفرنسية, among them. Measured on the light image of
+2026-12-17 (build fd1431d), frame w377kbd8.png.
+
+**Where it comes from.** Those names are not Calamares' strings. They come from Qt's own `kb_layouts` catalogue,
+which lives in `qtbase_<lang>.qm`. Calamares 3.2.61 installs exactly three translators, in
+`src/libcalamares/utils/Retranslator.cpp`: `calamares_<locale>`, `tz_<locale>` and the branding catalogue, and
+`CalamaresApplication::init` calls `CalamaresUtils::installTranslator()` and nothing else. No Qt translator is
+installed anywhere in the program, so every string Qt owns is drawn in the source language by construction.
+
+**It is not a missing package.** The image carries `/usr/share/qt5/translations/qtbase_ar.qm` (from
+`qttranslations5-l10n`), and `qt_ar.qm` beside it, so the catalogue is present and nothing reads it. Checking the
+package list would have said "installed" and closed the question.
+
+**The rule this leaves behind.** When a string on a page is in the wrong language, find which catalogue owns it
+before changing anything. Calamares' catalogue covers Calamares' own strings; anything Qt draws, the layout names
+and the file dialogs included, needs the Qt catalogue installed at startup, and a fix that adds strings to our
+`.ts` for a Qt-owned label cannot work because that label is never looked up in our catalogue.
+
+**What fixes it.** A patch that installs `qtbase_<locale>` (falling back to the two-letter language name) from
+`QLibraryInfo::TranslationsPath` at startup, beside the existing `installTranslator()` call. Not yet written as of
+this entry.
