@@ -64,3 +64,25 @@ msgstr "نظام ملفات المصدر \"{}\" غير موجود"
 
 msgid "The destination \"{}\" in the target system is not a directory"
 msgstr "المسار الهدف \"{}\" في النظام المُثبَّت ليس مجلدًا"
+
+# The package phase's status line, the one a person watches on the install page while packages are removed and
+# installed. Measured in English on the 2026-12-17 walk: the page read "Removing 10 packages." under an Arabic
+# heading (frame w372install11.png). It comes from packages/main.py, which is a Python module and therefore reads
+# calamares-python, not the Qt catalogue, and it is an ngettext plural, so every Arabic plural form is given.
+msgid "Installing one package."
+msgid_plural "Installing %(num)d packages."
+msgstr[0] "تثبيت %(num)d حزمة."
+msgstr[1] "تثبيت حزمة واحدة."
+msgstr[2] "تثبيت حزمتين."
+msgstr[3] "تثبيت %(num)d حزم."
+msgstr[4] "تثبيت %(num)d حزمة."
+msgstr[5] "تثبيت %(num)d حزمة."
+
+msgid "Removing one package."
+msgid_plural "Removing %(num)d packages."
+msgstr[0] "إزالة %(num)d حزمة."
+msgstr[1] "إزالة حزمة واحدة."
+msgstr[2] "إزالة حزمتين."
+msgstr[3] "إزالة %(num)d حزم."
+msgstr[4] "إزالة %(num)d حزمة."
+msgstr[5] "إزالة %(num)d حزمة."

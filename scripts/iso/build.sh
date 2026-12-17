@@ -928,6 +928,19 @@ if [ -s "$PY_PO" ]; then
         say "STOP: the compiled python catalogue does not carry our failure heading"
         exit 1
     fi
+    # The package phase's status line, which stays on screen for the whole package step: the 2026-12-17 walk read
+    # "Removing 10 packages." in English under an Arabic heading (frame w372install11.png). It is an ngettext plural
+    # in packages/main.py, so it lives in this catalogue and nowhere in the .ts, and it is asserted here the same way.
+    miss=0
+    for want in \
+        'إزالة %(num)d حزمة.' \
+        'تثبيت %(num)d حزمة.'
+    do
+        msgunfmt config/includes.chroot/usr/share/locale/ar/LC_MESSAGES/calamares-python.mo \
+            | grep -qF "$want" || { miss=$((miss+1)); say "MISSING: $want"; }
+    done
+    [ "$miss" -eq 0 ] && say "PYTHON_PACKAGE_LINES=ok" \
+        || { say "STOP: the compiled python catalogue does not carry the package status lines"; exit 1; }
 else
     say "STOP: no upstream python catalogue; the install page and the failure dialog would stay English"
     exit 1

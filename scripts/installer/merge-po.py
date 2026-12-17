@@ -57,8 +57,38 @@ def parse(text):
             if m and cur:
                 fields[cur] = fields.get(cur, "") + unescape(m.group(1))
                 continue
-        blocks.append({"raw": b, "msgid": fields.get("msgid"), "msgstr": fields.get("msgstr", "")})
+        blocks.append({"raw": b, "msgid": fields.get("msgid"), "msgstr": fields.get("msgstr", ""), "fields": fields})
     return blocks
+
+
+def is_plural(block):
+    return "msgid_plural" in block["fields"]
+
+
+def plural_forms(block):
+    forms = {k: v for k, v in block["fields"].items() if k.startswith("msgstr[")}
+    return dict(sorted(forms.items(), key=lambda kv: int(kv[0][7:-1])))
+
+
+def render(comments, block):
+    """One entry as text. A plural entry keeps its msgid_plural and every msgstr[n]; a singular one stays one pair."""
+    lines = list(comments)
+    lines.append('msgid "%s"' % escape(block["msgid"]))
+    if is_plural(block):
+        lines.append('msgid_plural "%s"' % escape(block["fields"]["msgid_plural"]))
+        for key, value in plural_forms(block).items():
+            lines.append('%s "%s"' % (key, escape(value)))
+    else:
+        lines.append('msgstr "%s"' % escape(block["msgstr"]))
+    return "\n".join(lines)
+
+
+def translated(block):
+    """True when the entry carries a translation: a msgstr for a singular entry, every form for a plural one."""
+    if is_plural(block):
+        forms = plural_forms(block)
+        return bool(forms) and all(forms.values())
+    return bool(block["msgstr"])
 
 
 def main(argv):
@@ -72,8 +102,8 @@ def main(argv):
     for b in overlay:
         if b["msgid"] in (None, ""):  # the overlay's own header
             continue
-        ours[b["msgid"]] = b["msgstr"]
-        if not b["msgstr"]:
+        ours[b["msgid"]] = b
+        if not translated(b):
             print("STOP: overlay entry has no translation: %r" % b["msgid"], file=sys.stderr)
             return 1
 
@@ -87,16 +117,16 @@ def main(argv):
             comments = [ln for ln in b["raw"].split("\n") if ln.startswith("#") and "fuzzy" not in ln]
             # Keep upstream's reference and translator comments, drop the fuzzy flag, and write the msgstr as one
             # line: msgfmt treats a fuzzy entry as untranslated, which is the failure we are fixing.
-            out.append("\n".join(comments + ['msgid "%s"' % escape(b["msgid"]), 'msgstr "%s"' % escape(ours[b["msgid"]])]))
+            out.append(render(comments, ours[b["msgid"]]))
         else:
             out.append(b["raw"])
 
     appended = 0
-    for msgid, msgstr in ours.items():
+    for msgid, block in ours.items():
         if msgid in seen:
             continue
         appended += 1
-        out.append('msgid "%s"\nmsgstr "%s"' % (escape(msgid), escape(msgstr)))
+        out.append(render([], block))
 
     merged = "\n\n".join(out) + "\n"
     with open(argv[3], "w", encoding="utf-8") as f:
@@ -104,8 +134,8 @@ def main(argv):
 
     # Read the file back and check every overlay entry landed with its translation: the point of the pass is the
     # compiled .mo, and a merge that says "placed" while the msgstr is empty is the defect this guards against.
-    check = {b["msgid"]: b["msgstr"] for b in parse(merged)}
-    missing = [m for m in ours if not check.get(m)]
+    check = {b["msgid"]: b for b in parse(merged)}
+    missing = [m for m in ours if not (check.get(m) and translated(check[m]))]
     if missing:
         for m in missing:
             print("MISSING: %r" % m, file=sys.stderr)
