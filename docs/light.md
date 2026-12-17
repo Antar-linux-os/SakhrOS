@@ -72,4 +72,32 @@ and the measured installed size goes here, next to the number that has to cover 
 | base | trixie amd64, Plasma 6 | bookworm i386, XFCE |
 | ISO | 1,295,843,328 bytes | filled after the light walk |
 | installed size | 3.5 GB on an 18 GB root | filled after the light walk |
-| idle RAM, booted install | 1137 MiB in a 1.2 GB VM | filled after the light walk |
+| idle RAM, booted install | 1137 MiB in a 1.2 GB VM | 327 MiB of 743 MB, nothing open, one minute after login |
+| RAM with Firefox, four tabs | - | 536 MiB used, 207 available, swap 4 MiB |
+| RAM with VLC playing behind Firefox | - | 552 MiB used, 191 available, swap 149 MiB |
+
+The light edition is comfortable with a browser open and starts swapping as soon as a second real application
+joins it. That is a 768 MB machine behaving like one, not a leak. Two caveats belong to those numbers wherever
+they are quoted: the guest was TCG (no GPU), so Firefox's memory is representative of the tabs but not of
+accelerated rendering on real hardware, and the third reading was taken with the second application open, not as
+a fresh measurement of VLC alone.
+
+## The login screen keeps Latin digits
+
+The greeter's clock shows Latin digits. This is measured, not assumed: glibc gives no Arabic-Indic digits from
+`strftime` in this image. `LC_ALL=ar_EG.UTF-8 date '+%I:%M %p'` returns `04:51 م` - Latin digits with an Arabic day
+period - and `ar_SA`, generated with `localedef` for the test, returns `04:55`, also Latin. The panel clock gets
+Arabic-Indic digits because it is our own script (`/usr/local/bin/sakhros-clock`) that maps them, and the greeter's
+clock is a stock widget with no such hook.
+
+The login screen is twenty seconds of a user's life and the session clock is already right, so the digits stay
+Latin there and the greeter's clock is not replaced. The greeter's *strings* are fixed: its shipped Arabic
+catalogue is from 2019 and has no "Log In", so `scripts/iso/build.sh` merges our translations for the visible
+strings over it and the build asserts the gettext lookup returns Arabic.
+
+## Restarting after the install
+
+Calamares' own "restart now" reboots the machine into the live ISO again whenever the boot order still points at
+the installation medium - which is exactly what a virtual machine with the ISO attached does. The install is not at
+fault and nothing was lost. The reliable route after "انتهينا." is to reach a console (Ctrl-Alt-F2), run
+`sudo poweroff`, detach the ISO, and boot the disk.
