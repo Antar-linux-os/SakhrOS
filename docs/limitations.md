@@ -373,6 +373,25 @@ image file growing for the whole run.
 result taken from a resumed machine is a harness result until a clean, uninterrupted run agrees with it. Frame
 w406stuck.png is the "stalled" state that a fresh run does not reproduce.
 
+## 25. A retry loop that retries the same failing item first cannot make progress, even when the service is healthy
+
+**What happened.** Uploading the 736 MiB light ISO to archive.org by multipart failed for an hour and a half, and the
+failure looked like an outage: parts timing out at forty seconds, then 503s, then whole windows with nothing
+accepted. A single part uploaded by hand in the same minute took 2.6 seconds. The loop was the problem, not the
+service. It walked the pending parts in order and stopped to retry the two or three that kept failing, so it spent
+every window on the same few and never reached the other sixty. Uploading each pending part once, setting failures
+aside, and retrying them at the end moved 25 of 74 parts to 74 in about five minutes.
+
+**The rule.** When a batch fails, a retry-first loop can hide a healthy service behind a stubborn minority. Take one
+pass over everything pending, collect the failures, and retry them after, so a single bad item cannot consume the
+whole window. And before concluding that a service is down, prove it with one manual request in the same minute the
+batch is failing: that one part upload is what separated "archive.org is refusing us" from "our loop is stuck", and
+without it the next hour would have gone into waiting for a recovery that was not needed.
+
+**The shape it shares with the catalogues.** This is the same failure as the keyboard page: the work was not
+impossible, it was being attempted in an order and a layer that could not succeed, and the first reading of the
+evidence ("the service is down", "the strings are untranslated") pointed away from the real cause.
+
 ## 22. The installer's progress percentage and package count are in Latin digits
 
 **What a person sees.** During the install, the page reads "67%" and "إزالة 10 حزم" while the clock in the panel
