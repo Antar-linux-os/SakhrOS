@@ -1,0 +1,88 @@
+--- a/src/modules/keyboard/Config.cpp
++++ b/src/modules/keyboard/Config.cpp
+@@ -78,6 +78,33 @@
+     return r;
+ }
+ 
++/* SakhrOS: the set of layouts the running session gets, from the layout the person chose.
++ *
++ * Calamares only adds a second layout when its own table (:/non-ascii-layouts) names one for the chosen layout.
++ * That table has no entry for ara, so choosing Arabic on the keyboard page left the live session with ara alone:
++ * the users page then asks for a Latin login name and there is no Latin to type, and Alt+Shift has nothing to
++ * switch to. Measured on the light image of 2026-12-17 (build 50000051187, frames w346filled.png and w347alt.png).
++ *
++ * The rule here is the same one the target-side script applies (/usr/local/sbin/sakhros-keyboard-fix.sh, written
++ * by scripts/iso/build.sh): keep the chosen layout, put us first, make sure ara is present, and switch with
++ * grp:alt_shift_toggle. One rule, both sides, so the session during the install and the installed system cannot
++ * disagree about what a person's keyboard does.
++ */
++static QStringList
++sakhros_normalised_layouts( const QString& chosen )
++{
++    QStringList out { QStringLiteral( "us" ) };
++    if ( !chosen.isEmpty() && chosen != QStringLiteral( "us" ) )
++    {
++        out << chosen;
++    }
++    if ( !out.contains( QStringLiteral( "ara" ) ) )
++    {
++        out << QStringLiteral( "ara" );
++    }
++    return out;
++}
++
+ /* Returns group-switch setxkbd option if set
+  * or an empty string otherwise
+  */
+@@ -212,30 +239,19 @@
+ {
+     m_additionalLayoutInfo = getAdditionalLayoutInfo( m_selectedLayout );
+ 
+-    if ( !m_additionalLayoutInfo.additionalLayout.isEmpty() )
++    // SakhrOS: apply the normalised set, not the chosen layout alone. The chosen layout keeps its own variant;
++    // the layouts we add carry no variant (an empty entry in -variant is how setxkbmap is told that).
++    const QStringList layouts = sakhros_normalised_layouts( m_selectedLayout );
++    QStringList variants;
++    for ( const QString& layout : layouts )
+     {
+-        m_additionalLayoutInfo.groupSwitcher = xkbmap_query_grp_option();
+-
+-        if ( m_additionalLayoutInfo.groupSwitcher.isEmpty() )
+-        {
+-            m_additionalLayoutInfo.groupSwitcher = "grp:alt_shift_toggle";
+-        }
+-
+-        QProcess::execute( "setxkbmap",
+-                           xkbmap_layout_args( { m_additionalLayoutInfo.additionalLayout, m_selectedLayout },
+-                                               { m_additionalLayoutInfo.additionalVariant, m_selectedVariant },
+-                                               m_additionalLayoutInfo.groupSwitcher ) );
++        variants << ( layout == m_selectedLayout ? m_selectedVariant : QString() );
++    }
+ 
++    QProcess::execute(
++        "setxkbmap", xkbmap_layout_args( layouts, variants, QStringLiteral( "grp:alt_shift_toggle" ) ) );
+ 
+-        cDebug() << "xkbmap selection changed to: " << m_selectedLayout << '-' << m_selectedVariant << "(added "
+-                 << m_additionalLayoutInfo.additionalLayout << "-" << m_additionalLayoutInfo.additionalVariant
+-                 << " since current layout is not ASCII-capable)";
+-    }
+-    else
+-    {
+-        QProcess::execute( "setxkbmap", xkbmap_layout_args( m_selectedLayout, m_selectedVariant ) );
+-        cDebug() << "xkbmap selection changed to: " << m_selectedLayout << '-' << m_selectedVariant;
+-    }
++    cDebug() << "xkbmap selection changed to: " << layouts.join( ',' ) << "variants" << variants.join( ',' );
+     m_setxkbmapTimer.disconnect( this );
+ }
+ 
+@@ -522,6 +538,10 @@
+ void
+ Config::finalize()
+ {
++    // SakhrOS: the session must carry the normalised set even when the page was never touched, because a person
++    // who accepts the layout the page opened with still has to be able to type a Latin login name on the next page.
++    xkbApply();
++
+     Calamares::GlobalStorage* gs = Calamares::JobQueue::instance()->globalStorage();
+     if ( !m_selectedLayout.isEmpty() )
+     {

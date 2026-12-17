@@ -1230,6 +1230,36 @@ check "our branding is in place"               "test -s /etc/calamares/branding/
 check "settings.conf points at our branding"   "grep -q '^branding: sakhr' /etc/calamares/settings.conf"
 check "the installer starts at Cairo"          "grep -qx 'zone: \"Cairo\"' /etc/calamares/modules/locale.conf"
 check "the installer takes the live timezone"   "grep -qx 'useSystemTimezone: true' /etc/calamares/modules/locale.conf"
+# The installer has to start by itself on the live desktop. Debian's calamares ships exactly one autostart entry,
+# calamares-desktop-icon.desktop, whose Exec is add-calamares-desktop-icon: it adds a desktop icon and exits, and
+# nothing runs the installer. Measured on the light image of 2026-12-17 (build 50000051187): the desktop came up
+# with no installer on it, for the second image in a row, and the only way in was a terminal and `sudo calamares`.
+# This entry runs our launcher, which places the window and takes the passwordless-sudo path. The five-second delay
+# lets the XFCE session finish starting, so the installer's window is not drawn before the session's own windows.
+# Light edition only: the published home edition stays exactly as it is.
+if [ "@EDITION@" = light ]; then
+    mkdir -p /etc/xdg/autostart
+    cat > /etc/xdg/autostart/sakhros-installer.desktop <<'INSTALLER_AUTOSTART'
+[Desktop Entry]
+Type=Application
+Name=SakhrOS installer
+Name[ar]=مثبّت صخر
+Comment=Install SakhrOS on this computer
+Comment[ar]=تثبيت صخر على هذا الحاسوب
+Exec=sh -c "sleep 5; exec /usr/local/bin/sakhr-installer"
+Terminal=false
+StartupNotify=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+INSTALLER_AUTOSTART
+    chmod 0644 /etc/xdg/autostart/sakhros-installer.desktop
+    check "the installer autostarts on the live desktop" \
+        "test -s /etc/xdg/autostart/sakhros-installer.desktop"
+    check "the autostart entry runs our launcher" \
+        "grep -q 'exec /usr/local/bin/sakhr-installer' /etc/xdg/autostart/sakhros-installer.desktop"
+    check "the autostart entry is not hidden from the session" \
+        "grep -qx 'X-GNOME-Autostart-enabled=true' /etc/xdg/autostart/sakhros-installer.desktop"
+fi
 if [ "$fail" -ne 0 ]; then
     echo "STOP: the installer configuration did not land in the image; see INSTALLER_ASSERT_FAILED above" >&2
     exit 1
