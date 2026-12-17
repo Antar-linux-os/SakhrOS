@@ -1,0 +1,37 @@
+--- a/src/modules/locale/LocalePage.cpp
++++ b/src/modules/locale/LocalePage.cpp
+@@ -22,6 +22,7 @@
+ #include <QBoxLayout>
+ #include <QComboBox>
+ #include <QLabel>
++#include <QListView>
+ #include <QPointer>
+ #include <QPushButton>
+ 
+@@ -102,6 +103,26 @@
+         locationChanged( location );  // doesn't inform TZ widget
+     }
+ 
++    // SakhrOS: keep both popups out of the footer row. A single click at the position
++    // of the footer's Next button, made while the city popup was open, selected the
++    // row under the cursor (Khartoum at 1280x800) and changed the timezone with no
++    // other sign. A long city list makes the popup as tall as the screen, and Qt then
++    // anchors it to the screen's bottom edge, so it covers the footer. Bounding the
++    // view to twelve rows makes the popup fit above the combos, clear of the footer,
++    // where a click can only close it.
++    for ( auto* box : { m_regionCombo, m_zoneCombo } )
++    {
++        auto* popupView = new QListView( box );
++        popupView->setUniformItemSizes( true );
++        box->setView( popupView );
++        box->setMaxVisibleItems( 12 );
++        const int row = popupView->sizeHintForRow( 0 );
++        if ( row > 0 )
++        {
++            popupView->setMaximumHeight( 12 * row + 2 * popupView->frameWidth() );
++        }
++    }
++
+     connect( config, &Config::currentLCStatusChanged, m_formatsLabel, &QLabel::setText );
+     connect( config, &Config::currentLanguageStatusChanged, m_localeLabel, &QLabel::setText );
+     connect( config, &Config::currentLocationChanged, m_tzWidget, &TimeZoneWidget::setCurrentLocation );

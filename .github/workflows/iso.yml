@@ -72,14 +72,17 @@ jobs:
           sudo mount --bind "$PWD" /chroot/repo
           sudo chroot /chroot /bin/sh -c 'apt-get update && apt-get install -y --no-install-recommends build-essential dpkg-dev fakeroot devscripts ca-certificates'
           sudo chroot /chroot /bin/sh -c 'cd /src && apt-get source calamares'
-          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && for p in /repo/scripts/installer/patches/0002-summary-footer-fits-screen.patch /repo/scripts/installer/patches/0003-footer-buttons-from-the-catalogue.patch /repo/scripts/installer/patches/0004-toggle-log-from-the-catalogue.patch; do patch -p1 --batch < "$p"; done'
+          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && for p in /repo/scripts/installer/patches/0002-summary-footer-fits-screen.patch /repo/scripts/installer/patches/0003-footer-buttons-from-the-catalogue.patch /repo/scripts/installer/patches/0004-toggle-log-from-the-catalogue.patch /repo/scripts/installer/patches/0005-locale-popups-stay-out-of-the-footer.patch; do patch -p1 --batch < "$p"; done'
           # The patches must be visible in the source that is built, not only applied and forgotten.
           sudo chroot /chroot /bin/sh -c 'grep -n "Calamares::ViewManager" /src/calamares-3.2.61/src/calamares/CalamaresWindow.cpp | head'
           sudo chroot /chroot /bin/sh -c 'grep -n "reservedForFrameAndButtons" /src/calamares-3.2.61/src/modules/summary/SummaryPage.cpp | head'
           # The log button has to be patched in the source that is built, or its Arabic entry is dead.
           sudo chroot /chroot /bin/sh -c 'grep -n "Toggle log" /src/calamares-3.2.61/src/calamares/ExecutionViewStep.cpp | head'
+          # The locale popups have to be bounded in the source that is built, or the footer row stays clickable
+          # through them.
+          sudo chroot /chroot /bin/sh -c 'grep -n "popupView" /src/calamares-3.2.61/src/modules/locale/LocalePage.cpp | head'
           sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && apt-get build-dep -y calamares'
-          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && dch --newversion 3.2.61-1+sakhr1 --distribution bookworm "SakhrOS: the summary footer stays on a 1280x800 screen, and the first page buttons come from the catalogue."'
+          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && dch --newversion 3.2.61-1+sakhr1 --distribution bookworm "SakhrOS: the summary footer stays on a 1280x800 screen, the first page buttons come from the catalogue, and the locale popups stay out of the footer row."'
           sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -b -uc -us -j2'
           mkdir -p deb
           sudo cp /chroot/src/calamares_*_i386.deb deb/

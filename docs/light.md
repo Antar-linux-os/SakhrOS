@@ -146,3 +146,10 @@ Calamares' own "restart now" reboots the machine into the live ISO again wheneve
 the installation medium - which is exactly what a virtual machine with the ISO attached does. The install is not at
 fault and nothing was lost. The reliable route after "انتهينا." is to reach a console (Ctrl-Alt-F2), run
 `sudo poweroff`, detach the ISO, and boot the disk.
+
+## A black frame during the unpack is the guest idling
+
+The unpack takes long enough under emulation that the guest's screen blanks. A screendump taken then reads "Display
+output is not active" with a black image, which looks exactly like a failed install. It is not: any key wakes the
+screen and the page comes back where it was, counter and all. Send a key before every frame taken during a long
+unpack, or the reading will say the install died when it did not.
