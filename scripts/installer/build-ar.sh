@@ -119,6 +119,23 @@ if [ -n "${LCONVERT:-}" ]; then
         grep -qF "$want" "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts" || { miss=$((miss+1)); say "MISSING: $want"; }
     done
     [ "$miss" -eq 0 ] && say "SUMMARY_DISK_LINE=ok" || { say "SUMMARY_DISK_LINE=missing-$miss"; exit 1; }
+    # The install page's log button. Upstream passes the literal to addAction() without translating it, so
+    # this pair (patches/0004 plus the appended entry) is the only reason it can be Arabic at all.
+    miss=0
+    for want in \
+        'إظهار السجل'
+    do
+        grep -qF "$want" "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts" || { miss=$((miss+1)); say "MISSING: $want"; }
+    done
+    [ "$miss" -eq 0 ] && say "TOGGLE_LOG=ok" || { say "TOGGLE_LOG=missing-$miss"; exit 1; }
+    # The failure dialog's expander, unfinished upstream.
+    miss=0
+    for want in \
+        'التفاصيل:'
+    do
+        grep -qF "$want" "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts" || { miss=$((miss+1)); say "MISSING: $want"; }
+    done
+    [ "$miss" -eq 0 ] && say "ERROR_DETAILS=ok" || { say "ERROR_DETAILS=missing-$miss"; exit 1; }
 else
     say "CATALOGUE_ROUNDTRIP=skipped (no lconvert)"
 fi

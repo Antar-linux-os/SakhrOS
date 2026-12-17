@@ -548,4 +548,14 @@
       <translation>جارٍ إنشاء جدول أقسام %1 جديد على %2…</translation>
     </message>
   </context>
+
+  <!-- The failure dialog's expander. Upstream leaves it type="unfinished" (ErrorDialog.ui line 40), so a
+       failed install showed Arabic text above an English "Details:" toggle (frame w185full, 2026-12-17). -->
+  <context>
+    <name>ErrorDialog</name>
+    <message>
+      <source>Details:</source>
+      <translation>التفاصيل:</translation>
+    </message>
+  </context>
 </TS>

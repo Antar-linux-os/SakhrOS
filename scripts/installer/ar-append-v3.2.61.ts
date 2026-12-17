@@ -15,6 +15,11 @@
   merge-ar.py adds each entry only when the merged file does not already carry it, so this file is safe
   for the home edition too, where the same strings are present and the overlay already covers them.
   Every entry needs its C++ file and line in the comment above it, so the claim can be re-checked.
+
+  The third entry is different in kind: upstream never translates it at all, so patching the source is
+  what makes the lookup happen (patches/0004-toggle-log-from-the-catalogue.patch wraps the literal in
+  QCoreApplication::translate with this context). The catalogue entry and the patch have to ship
+  together; either one alone changes nothing on screen.
 -->
 <TS version="2.1" language="ar">
   <context>
@@ -28,6 +33,14 @@
     <message>
       <source>&lt;strong&gt;Erase&lt;/strong&gt; disk &lt;strong&gt;%2&lt;/strong&gt; (%3) and install %1.</source>
       <translation>&lt;strong&gt;مسح&lt;/strong&gt; القرص &lt;strong&gt;%2&lt;/strong&gt; (%3) وتثبيت %1.</translation>
+    </message>
+  </context>
+  <context>
+    <name>ExecutionViewStep</name>
+    <!-- src/calamares/ExecutionViewStep.cpp:99-102 (v3.2.61), after patches/0004 -->
+    <message>
+      <source>Toggle log</source>
+      <translation>إظهار السجل</translation>
     </message>
   </context>
 </TS>

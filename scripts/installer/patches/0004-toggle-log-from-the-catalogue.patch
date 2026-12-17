@@ -1,0 +1,16 @@
+--- a/src/calamares/ExecutionViewStep.cpp
++++ b/src/calamares/ExecutionViewStep.cpp
+@@ -99,7 +99,12 @@
+         Branding::instance()->image(
+             { "utilities-log-viewer", "utilities-terminal", "text-x-log", "text-x-changelog", "preferences-log" },
+             QSize( 32, 32 ) ),
+-        "Toggle log" );
++        // SakhrOS: the literal goes through the catalogue. Upstream passes it to addAction() as a
++        // plain char*, so no translation context is ever asked for and the button stays English in
++        // every language. Measured on the light ISO 2026-12-17: the install page drew "Toggle log"
++        // beside Arabic status lines (frame w213i22), and grep -c 'Toggle log' on lang/calamares_ar.ts
++        // at v3.2.61 is 0, so this entry is appended per version rather than placed.
++        QCoreApplication::translate( "ExecutionViewStep", "Toggle log" ) );
+     auto toggleLogButton = dynamic_cast< QToolButton* >( toolBar->widgetForAction( toggleLogAction ) );
+     connect( toggleLogButton, &QToolButton::clicked, this, &ExecutionViewStep::toggleLog );
+ 
