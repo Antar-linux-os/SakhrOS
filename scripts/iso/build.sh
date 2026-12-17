@@ -486,6 +486,195 @@ XFCE
     say "== xfce hook: theme, wallpaper, panel, greeter, locale, assertions"
 fi
 
+# Arabic that reaches the applications, not only the desktop. Three things were measured on the installed 012b827
+# system and each gets its own answer here:
+#   1. The greeter's own Arabic catalogue (lightdm-gtk-greeter.mo, POT from 2019) does not carry "Log In", so the
+#      login button stayed English while "Cancel" was already "إلغاء": the catalogue is real but old. Our own
+#      translations for the visible strings are merged over the shipped catalogue; a custom greeter is not on the
+#      table.
+#   2. glibc's ar_EG gives Latin digits in strftime (measured: LC_ALL=ar_EG.UTF-8 date '+%I:%M %p' -> 04:51 م) and
+#      ar_SA is not generated in the image at all. The hook measures ar_SA and takes it only if it really yields
+#      Arabic-Indic digits, for the greeter's LC_TIME alone; otherwise the login screen keeps Latin digits and the
+#      build log says so in as many words.
+#   3. The applications themselves: vlc-l10n was simply absent (dpkg: un) while the session was Arabic. The sweep
+#      below asks dpkg which of the image's applications ship an Arabic catalogue and refuses to build when one
+#      that should have one does not.
+if [ "$EDITION" = light ]; then
+    mkdir -p config/includes.chroot/usr/local/lib/sakhros
+    cat > config/includes.chroot/usr/local/lib/sakhros/greeter-ar-extra.po <<'GREETERPO'
+msgid ""
+msgstr ""
+"Project-Id-Version: sakhros-greeter-extra\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : 4);\n"
+
+msgid "Log In"
+msgstr "دخول"
+
+msgid "_Log In"
+msgstr "دخول"
+
+msgid "Enter your password"
+msgstr "أدخل كلمة المرور"
+
+msgid "Password"
+msgstr "كلمة المرور"
+
+msgid "Username"
+msgstr "اسم المستخدم"
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Session"
+msgstr "الجلسة"
+
+msgid "Language"
+msgstr "اللغة"
+GREETERPO
+    cat > config/includes.chroot/usr/local/lib/sakhros/merge-po.py <<'MERGEPY'
+#!/usr/bin/python3
+# Merge our extra Arabic strings into an existing .po without overwriting a translation already there.
+# Written by scripts/iso/build.sh: the greeter's shipped catalogue predates several of its own strings.
+import sys
+base, extra, out = sys.argv[1], sys.argv[2], sys.argv[3]
+
+def parse(path):
+    entries, cur = {}, None
+    for line in open(path, encoding='utf-8'):
+        line = line.rstrip('\n')
+        if line.startswith('msgid '):
+            cur = line[7:-1]
+            entries.setdefault(cur, None)
+        elif line.startswith('msgstr ') and cur is not None:
+            entries[cur] = line[8:-1]
+    return entries
+
+base_e = parse(base)
+for msgid, msgstr in parse(extra).items():
+    if msgid == '':
+        continue
+    if not base_e.get(msgid):
+        base_e[msgid] = msgstr
+with open(out, 'w', encoding='utf-8') as f:
+    f.write('msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n\n')
+    for msgid, msgstr in base_e.items():
+        if msgid == '' or not msgstr:
+            continue
+        f.write('msgid "%s"\nmsgstr "%s"\n\n' % (msgid, msgstr))
+MERGEPY
+    cat > config/includes.chroot/usr/local/lib/sakhros/l10n-allowlist <<'ALLOW'
+# Applications with no Arabic catalogue upstream at all, one package per line with the reason.
+# A package listed here is reported, not fatal: the first tool without a catalogue must not block every release.
+firefox-esr-l10n-ar  langpack, not a gettext catalogue: the .xpi is checked instead
+ALLOW
+    cat > config/hooks/live/0140-sakhros-l10n.hook.chroot <<'L10NHOOK'
+#!/bin/sh
+# Written by scripts/iso/build.sh for SAKHR_EDITION=light.
+# Every assertion here measures a file in the image or a real gettext lookup. A check that cannot fail is worse
+# than no check: this project's defect class is green builds that measured nothing.
+set -eu
+fail=0
+check() { if ! eval "$2" >/dev/null 2>&1; then echo "L10N_ASSERT_FAILED: $1" >&2; fail=1; fi; }
+note()  { echo "L10N_NOTE: $*"; }
+SRC=/usr/local/lib/sakhros
+MO=/usr/share/locale/ar/LC_MESSAGES/lightdm-gtk-greeter.mo
+
+# 1. The greeter's strings: merge our visible ones over the shipped catalogue, then prove the lookup returns Arabic.
+if [ -f "$MO" ] && command -v msgunfmt >/dev/null 2>&1 && command -v msgfmt >/dev/null 2>&1; then
+    msgunfmt "$MO" > /tmp/greeter-base.po
+    python3 "$SRC/merge-po.py" /tmp/greeter-base.po "$SRC/greeter-ar-extra.po" /tmp/greeter-merged.po
+    msgfmt -o "$MO" /tmp/greeter-merged.po
+    got=$(LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 gettext -d lightdm-gtk-greeter "Log In" || true)
+    echo "GREETER_LOGIN_STRING=$got"
+    check "the greeter says Log In in Arabic" "[ \"$got\" != 'Log In' ] && printf '%s' \"$got\" | grep -q '[ء-ي]'"
+    got2=$(LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 gettext -d lightdm-gtk-greeter "Enter your password" || true)
+    echo "GREETER_PROMPT_STRING=$got2"
+    check "the greeter asks for the password in Arabic" "[ \"$got2\" != 'Enter your password' ] && printf '%s' \"$got2\" | grep -q '[ء-ي]'"
+else
+    echo "L10N_ASSERT_FAILED: no greeter catalogue, or no gettext tools to merge into it" >&2
+    fail=1
+fi
+
+# 2. The digits. Measure ar_SA before trusting it; take it for the greeter's LC_TIME alone if it delivers
+# Arabic-Indic digits, and leave the session locale exactly as it is.
+if localedef -i ar_SA -f UTF-8 /tmp/as_sa >/dev/null 2>&1; then
+    sa_hour=$(LOCPATH=/tmp LC_ALL=ar_SA.UTF-8 date '+%I' 2>/dev/null || true)
+    echo "AR_SA_HOUR=$sa_hour"
+    if printf '%s' "$sa_hour" | grep -q '[٠-٩]'; then
+        localedef -i ar_SA -f UTF-8 ar_SA.UTF-8 >/dev/null 2>&1 || true
+        mkdir -p /etc/systemd/system/lightdm.service.d
+        printf '[Service]\nEnvironment=LC_TIME=ar_SA.UTF-8\n' > /etc/systemd/system/lightdm.service.d/locale.conf
+        echo "GREETER_DIGITS=ar_SA"
+        check "the greeter is given the Arabic-Indic LC_TIME" "grep -qx 'Environment=LC_TIME=ar_SA.UTF-8' /etc/systemd/system/lightdm.service.d/locale.conf"
+    else
+        echo "GREETER_DIGITS=latin (ar_SA gave '$sa_hour'; the login screen keeps Latin digits, documented)"
+    fi
+else
+    echo "GREETER_DIGITS=latin (ar_SA could not be generated; the login screen keeps Latin digits, documented)"
+fi
+
+# 3. The applications. dpkg knows which package ships which Arabic catalogue, so nothing here is a guessed msgid.
+for pkg in vlc-l10n xfce4-panel xfwm4 xfdesktop4 xfce4-session xfce4-settings thunar thunar-volman \
+           xfce4-terminal mousepad ristretto xarchiver xfce4-taskmanager xfce4-whiskermenu-plugin \
+           xfce4-power-manager xfce4-notifyd xfce4-screenshooter lightdm-gtk-greeter; do
+    if ! dpkg -s "$pkg" >/dev/null 2>&1; then
+        note "$pkg is not in the image"
+        continue
+    fi
+    files=$(dpkg -L "$pkg" 2>/dev/null | grep -E '^/usr/share/locale/ar/.*\.mo$' || true)
+    if [ -z "$files" ]; then
+        if grep -qE "^$pkg([[:space:]]|$)" "$SRC/l10n-allowlist" 2>/dev/null; then
+            note "$pkg has no Arabic catalogue, allowlisted"
+        else
+            echo "L10N_ASSERT_FAILED: $pkg ships no Arabic catalogue and is not allowlisted" >&2
+            fail=1
+        fi
+        continue
+    fi
+    translated=0
+    for f in $files; do
+        n=$(msgunfmt "$f" 2>/dev/null | grep -c '^msgstr ".' || true)
+        translated=$((translated + n))
+    done
+    echo "AR_CATALOGUE $pkg entries=$translated files=$(printf '%s\n' "$files" | wc -l)"
+    check "$pkg's Arabic catalogue actually carries translations" "[ $translated -gt 0 ]"
+done
+
+# Firefox's Arabic comes as a langpack, not a catalogue.
+xf=$(dpkg -L firefox-esr-l10n-ar 2>/dev/null | grep -E '\.xpi$' | head -1 || true)
+echo "FIREFOX_LANGPACK=${xf:-none}"
+check "Firefox has its Arabic langpack" "[ -n \"$xf\" ] && [ -s \"$xf\" ]"
+
+# 4. Time keeping and the tray: the installed system reported "NTP service: n/a", and VLC's cone in the tray read
+# as a warning triangle in the frame.
+# systemctl enable can fail in a chroot with no running systemd; the symlink is what actually matters, so it is
+# made by hand when the command does not.
+systemctl enable systemd-timesyncd >/dev/null 2>&1 || true
+if [ ! -e /etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service ]; then
+    mkdir -p /etc/systemd/system/sysinit.target.wants
+    ln -sf /lib/systemd/system/systemd-timesyncd.service /etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service
+fi
+check "systemd-timesyncd is enabled" "[ -e /etc/systemd/system/sysinit.target.wants/systemd-timesyncd.service ]"
+if [ -f /etc/vlc/vlcrc ]; then
+    sed -i 's/^#\?qt-system-tray=.*/qt-system-tray=0/' /etc/vlc/vlcrc
+    check "VLC keeps no tray icon" "grep -qx 'qt-system-tray=0' /etc/vlc/vlcrc"
+else
+    note "/etc/vlc/vlcrc is absent; the tray icon is set per user instead"
+fi
+
+if [ "$fail" -ne 0 ]; then
+    echo "STOP: the applications or the login screen would ship in English" >&2
+    exit 1
+fi
+echo "L10N_ASSERT=ok"
+L10NHOOK
+    chmod +x config/hooks/live/0140-sakhros-l10n.hook.chroot
+    say "== l10n hook: greeter catalogue, ar_SA digit measurement, application sweep, timesyncd, VLC tray"
+fi
+
 # The edition marker, and the assertions that make the light edition's two promises measurable inside the image
 # rather than assumed from a package list: the SiS module file itself is present and loadable, and the marker says
 # light. A green build that shipped no driver would be the defect class this project keeps hitting.
