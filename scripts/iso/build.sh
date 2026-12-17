@@ -886,6 +886,16 @@ cp "$REPO_ROOT/scripts/installer/gtk30-ar-extra.po" \
    config/includes.chroot/usr/local/lib/sakhros/gtk30-ar-extra.po
 cp "$REPO_ROOT/scripts/installer/synaptic-ar-extra.po" \
    config/includes.chroot/usr/local/lib/sakhros/synaptic-ar-extra.po
+
+# The overlays are read by the l10n hook from inside the image, so the assertion has to be that each file is there
+# at the path the hook reads, not that it exists in the repo. 6d8d38c failed on exactly that difference: the .po was
+# in the tree, the hook asked for /usr/local/lib/sakhros/synaptic-ar-extra.po inside the chroot, and the build died
+# at the last hook with a FileNotFoundError. greeter-ar-extra.po is written into the image above, the other three
+# are copied here.
+for overlay in greeter-ar-extra nm-applet-ar-extra gtk30-ar-extra synaptic-ar-extra; do
+    check "$overlay.po is inside the image where the hook reads it" \
+        "[ -s config/includes.chroot/usr/local/lib/sakhros/$overlay.po ]"
+done
 # The licence text for the .deb pool, so the hook can install it as the package's copyright file.
 if [ -d "$REPO_ROOT/iso/packages" ]; then
     mkdir -p config/includes.chroot/usr/local/lib/sakhros/iso-packages
