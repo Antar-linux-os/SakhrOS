@@ -60,18 +60,48 @@ upstream `COPYING` ships as `/usr/share/doc/xserver-xorg-video-sis/copyright`, a
 
 ## Fitting an 8 GB disk
 
-Calamares refuses to start below its own storage requirement, and Debian's default is far above 8 GB. The light
-edition writes its own `welcome.conf` with `requiredStorage: 5.0` and `requiredRam: 0.5`, and the build asserts both
-values are in the image. Whether 5.0 is honest is not a matter of opinion: the light walk installs to an 8 GB disk
-and the measured installed size goes here, next to the number that has to cover it.
+The squashfs that `unpackfs` writes onto the target holds 86667 paths, 81477 of them with content, totalling
+2,613,632,981 bytes: **2.43 GiB of file data** before ext4's own metadata and before a swap partition. That is the
+figure a disk has to hold, and it is arithmetic, not bad luck, that a 2 GiB disk cannot: the unpack fills the
+partition to 100% and rsync stops with error 11 (frames w185full and w186d2, 2026-12-17).
+
+The light edition writes its own `welcome.conf`, and until 2026-12-17 that file was inert. It carried
+`requiredStorage` and `requiredRam` at the top level of the file, and at v3.2.61
+`src/modules/welcome/Config.cpp:422-429` hands the checker only the map under a `requirements` key; with anything
+else it logs "no valid requirements map found in welcome" and checks nothing at all. `WelcomeViewStep::isNextEnabled()`
+returns the widget's verdict, so a requirement that is actually read does block the Next button. That is why a
+2 GiB disk went through welcome, locale, keyboard, partitions, users and summary and died inside the unpack instead
+of being refused on the first page. The keys are nested now, the power check is gone (a desktop has no battery, and
+that check refuses a machine without one), the screen check is not used (1024x600 netbooks are in scope), and the
+image checks assert the map shape rather than a value a broken file also contained.
+
+The floor in `welcome.conf` is set from the measured installed size plus margin for the peak the unpack needs, not
+from a round number just above the content size, and the catalogue's refusal sentence states the figure ("At least
+%1 GiB is required") rather than only refusing. Both numbers are environment-overridable
+(`SAKHR_MIN_DISK_GIB`, `SAKHR_MIN_RAM_GIB`) so the build that follows a measurement needs no source edit.
+
+## The installer reads two catalogues
+
+Calamares' own UI loads `calamares_<lang>.qm` from `/usr/share/calamares/lang/`. Its Python modules do not: they
+translate through gettext with the domain `calamares-python`, compiled from `lang/python/<lang>/LC_MESSAGES/python.po`
+in the upstream source, and installed as `/usr/share/locale/ar/LC_MESSAGES/calamares-python.mo`. `unpackfs`, the
+module that unpacks the squashfs, is one of them, so the failure dialog's heading and the install page's progress
+line come from the second catalogue and the `.ts` work never reaches them. Upstream's po leaves every unpackfs
+string empty except the rsync one, which is exactly the pair the 2 GiB failure showed: an English heading over an
+Arabic rsync line.
+
+Both catalogues are built the same way: our overlay is merged into upstream's file, a failed placement fails the
+build, and the compiled artefact is read back before the build may continue (`lconvert` for the `.qm`, `msgunfmt`
+for the `.mo`). The compiled catalogue is the evidence, never the file we wrote.
 
 ## Measurements
 
 | what | home | light |
 | --- | --- | --- |
 | base | trixie amd64, Plasma 6 | bookworm i386, XFCE |
-| ISO | 1,295,843,328 bytes | filled after the light walk |
-| installed size | 3.5 GB on an 18 GB root | filled after the light walk |
+| ISO | 1,295,843,328 bytes | 767,557,632 bytes |
+| squashfs content, uncompressed | - | 2,613,632,981 bytes (2.43 GiB, 81477 files) |
+| installed size | 3.5 GB on an 18 GB root | filled from the installed walk, `du -sx /` |
 | idle RAM, booted install | 1137 MiB in a 1.2 GB VM | 327 MiB of 743 MB, nothing open, one minute after login |
 | RAM with Firefox, four tabs | - | 536 MiB used, 207 available, swap 4 MiB |
 | RAM with VLC playing behind Firefox | - | 552 MiB used, 191 available, swap 149 MiB |
@@ -106,6 +136,11 @@ would have died before it measured anything. Anything placed above `check()` ass
 `if ... then echo ... >&2; exit 1; fi` instead. The same rule applies across hooks: `/etc/sakhros-edition` is written
 by the 0120 hook, so the 0100 hook is told which edition it is applying at build time rather than reading a file
 that does not exist yet.
+
+Under emulation the unpack crawls whatever the disk format: measured on the same guest and ISO, a qcow2 disk
+reached 2547 of 86667 files in two minutes and a raw disk 3357 in two minutes and a bit, roughly 1270 against 1525
+files a minute. The emulated CPU creating 86667 files is the cost, not the image format, and it is not the
+installer's fault.
 
 Calamares' own "restart now" reboots the machine into the live ISO again whenever the boot order still points at
 the installation medium - which is exactly what a virtual machine with the ISO attached does. The install is not at
