@@ -672,6 +672,26 @@ else
     fail=1
 fi
 
+# 1c. GTK's own dialog buttons. gtk30.mo is in the image but carries only the mnemonic forms from an older
+# extraction, so GTK 3.24's bare "Apply", "Cancel", "OK", "Save" and the rest fall through to English while the
+# sentence around them is Arabic (measured on synaptic's summary dialog, frame w401synapply3.png). The overlay
+# fills the bare forms for every GTK dialog on the image, and the lookup is the assertion.
+GTKMO=/usr/share/locale/ar/LC_MESSAGES/gtk30.mo
+if [ -f "$GTKMO" ] && command -v msgunfmt >/dev/null 2>&1 && command -v msgfmt >/dev/null 2>&1; then
+    msgunfmt "$GTKMO" > /tmp/gtk-base.po
+    python3 "$SRC/merge-po.py" /tmp/gtk-base.po "$SRC/gtk30-ar-extra.po" /tmp/gtk-merged.po
+    msgfmt -o "$GTKMO" /tmp/gtk-merged.po
+    gtkapply=$(LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 gettext -d gtk30 "Apply" || true)
+    echo "GTK_APPLY_STRING=$gtkapply"
+    check "GTK's Apply button is Arabic" "[ \"$gtkapply\" != 'Apply' ] && printf '%s' \"$gtkapply\" | grep -q '[ء-ي]'"
+    gtkcancel=$(LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 gettext -d gtk30 "Cancel" || true)
+    echo "GTK_CANCEL_STRING=$gtkcancel"
+    check "GTK's Cancel button is Arabic" "[ \"$gtkcancel\" != 'Cancel' ] && printf '%s' \"$gtkcancel\" | grep -q '[ء-ي]'"
+else
+    echo "L10N_ASSERT_FAILED: no GTK catalogue, or no gettext tools to merge into it" >&2
+    fail=1
+fi
+
 # 2. The digits. Measure ar_SA before trusting it; take it for the greeter's LC_TIME alone if it delivers
 # Arabic-Indic digits, and leave the session locale exactly as it is.
 if localedef -i ar_SA -f UTF-8 /tmp/as_sa >/dev/null 2>&1; then
@@ -828,6 +848,8 @@ cp -a "$REPO_ROOT/scripts" config/includes.chroot/usr/local/lib/sakhros/
 # scripts/installer/, which the chroot does not have (build 50052253870 died on exactly that path).
 cp "$REPO_ROOT/scripts/installer/nm-applet-ar-extra.po" \
    config/includes.chroot/usr/local/lib/sakhros/nm-applet-ar-extra.po
+cp "$REPO_ROOT/scripts/installer/gtk30-ar-extra.po" \
+   config/includes.chroot/usr/local/lib/sakhros/gtk30-ar-extra.po
 # The licence text for the .deb pool, so the hook can install it as the package's copyright file.
 if [ -d "$REPO_ROOT/iso/packages" ]; then
     mkdir -p config/includes.chroot/usr/local/lib/sakhros/iso-packages

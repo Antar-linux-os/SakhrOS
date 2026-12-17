@@ -1,0 +1,78 @@
+# Arabic for the bare labels GTK's own dialogs ask for.
+#
+# Measured on the 2026-12-17 walk: synaptic's summary dialog drew "Apply" and "Cancel" in English between Arabic
+# sentences (frame w401synapply3.png). Synaptic links GTK3 and its own catalogue does translate both, so those
+# buttons are GTK's, and the lookup that matters is against gtk30.mo, which the image carries (87 KB). What that
+# catalogue holds is the mnemonic forms from an older extraction: "_Apply" returns "_طبّق" and "_Cancel" returns
+# "أ_لغِ", while the bare "Apply" and "Cancel" GTK 3.24 actually asks for return unchanged. "OK", "Yes", "No",
+# "Save", "Open", "Quit", "Help", "Delete", "Edit", "Add", "Remove", "Refresh", "Back", "Forward", "Clear" and
+# "Select All" are the same: present in the mnemonic form only, empty in the bare one. "Properties",
+# "Preferences", "Copy", "Cut" and "Paste" are translated both ways, which is why the gap looked random.
+#
+# The overlay fills the bare forms. It belongs here rather than in any application's catalogue because it fixes
+# every GTK dialog on the image, not one button in one program.
+
+msgid ""
+msgstr ""
+"Project-Id-Version: gtk30-sakhr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+
+msgid "Apply"
+msgstr "تطبيق"
+
+msgid "Cancel"
+msgstr "ألغِ"
+
+msgid "Close"
+msgstr "أغلق"
+
+msgid "OK"
+msgstr "حسنًا"
+
+msgid "Yes"
+msgstr "نعم"
+
+msgid "No"
+msgstr "لا"
+
+msgid "Save"
+msgstr "حفظ"
+
+msgid "Open"
+msgstr "فتح"
+
+msgid "Quit"
+msgstr "إنهاء"
+
+msgid "Help"
+msgstr "مساعدة"
+
+msgid "Delete"
+msgstr "حذف"
+
+msgid "Edit"
+msgstr "تحرير"
+
+msgid "Add"
+msgstr "إضافة"
+
+msgid "Remove"
+msgstr "إزالة"
+
+msgid "Refresh"
+msgstr "تحديث"
+
+msgid "Back"
+msgstr "رجوع"
+
+msgid "Forward"
+msgstr "تقدّم"
+
+msgid "Clear"
+msgstr "مسح"
+
+msgid "Select All"
+msgstr "تحديد الكل"
