@@ -114,3 +114,9 @@ dbus-x11
 # Qt's own translated strings (standard dialogs, buttons Qt draws itself). Measured absent on the aa1ada5 image:
 # qttranslations5-l10n not installed and /usr/share/qt5/translations does not exist.
 qttranslations5-l10n
+# The store: chosen by measurement on the 2026-12-17 walk, not by preference. Synaptic opened in Arabic (its own
+# catalogue is complete in bookworm), cost about 38 MB of memory with it open on a 768 MB machine, needs no daemon,
+# and installed a package end to end through its own interface (cowsay, frame w401synapply3.png). gnome-packagekit
+# was measured beside it and its window is half English, with the PackageKit daemon on top; gnome-software was not
+# worth the memory on this machine.
+synaptic
