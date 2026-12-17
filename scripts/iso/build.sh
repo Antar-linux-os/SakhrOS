@@ -692,6 +692,40 @@ else
     fail=1
 fi
 
+# Synaptic's own catalogue. Measured on 88762dd in a 768 MB live guest: the quick-introduction dialog's only
+# button read "Close" and the sidebar's last item read "Architecture" on an otherwise Arabic window. Neither is
+# GTK's: inside that image gtk30 returns أغلق for "Close", so the GTK overlay is read, and synaptic's ar.po has
+# no entry for either string. They are synaptic's own msgids ("_Close" and "Architecture"), which is why the
+# catalogue in the image was correct and the window still showed English. The overlay below fills those and every
+# other on-screen gap in synaptic's ar.po; the assertion is the lookup, not the file.
+SYNMO=/usr/share/locale/ar/LC_MESSAGES/synaptic.mo
+if [ -f "$SYNMO" ] && command -v msgunfmt >/dev/null 2>&1 && command -v msgfmt >/dev/null 2>&1; then
+    msgunfmt "$SYNMO" > /tmp/syn-base.po
+    python3 "$SRC/merge-po.py" /tmp/syn-base.po "$SRC/synaptic-ar-extra.po" /tmp/syn-merged.po
+    msgfmt -o "$SYNMO" /tmp/syn-merged.po
+    syn_ok=1
+    while IFS='|' read -r synmsg synwant; do
+        [ -n "$synmsg" ] || continue
+        syngot=$(LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 gettext -d synaptic "$synmsg" || true)
+        echo "SYNAPTIC_STRING[$synmsg]=$syngot"
+        if [ "$syngot" = "$synmsg" ] || ! printf '%s' "$syngot" | grep -q '[ء-ي]'; then
+            echo "SYNAPTIC_NOT_ARABIC: $synmsg -> $syngot" >&2
+            syn_ok=0
+        fi
+    done <<'SYNCHECK'
+Architecture|المعمارية
+_Close|_إغلاق
+Save script|حفظ السكربت
+Visit Homepage|زيارة الصفحة الرئيسية
+Finished.|انتهى.
+Mono/CLI Infrastructure|بنية Mono/CLI
+SYNCHECK
+    check "synaptic's own strings are Arabic in the image" "[ \"$syn_ok\" = 1 ]"
+else
+    echo "L10N_ASSERT_FAILED: no synaptic catalogue, or no gettext tools to merge into it" >&2
+    fail=1
+fi
+
 # 2. The digits. Measure ar_SA before trusting it; take it for the greeter's LC_TIME alone if it delivers
 # Arabic-Indic digits, and leave the session locale exactly as it is.
 if localedef -i ar_SA -f UTF-8 /tmp/as_sa >/dev/null 2>&1; then

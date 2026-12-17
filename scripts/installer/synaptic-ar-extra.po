@@ -1,0 +1,113 @@
+# Arabic for the strings synaptic asks its own catalogue for.
+#
+# Measured on 88762dd, the published light image, in a 768 MB live guest on 2026-12-17: the quick-introduction
+# dialog drew its only button as "Close" between Arabic sentences, and the sidebar's last item read
+# "Architecture". GTK is not the owner of either. Inside that same image the gtk30 catalogue returns أغلق for
+# "Close" and تطبيق for "Apply", so the GTK overlay is present and read. Synaptic's ar.po has no entry for them:
+# the button is synaptic's own "_Close" (the underscore is the mnemonic, GTK strips it) and the sidebar item is
+# synaptic's "Architecture".
+#
+# This file is more than those two. Each msgid below is one the source uses and synaptic's ar.po leaves empty,
+# found by scanning the 0.91.3 sources for _( ) literals and diffing against po/ar.po: 38 gaps in all, and these
+# are the ones a person reads on screen - the two we saw, the details pane's buttons, the summary headers the
+# apply dialog prints, and the section names that appear in the sidebar. The other 18 are command-line help,
+# error paths and translator credits.
+
+msgid ""
+msgstr ""
+"Project-Id-Version: synaptic-sakhr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+
+msgid "Architecture"
+msgstr "المعمارية"
+
+msgid "_Close"
+msgstr "_إغلاق"
+
+msgid "Save script"
+msgstr "حفظ السكربت"
+
+msgid "Visit Homepage"
+msgstr "زيارة الصفحة الرئيسية"
+
+msgid "Visit %s"
+msgstr "زيارة %s"
+
+msgid "The package files will be cached locally for installation."
+msgstr "ستُخزَّن ملفات الحزم محليًا لأجل التثبيت."
+
+msgid "Not automatic: "
+msgstr "ليس تلقائيًا: "
+
+msgid "Finished."
+msgstr "انتهى."
+
+msgid "GObject Introspection data"
+msgstr "بيانات GObject Introspection"
+
+msgid "Go Programming Language"
+msgstr "لغة برمجة Go"
+
+msgid "JavaScript Programming Language"
+msgstr "لغة برمجة JavaScript"
+
+msgid "Rust Programming Language"
+msgstr "لغة برمجة Rust"
+
+msgid "Mono/CLI Infrastructure"
+msgstr "بنية Mono/CLI"
+
+msgid "Miscellaneous - Graphical"
+msgstr "متفرقات — رسومية"
+
+msgid ""
+"\n"
+"<b>Installed the following packages:</b>\n"
+msgstr ""
+"\n"
+"<b>ثُبِّنت الحزم التالية:</b>\n"
+
+msgid ""
+"\n"
+"<b>Upgraded the following packages:</b>\n"
+msgstr ""
+"\n"
+"<b>رُقِّيت الحزم التالية:</b>\n"
+
+msgid ""
+"\n"
+"<b>Removed the following packages:</b>\n"
+msgstr ""
+"\n"
+"<b>أُزيلت الحزم التالية:</b>\n"
+
+msgid ""
+"\n"
+"<b>Completely removed the following packages:</b>\n"
+msgstr ""
+"\n"
+"<b>أُزيلت الحزم التالية إزالة تامة:</b>\n"
+
+msgid ""
+"\n"
+"<b>Reinstalled the following packages:</b>\n"
+msgstr ""
+"\n"
+"<b>أُعيد تثبيت الحزم التالية:</b>\n"
+
+msgid ""
+"\n"
+"<b>Downgraded the following packages:</b>\n"
+msgstr ""
+"\n"
+"<b>خُفِّضت الحزم التالية:</b>\n"
+
+msgid ""
+"\n"
+"<b>Removed the following ESSENTIAL packages:</b>\n"
+msgstr ""
+"\n"
+"<b>أُزيلت الحزم الأساسية التالية:</b>\n"
