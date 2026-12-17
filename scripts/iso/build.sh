@@ -266,14 +266,31 @@ cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
          digits even under LC_ALL=ar_EG.UTF-8 (measured 2026-12-17 in the live session: date '+%H:%M' -> 00:21 and
          date '+%OH:%OM' -> 00:21, while %p did come back as the Arabic day period). The home edition shows Arabic-Indic
          digits because it ships its own widget, so this edition runs its own script in a generic monitor, the same way. -->
-    <!-- Only the plugin type lives here. Its settings are written into the running channel by
-         /usr/local/bin/sakhros-clock-setup at first login: measured on the 2026-12-17 images, children nested inside
-         this string property are ignored by the panel (genmon came up showing its stock "xxx(genmon)" label), and a
-         second plugin-7 property of type empty made the panel drop the plugin altogether. -->
-    <property name="plugin-7" type="string" value="genmon"/>
+    <!-- The clock is ours: a generic monitor running /usr/local/bin/sakhros-clock, which prints Arabic-Indic digits
+         itself. Its settings are nested here in the form XFCE writes them. On the 2026-12-17 images the panel came up
+         with genmon's stock "xxx(genmon)" label, which is what happens when the panel reads a user config without
+         these children: the file below is therefore also written into the user's own config directory, so the panel
+         loads this copy rather than an empty one it made itself. -->
+    <property name="plugin-7" type="string" value="genmon">
+      <property name="command" type="string" value="/usr/local/bin/sakhros-clock"/>
+      <property name="update-period" type="int" value="10000"/>
+      <property name="use-label" type="bool" value="false"/>
+      <property name="enable-single-row" type="bool" value="true"/>
+      <property name="font" type="string" value="Noto Sans Arabic Bold 10"/>
+    </property>
   </property>
 </channel>
 PANEL
+
+# The same panel file into the user's own config, for the live user and for any account made from the skeleton: the
+# panel writes its own copy at first start, and a copy without the clock's settings is what showed genmon's stock
+# label on the 2026-12-17 images.
+for d in /home/user/.config /etc/skel/.config; do
+    mkdir -p "$d/xfce4/xfconf/xfce-perchannel-xml"
+    cp -f /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml \
+          "$d/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+done
+chown -R 1000:1000 /home/user/.config 2>/dev/null || true
 
 # The desktop: our wallpaper, icons off, so the first screen is the identity and not a home directory listing.
 cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml <<'DESK'
@@ -368,12 +385,15 @@ cat > /usr/local/bin/sakhros-clock-setup <<'CLOCKSETUP'
 #!/bin/sh
 # SakhrOS: point the panel's generic monitor at /usr/local/bin/sakhros-clock, once.
 # Keys are genmon's own: /command, /update-period (milliseconds), /use-label, /enable-single-row.
-set -eu
-xfconf-query -c xfce4-panel -p /plugins/plugin-7/command -s /usr/local/bin/sakhros-clock -t string
-xfconf-query -c xfce4-panel -p /plugins/plugin-7/update-period -s 10000 -t int
-xfconf-query -c xfce4-panel -p /plugins/plugin-7/use-label -s false -t bool
-xfconf-query -c xfce4-panel -p /plugins/plugin-7/enable-single-row -s true -t bool
-xfce4-panel -r
+set -u
+cur=$(xfconf-query -c xfce4-panel -p /plugins/plugin-7/command 2>/dev/null || true)
+if [ "$cur" != "/usr/local/bin/sakhros-clock" ]; then
+    xfconf-query -c xfce4-panel -p /plugins/plugin-7/command -s /usr/local/bin/sakhros-clock -t string || true
+    xfconf-query -c xfce4-panel -p /plugins/plugin-7/update-period -s 10000 -t int || true
+    xfconf-query -c xfce4-panel -p /plugins/plugin-7/use-label -s false -t bool || true
+    xfconf-query -c xfce4-panel -p /plugins/plugin-7/enable-single-row -s true -t bool || true
+    xfce4-panel -r || true
+fi
 CLOCKSETUP
 chmod 755 /usr/local/bin/sakhros-clock-setup
 cat > /etc/xdg/autostart/sakhros-clock-setup.desktop <<'CLOCKDESKTOP'
@@ -405,7 +425,8 @@ check "the panel carries our own clock"      "grep -q '/usr/local/bin/sakhros-cl
 check "the panel clock plugin is installed"  "ls /usr/lib/*/xfce4/panel/plugins/libgenmon.so >/dev/null 2>&1"
 check "our clock prints Arabic-Indic digits" "sh /usr/local/bin/sakhros-clock | grep -q '[٠-٩]'"
 check "the clock setup runs at login"       "test -x /usr/local/bin/sakhros-clock-setup && test -s /etc/xdg/autostart/sakhros-clock-setup.desktop"
-check "the clock setup names the script"     "grep -q '/usr/local/bin/sakhros-clock' /usr/local/bin/sakhros-clock-setup"
+check "the user's panel file carries the clock" "grep -q 'sakhros-clock' /home/user/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+check "the skeleton panel file carries it"   "grep -q 'sakhros-clock' /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 check "the panel carries one genmon clock"   "grep -q 'value=\"genmon\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 check "the panel carries no second clock"    "[ \$(grep -c 'value=\"clock\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 0 ]"
 check "the desktop paints our wallpaper"    "grep -q '/usr/share/backgrounds/sakhros.jpg' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
