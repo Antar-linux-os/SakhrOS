@@ -213,10 +213,11 @@ known wart, not a bug we can fix from our side.
 `toolBar->addAction( icon, "Toggle log" )`. Our own Arabic catalogue cannot reach a string that never
 entered a catalogue; the overlay that covers the rest of the flow is `scripts/installer/ar-flow.ts`.
 
-**Can we work around it?** Only by patching Calamares and building it ourselves instead of using Debian's
-package. One toolbar action does not justify carrying a fork, so for 0.1 the label stays English and the
-fix belongs upstream. The same call sets the button's icon from the theme, so the control is still
-recognisable without reading it.
+**Can we work around it?** We do now. The ISO workflow builds Calamares 3.2.61 in a chroot and applies our
+own patches, and `0004-toggle-log-from-the-catalogue` replaces that literal with a `tr()` call, so the label
+is ours to fix after all. The image built at 05:29 on 2026-12-17 predates that patch (06:26), which is why
+its button still reads English; the claim that it must stay English was measured on an image that could not
+have carried the fix. The verification is the walk on a build that contains it.
 
 ---
 
@@ -240,3 +241,38 @@ what it could not find.
 **Can we work around it?** No, and it should not need one. The rule this leaves behind is that every binary
 the install path invokes is listed by name in both editions, checked by invoking it in a live session, never
 by assuming a dependency brings it.
+
+---
+
+## 18. Antar's live image stops at a text login
+
+**Constraint.** The published Antar ISO boots to `antar login:` on tty1 and waits for a password. root's
+password is empty, so pressing Enter gets in, but nothing on the page and nothing on the screen says so.
+
+**What it means.** A live image that stops at a prompt nobody was told about is one most visitors never get
+past: the desktop exists, and they never see it. This is the Antar line, not Sakhr's, and it is written here
+because this is where the measurements live.
+
+**Where it comes from.** Measured on 2026-12-17 in QEMU: `antarlinuxos-3.25-x86.iso` (32-bit, the published
+build-29 image, 1,940,455,424 bytes) at 768 MB, one core. The kernel and squashfs come up, `antar login:`
+appears on tty1, `root` with an empty password logs in, and LXQt reaches its desktop about three minutes
+later. The frame is the one on the Antar page.
+
+**Can we work around it?** For the next build of that edition: autologin into the live session, or at the
+very least print the credentials beside the download. Not touched for this release.
+
+---
+
+## 19. Antar's desktop needs a plain VGA device under emulation
+
+**Constraint.** With `-device virtio-vga` the guest boots, logs in, and never draws a desktop: the screen
+stays at the 720x400 text mode and goes black once X starts. The same ISO with `-vga std` reaches LXQt.
+
+**What it means.** This is a property of the emulated display device and the driver it needs, not of the
+image. Anyone who boots it on a virtio-gpu machine and sees black should change the device before concluding
+the ISO is broken.
+
+**Where it comes from.** Measured on 2026-12-17 on the same image and the same 768 MB guest, twice, changing
+only the display device.
+
+**Can we work around it?** Use `-vga std` for captures, and say which device a frame came from.
