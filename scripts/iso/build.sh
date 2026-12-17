@@ -853,10 +853,15 @@ if [ "$EDITION" = light ]; then
 layout: ara
 variant: qwerty
 KEYBOARDCONF
-    check "the keyboard page opens on the Arabic layout" \
-        "grep -qx 'layout: ara' config/includes.chroot/etc/calamares/modules/keyboard.conf"
-    check "the keyboard page opens on the qwerty variant" \
-        "grep -qx 'variant: qwerty' config/includes.chroot/etc/calamares/modules/keyboard.conf"
+    # Explicit stops, not check(): check() is defined inside the hook files this script writes, and the body of
+    # build.sh has no such function, so the two check calls that stood here were the same dead-guard defect one
+    # layer down - they would have exited 127 the moment the condition above became true (build 50040612818 died
+    # exactly there, "scripts/iso/build.sh: 856: check: not found"). A build that cannot find its assert must stop.
+    grep -qx 'layout: ara' config/includes.chroot/etc/calamares/modules/keyboard.conf \
+        || { say "STOP: the keyboard page would open on the list-order row, not on Arabic"; exit 1; }
+    grep -qx 'variant: qwerty' config/includes.chroot/etc/calamares/modules/keyboard.conf \
+        || { say "STOP: the keyboard page would open on a variant we did not choose"; exit 1; }
+    say "KEYBOARD_DEFAULT=ara/qwerty"
 fi
 
 # Our Arabic catalogue for Calamares has to be in the image, not only compiled somewhere. build-ar.sh merges our
