@@ -1,0 +1,19 @@
+--- a/src/modules/keyboard/Config.cpp
++++ b/src/modules/keyboard/Config.cpp
+@@ -381,7 +381,15 @@
+     QString variant = m_keyboardVariantsModel->currentIndex() >= 0
+         ? m_keyboardVariantsModel->label( m_keyboardVariantsModel->currentIndex() )
+         : QString( "<default>" );
+-    status += tr( "Set keyboard layout to %1/%2." ).arg( layout, variant );
++    // SakhrOS: name the layout once. The description and the variant label both carry the full name for
++    // Arabic ("Arabic" and "Arabic (QWERTY)"), and the summary page formatted both into one sentence, so
++    // the page a person reads before wiping a disk said "Arabic (Arabic (QWERTY)" (frame w358summary.png,
++    // 2026-12-17). When the variant adds nothing to the description, print the description alone.
++    const QString shown = ( variant.isEmpty() || variant == QLatin1String( "<default>" )
++                            || layout.contains( variant ) )
++        ? layout
++        : QStringLiteral( "%1/%2" ).arg( layout, variant );
++    status += tr( "Set keyboard layout to %1." ).arg( shown );
+ 
+     return status;
+ }

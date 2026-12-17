@@ -1,0 +1,22 @@
+--- a/src/libcalamaresui/viewpages/ExecutionViewStep.cpp
++++ b/src/libcalamaresui/viewpages/ExecutionViewStep.cpp
+@@ -95,11 +95,14 @@
+ 
+     QToolBar* toolBar = new QToolBar;
+     const auto logButtonIcon = QIcon::fromTheme( "utilities-terminal" );
+-    auto toggleLogAction = toolBar->addAction(
+-        Branding::instance()->image(
+-            { "utilities-log-viewer", "utilities-terminal", "text-x-log", "text-x-changelog", "preferences-log" },
+-            QSize( 32, 32 ) ),
+-        "Toggle log" );
++    // SakhrOS: the label goes through the catalogue and is actually drawn. Upstream passes the literal to
++    // addAction() as a plain char*, so no translation context is ever asked for, and the toolbar keeps its
++    // default icon-only style, so the button is a nameless icon in the corner of the page. A beginner does
++    // not click an icon they cannot name. The label sits in the page's own bar, above the footer, so it
++    // cannot crowd the footer buttons. Measured on the light ISO 2026-12-17 (frame w359install.png): the
++    // toggle was a bare icon and "Toggle log" never appeared in any language.
++    QCoreApplication::translate( "ExecutionViewStep", "Toggle log" ) );
++    toolBar->setToolButtonStyle( Qt::ToolButtonTextBesideIcon );
+     auto toggleLogButton = dynamic_cast< QToolButton* >( toolBar->widgetForAction( toggleLogAction ) );
+     connect( toggleLogButton, &QToolButton::clicked, this, &ExecutionViewStep::toggleLog );
+ 

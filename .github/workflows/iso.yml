@@ -75,17 +75,20 @@ jobs:
           sudo mount --bind "$PWD" /chroot/repo
           sudo chroot /chroot /bin/sh -c 'apt-get update && apt-get install -y --no-install-recommends build-essential dpkg-dev fakeroot devscripts ca-certificates'
           sudo chroot /chroot /bin/sh -c 'cd /src && apt-get source calamares'
-          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && for p in /repo/scripts/installer/patches/0002-summary-footer-fits-screen.patch /repo/scripts/installer/patches/0003-footer-buttons-from-the-catalogue.patch /repo/scripts/installer/patches/0004-toggle-log-from-the-catalogue.patch /repo/scripts/installer/patches/0005-locale-popups-stay-out-of-the-footer.patch /repo/scripts/installer/patches/0006-live-keyboard-layout-normalised.patch /repo/scripts/installer/patches/0007-keyboard-page-opens-on-our-layout.patch; do patch -p1 --batch < "$p"; done'
+          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && for p in /repo/scripts/installer/patches/0002-summary-footer-fits-screen.patch /repo/scripts/installer/patches/0003-footer-buttons-from-the-catalogue.patch /repo/scripts/installer/patches/0005-locale-popups-stay-out-of-the-footer.patch /repo/scripts/installer/patches/0006-live-keyboard-layout-normalised.patch /repo/scripts/installer/patches/0007-keyboard-page-opens-on-our-layout.patch /repo/scripts/installer/patches/0008-log-button-label.patch /repo/scripts/installer/patches/0009-summary-names-the-layout-once.patch; do patch -p1 --batch < "$p"; done'
           # The patches must be visible in the source that is built, not only applied and forgotten.
-          sudo chroot /chroot /bin/sh -c 'grep -n "Calamares::ViewManager" /src/calamares-3.2.61/src/calamares/CalamaresWindow.cpp | head'
-          sudo chroot /chroot /bin/sh -c 'grep -n "reservedForFrameAndButtons" /src/calamares-3.2.61/src/modules/summary/SummaryPage.cpp | head'
-          # The log button has to be patched in the source that is built, or its Arabic entry is dead.
-          sudo chroot /chroot /bin/sh -c 'grep -n "Toggle log" /src/calamares-3.2.61/src/calamares/ExecutionViewStep.cpp | head'
+          sudo chroot /chroot /bin/sh -c 'grep -n "Calamares::ViewManager" /src/calamares-3.2.61/src/calamares/CalamaresWindow.cpp'
+          sudo chroot /chroot /bin/sh -c 'grep -n "reservedForFrameAndButtons" /src/calamares-3.2.61/src/modules/summary/SummaryPage.cpp'
+          # The log button has to be patched in the source that is built, or its Arabic entry is dead. The path is
+          # src/libcalamaresui/viewpages/: an earlier patch used src/calamares/ and printed "can't find file to
+          # patch", and a grep piped into head passed on that silence for two builds.
+          sudo chroot /chroot /bin/sh -c 'grep -n "ToolButtonTextBesideIcon" /src/calamares-3.2.61/src/libcalamaresui/viewpages/ExecutionViewStep.cpp'
+          sudo chroot /chroot /bin/sh -c 'grep -n "Set keyboard layout to %1." /src/calamares-3.2.61/src/modules/keyboard/Config.cpp'
           # The keyboard normalisation has to be in the source that is built, in both places it acts: the apply
           # that runs on every change, and the leave-the-page apply that covers a person who never touched it.
-          sudo chroot /chroot /bin/sh -c 'grep -n "sakhros_normalised_layouts" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp | head'
-          sudo chroot /chroot /bin/sh -c 'grep -n -A2 "^Config::finalize" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp | head'
-          sudo chroot /chroot /bin/sh -c 'grep -n "applyConfiguredLayout" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp /src/calamares-3.2.61/src/modules/keyboard/Config.h | head'
+          sudo chroot /chroot /bin/sh -c 'grep -n "sakhros_normalised_layouts" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp'
+          sudo chroot /chroot /bin/sh -c 'grep -n -A2 "^Config::finalize" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp'
+          sudo chroot /chroot /bin/sh -c 'grep -n "applyConfiguredLayout" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp /src/calamares-3.2.61/src/modules/keyboard/Config.h'
           # The locale popups have to be bounded in the source that is built, or the footer row stays clickable
           # through them.
           sudo chroot /chroot /bin/sh -c 'grep -n "popupView" /src/calamares-3.2.61/src/modules/locale/LocalePage.cpp | head'

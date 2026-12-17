@@ -37,10 +37,18 @@
   </context>
   <context>
     <name>ExecutionViewStep</name>
-    <!-- src/calamares/ExecutionViewStep.cpp:99-102 (v3.2.61), after patches/0004 -->
+    <!-- src/libcalamaresui/viewpages/ExecutionViewStep.cpp:97-104 (v3.2.61), after patches/0008 -->
     <message>
       <source>Toggle log</source>
       <translation>إظهار السجل</translation>
+    </message>
+  </context>
+  <context>
+    <name>Config</name>
+    <!-- src/modules/keyboard/Config.cpp:prettyStatus (v3.2.61), after patches/0009 -->
+    <message>
+      <source>Set keyboard layout to %1.</source>
+      <translation>اضبط تخطيط لوحة المفاتيح على %1.</translation>
     </message>
   </context>
 </TS>
