@@ -884,6 +884,8 @@ cp "$REPO_ROOT/scripts/installer/nm-applet-ar-extra.po" \
    config/includes.chroot/usr/local/lib/sakhros/nm-applet-ar-extra.po
 cp "$REPO_ROOT/scripts/installer/gtk30-ar-extra.po" \
    config/includes.chroot/usr/local/lib/sakhros/gtk30-ar-extra.po
+cp "$REPO_ROOT/scripts/installer/synaptic-ar-extra.po" \
+   config/includes.chroot/usr/local/lib/sakhros/synaptic-ar-extra.po
 # The licence text for the .deb pool, so the hook can install it as the package's copyright file.
 if [ -d "$REPO_ROOT/iso/packages" ]; then
     mkdir -p config/includes.chroot/usr/local/lib/sakhros/iso-packages
