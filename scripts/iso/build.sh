@@ -51,7 +51,7 @@ lb config noauto \
     --debian-installer false \
     --archive-areas "main contrib non-free-firmware" \
     --binary-images iso-hybrid \
-    --bootappend-live "boot=live components locales=ar_EG.UTF-8 keyboard-layouts=us,ara timezone=Africa/Cairo console=ttyS0,115200" \
+    --bootappend-live "boot=live components locales=ar_EG.UTF-8 keyboard-layouts=us,ara timezone=Africa/Cairo console=ttyS0,115200 consoleblank=0" \
     --apt-recommends false \
     --iso-application "SakhrOS" \
     --iso-publisher "SakhrOS, https://github.com/Antar-linux-os/SakhrOS" \
@@ -469,6 +469,38 @@ OnlyShowIn=XFCE;
 X-GNOME-Autostart-enabled=true
 NOBLANK
 check "the screen is told not to blank"      "test -s /etc/xdg/autostart/sakhros-no-blank.desktop"
+# The entry above is one xset at login and it does not hold: xfce4-power-manager starts in the same session and
+# re-applies its own DPMS and blanking values after it, so the entry reports success and the screen still goes
+# dark. On the 2026-12-17 walk the live screen went to "Display output is not active" during a long install with
+# nothing typed, which is a monitor with no signal, i.e. DPMS off. The values below are the power manager's own,
+# so no ordering race decides it: no DPMS, no blank, no inactivity action, on AC and on battery. Same layering as
+# xsettings: the channel file in /etc/xdg plus the user's home and the skeleton, so a first login does not write an
+# empty copy over it.
+cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml <<'PWRMGR'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-power-manager" version="1.0">
+  <property name="xfce4-power-manager" type="empty">
+    <property name="dpms-enabled" type="bool" value="false"/>
+    <property name="blank-on-ac" type="int" value="0"/>
+    <property name="blank-on-battery" type="int" value="0"/>
+    <property name="inactivity-on-ac" type="uint" value="0"/>
+    <property name="inactivity-on-battery" type="uint" value="0"/>
+    <property name="dpms-on-ac-sleep" type="uint" value="0"/>
+    <property name="dpms-on-ac-off" type="uint" value="0"/>
+    <property name="dpms-on-battery-sleep" type="uint" value="0"/>
+    <property name="dpms-on-battery-off" type="uint" value="0"/>
+    <property name="light-locker-enabled" type="bool" value="false"/>
+  </property>
+</channel>
+PWRMGR
+for d in /home/user/.config /etc/skel/.config; do
+    cp -f /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml \
+          "$d/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml"
+done
+chown -R 1000:1000 /home/user/.config 2>/dev/null || true
+check "the power manager is told not to blank"  "grep -q 'name=\"dpms-enabled\" type=\"bool\" value=\"false\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml"
+check "no inactivity action is armed"        "grep -q 'name=\"inactivity-on-ac\" type=\"uint\" value=\"0\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml"
+check "the user's power manager carries it too" "grep -q 'name=\"dpms-enabled\" type=\"bool\" value=\"false\"' /home/user/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml"
 check "the wallpaper is in the image"       "test -s /usr/share/backgrounds/sakhros.jpg"
 check "the panel is at the bottom edge"     "grep -q 'p=8;x=0;y=0' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 check "the panel carries the whisker menu"  "grep -q 'whiskermenu' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
