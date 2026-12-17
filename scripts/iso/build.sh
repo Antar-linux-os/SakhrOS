@@ -893,9 +893,13 @@ cp "$REPO_ROOT/scripts/installer/synaptic-ar-extra.po" \
 # at the last hook with a FileNotFoundError. greeter-ar-extra.po is written into the image above, the other three
 # are copied here.
 for overlay in greeter-ar-extra nm-applet-ar-extra gtk30-ar-extra synaptic-ar-extra; do
-    check "$overlay.po is inside the image where the hook reads it" \
-        "[ -s config/includes.chroot/usr/local/lib/sakhros/$overlay.po ]"
+    if [ ! -s "config/includes.chroot/usr/local/lib/sakhros/$overlay.po" ]; then
+        echo "OVERLAY_NOT_IN_IMAGE: $overlay.po is not at /usr/local/lib/sakhros inside the image" >&2
+        echo "STOP: an overlay the l10n hook reads is missing; the build would die in the last hook" >&2
+        exit 1
+    fi
 done
+echo "OVERLAYS_IN_IMAGE=greeter nm-applet gtk30 synaptic"
 # The licence text for the .deb pool, so the hook can install it as the package's copyright file.
 if [ -d "$REPO_ROOT/iso/packages" ]; then
     mkdir -p config/includes.chroot/usr/local/lib/sakhros/iso-packages
