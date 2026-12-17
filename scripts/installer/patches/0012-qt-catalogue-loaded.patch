@@ -1,0 +1,43 @@
+--- a/src/calamares/CalamaresApplication.cpp
++++ b/src/calamares/CalamaresApplication.cpp
+@@ -32,8 +32,11 @@
+ #include <QDesktopWidget>
+ #include <QDir>
+ #include <QFileInfo>
++#include <QLibraryInfo>
++#include <QLocale>
+ #include <QScreen>
+ #include <QTimer>
++#include <QTranslator>
+ 
+ /// @brief Convenience for "are the settings in debug mode"
+ static bool
+@@ -79,6 +82,28 @@
+ 
+     CalamaresUtils::installTranslator();
+ 
++    // SakhrOS: Qt's own strings - the keyboard page's layout names, "A user-defined custom Layout" - come from
++    // Qt's kb_layouts catalogue in qtbase_<lang>.qm, and Calamares installs only calamares_, tz_ and branding
++    // (utils/Retranslator.cpp). Without this, every string Qt owns is drawn in the source language even though the
++    // image ships the catalogue: measured on the light image of 2026-12-17 (build fd1431d), where
++    // /usr/share/qt5/translations/qtbase_ar.qm was present and the page still read Albanian, Amharic, Armenian.
++    {
++        QTranslator* qtTranslator = new QTranslator( this );
++        const QString localeName = QLocale::system().name();
++        const QString qtPath = QLibraryInfo::location( QLibraryInfo::TranslationsPath );
++        if ( qtTranslator->load( QStringLiteral( "qtbase_" ) + localeName, qtPath )
++             || qtTranslator->load( QStringLiteral( "qtbase_" ) + localeName.left( 2 ), qtPath ) )
++        {
++            installTranslator( qtTranslator );
++            cDebug() << Logger::SubEntry << "Loaded Qt translation for" << localeName;
++        }
++        else
++        {
++            cDebug() << Logger::SubEntry << "No Qt translation for" << localeName;
++            delete qtTranslator;
++        }
++    }
++
+     setQuitOnLastWindowClosed( false );
+     setWindowIcon( QIcon( Calamares::Branding::instance()->imagePath( Calamares::Branding::ProductIcon ) ) );
+ 

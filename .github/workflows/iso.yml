@@ -75,7 +75,7 @@ jobs:
           sudo mount --bind "$PWD" /chroot/repo
           sudo chroot /chroot /bin/sh -c 'apt-get update && apt-get install -y --no-install-recommends build-essential dpkg-dev fakeroot devscripts ca-certificates'
           sudo chroot /chroot /bin/sh -c 'cd /src && apt-get source calamares'
-          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && for p in /repo/scripts/installer/patches/0002-summary-footer-fits-screen.patch /repo/scripts/installer/patches/0003-footer-buttons-from-the-catalogue.patch /repo/scripts/installer/patches/0005-locale-popups-stay-out-of-the-footer.patch /repo/scripts/installer/patches/0006-live-keyboard-layout-normalised.patch /repo/scripts/installer/patches/0007-keyboard-page-opens-on-our-layout.patch /repo/scripts/installer/patches/0008-log-button-label.patch /repo/scripts/installer/patches/0009-summary-names-the-layout-once.patch /repo/scripts/installer/patches/0010-keyboard-rule-in-the-module.patch /repo/scripts/installer/patches/0011-summary-names-the-variant.patch; do patch -p1 --batch < "$p"; done'
+          sudo chroot /chroot /bin/sh -c 'cd /src/calamares-3.2.61 && for p in /repo/scripts/installer/patches/0002-summary-footer-fits-screen.patch /repo/scripts/installer/patches/0003-footer-buttons-from-the-catalogue.patch /repo/scripts/installer/patches/0005-locale-popups-stay-out-of-the-footer.patch /repo/scripts/installer/patches/0006-live-keyboard-layout-normalised.patch /repo/scripts/installer/patches/0007-keyboard-page-opens-on-our-layout.patch /repo/scripts/installer/patches/0008-log-button-label.patch /repo/scripts/installer/patches/0009-summary-names-the-layout-once.patch /repo/scripts/installer/patches/0010-keyboard-rule-in-the-module.patch /repo/scripts/installer/patches/0011-summary-names-the-variant.patch /repo/scripts/installer/patches/0012-qt-catalogue-loaded.patch; do patch -p1 --batch < "$p"; done'
           # The patches must be visible in the source that is built, not only applied and forgotten.
           sudo chroot /chroot /bin/sh -c 'grep -n "Calamares::ViewManager" /src/calamares-3.2.61/src/calamares/CalamaresWindow.cpp'
           sudo chroot /chroot /bin/sh -c 'grep -n "reservedForFrameAndButtons" /src/calamares-3.2.61/src/modules/summary/SummaryPage.cpp'
@@ -93,6 +93,11 @@ jobs:
           # (Config.cpp) and the target (SetKeyboardLayoutJob.cpp). No pipe to head: a miss must fail the build.
           sudo chroot /chroot /bin/sh -c 'grep -n "SakhrKeyboard::normalisedLayouts" /src/calamares-3.2.61/src/modules/keyboard/Config.cpp /src/calamares-3.2.61/src/modules/keyboard/SetKeyboardLayoutJob.cpp'
           sudo chroot /chroot /bin/sh -c 'grep -n "grp:alt_shift_toggle" /src/calamares-3.2.61/src/modules/keyboard/SetKeyboardLayoutJob.cpp'
+          # Qt's own strings - the keyboard layout names and "A user-defined custom Layout" - come from
+          # qtbase_<lang>.qm, which Calamares never loads. The load has to be in the source that is built, and a
+          # build that loses it must fail here rather than ship an installer whose Qt-owned strings are English.
+          sudo chroot /chroot /bin/sh -c 'grep -n "qtbase_" /src/calamares-3.2.61/src/calamares/CalamaresApplication.cpp'
+          sudo chroot /chroot /bin/sh -c 'grep -n "QLibraryInfo::TranslationsPath" /src/calamares-3.2.61/src/calamares/CalamaresApplication.cpp'
           # The locale popups have to be bounded in the source that is built, or the footer row stays clickable
           # through them.
           sudo chroot /chroot /bin/sh -c 'grep -n "popupView" /src/calamares-3.2.61/src/modules/locale/LocalePage.cpp | head'
