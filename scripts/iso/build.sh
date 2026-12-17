@@ -205,6 +205,29 @@ gtk-cursor-theme-name=Adwaita
 GTK
 done
 
+# The GTK theme the session actually uses. settings.ini above is not enough: xfsettingsd owns the XSETTINGS
+# properties, and with no xsettings channel shipped it starts on its own default, so the session reported
+# Net/ThemeName=Xfce on 2026-12-17 while /etc/gtk-3.0/settings.ini asked for sakhr. Every token in our theme was
+# therefore applied nowhere. The channel below names it, and the same file goes into the user's home and the
+# skeleton so a first login does not write an empty copy over it.
+mkdir -p /etc/xdg/xfce4/xfconf/xfce-perchannel-xml
+cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml <<'XSET'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xsettings" version="1.0">
+  <property name="Net" type="empty">
+    <property name="ThemeName" type="string" value="sakhr"/>
+    <property name="IconThemeName" type="string" value="Colloid-Dark"/>
+    <property name="FontName" type="string" value="Noto Sans Arabic 10"/>
+  </property>
+</channel>
+XSET
+for d in /home/user/.config /etc/skel/.config; do
+    mkdir -p "$d/xfce4/xfconf/xfce-perchannel-xml"
+    cp -f /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml \
+          "$d/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
+done
+chown -R 1000:1000 /home/user/.config 2>/dev/null || true
+
 # The panel: bottom edge, full width, menu at the leading edge, one clock at the trailing edge.
 mkdir -p /etc/xdg/xfce4/xfconf/xfce-perchannel-xml
 cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
@@ -407,6 +430,10 @@ fi
 # rather than left to report success.
 
 check "our theme is installed"              "test -s /usr/share/themes/sakhr/gtk-3.0/gtk.css"
+check "the session is told to use our theme"  "grep -q 'name=\"ThemeName\" type=\"string\" value=\"sakhr\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
+check "the session is told to use Colloid"    "grep -q 'name=\"IconThemeName\" type=\"string\" value=\"Colloid-Dark\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
+check "the theme name matches its directory"  "grep -q 'GtkTheme=sakhr' /usr/share/themes/sakhr/index.theme"
+check "the user's xsettings carries it too"   "grep -q 'value=\"sakhr\"' /home/user/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
 # No blanking and no DPMS: on the 2026-12-16 walk the live desktop went to "Display output is not active" after a
 # minute of no input, which reads as a dead machine, and on the machine this edition is for it would look worse.
 mkdir -p /etc/xdg/autostart

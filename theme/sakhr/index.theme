@@ -5,7 +5,7 @@ Comment=SakhrOS desktop theme: the tokens from the Sakhr desktop, applied to GTK
 Encoding=UTF-8
 
 [X-GNOME-Metatheme]
-GtkTheme=Sakhr
+GtkTheme=sakhr
 MetacityTheme=Sakhr
 IconTheme=Adwaita
 CursorTheme=Adwaita
