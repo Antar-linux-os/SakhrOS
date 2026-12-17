@@ -1,0 +1,30 @@
+# Arabic for the two lines the network applet puts in front of a person on the live desktop and after the first
+# boot: the "you are now connected" notification and its dismiss button.
+#
+# Measured on the light image of 2026-12-17 (build fd1431d, frame w374kbd8.png): the notification read
+# "You are now connected to "Wired connection 1"." above a button reading "Don't show this message again", in
+# English, on a desktop whose LANG is ar_EG.UTF-8. The applet's Arabic catalogue is in the image and does translate
+# "Disable connected notifications", but a gettext lookup of 'You are now connected to "%s".' returns the English
+# msgid unchanged, and "Don't show this message again" is not in the catalogue at all. So this is an incomplete
+# upstream translation, not a load path: the same merge we do for the greeter fills it, and the build asserts the
+# lookup returns Arabic.
+
+msgid ""
+msgstr ""
+"Project-Id-Version: nm-applet-sakhr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ar\n"
+
+msgid "You are now connected to \"%s\"."
+msgstr "تم الاتصال بـ \"%s\"."
+
+msgid "You are now disconnected from \"%s\"."
+msgstr "تم قطع الاتصال عن \"%s\"."
+
+msgid "Don't show this message again"
+msgstr "لا تُظهر هذه الرسالة مرة أخرى"
+
+msgid "Network"
+msgstr "الشبكة"

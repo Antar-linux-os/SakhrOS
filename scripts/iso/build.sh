@@ -654,6 +654,24 @@ else
     fail=1
 fi
 
+# 1b. The network applet. Its Arabic catalogue ships and translates some of its own settings, but the two lines a
+# person actually meets are not in it: a gettext lookup of 'You are now connected to "%s".' returns the English
+# msgid unchanged and "Don't show this message again" is absent (measured on the fd1431d image, frame w374kbd8.png,
+# on a desktop whose LANG is ar_EG.UTF-8). Same merge, same proof: the lookup must come back Arabic.
+NMMO=/usr/share/locale/ar/LC_MESSAGES/nm-applet.mo
+if [ -f "$NMMO" ] && command -v msgunfmt >/dev/null 2>&1 && command -v msgfmt >/dev/null 2>&1; then
+    msgunfmt "$NMMO" > /tmp/nm-base.po
+    python3 "$SRC/installer/merge-po.py" /tmp/nm-base.po "$SRC/installer/nm-applet-ar-extra.po" /tmp/nm-merged.po
+    msgfmt -o "$NMMO" /tmp/nm-merged.po
+    nmgot=$(LANG=ar_EG.UTF-8 LC_ALL=ar_EG.UTF-8 gettext -d nm-applet 'You are now connected to "%s".' || true)
+    echo "NM_CONNECTED_STRING=$nmgot"
+    check "the network applet says connected in Arabic" \
+        "[ \"$nmgot\" != 'You are now connected to \"%s\".' ] && printf '%s' \"$nmgot\" | grep -q '[ء-ي]'"
+else
+    echo "L10N_ASSERT_FAILED: no nm-applet catalogue, or no gettext tools to merge into it" >&2
+    fail=1
+fi
+
 # 2. The digits. Measure ar_SA before trusting it; take it for the greeter's LC_TIME alone if it delivers
 # Arabic-Indic digits, and leave the session locale exactly as it is.
 if localedef -i ar_SA -f UTF-8 /tmp/as_sa >/dev/null 2>&1; then
