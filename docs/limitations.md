@@ -327,8 +327,51 @@ and the file dialogs included, needs the Qt catalogue installed at startup, and 
 `.ts` for a Qt-owned label cannot work because that label is never looked up in our catalogue.
 
 **What fixes it.** A patch that installs `qtbase_<locale>` (falling back to the two-letter language name) from
-`QLibraryInfo::TranslationsPath` at startup, beside the existing `installTranslator()` call. Not yet written as of
-this entry.
+`QLibraryInfo::TranslationsPath` at startup, beside the existing `installTranslator()` call. That patch is 0012 in
+the light build of 2026-12-17, and it works: the same page now reads الفرنسية where the earlier build read French,
+which is the proof that a Qt catalogue is loaded and consulted.
+
+**What it does not fix, and why the page still shows English names.** The layout and variant lists are not Qt's
+strings either. They are the `<description>` text in `/usr/share/X11/xkb/rules/evdev.xml`: 984 descriptions, no
+Arabic characters in the file. No catalogue owns them, so no translator can reach them, and adding strings to our
+own `.ts` would change nothing for the same reason it changed nothing before. Making them Arabic means generating
+the whole list with a reviewed glossary for the technical qualifiers (QWERTY, AZERTY, Buckwalter, phonetic,
+legacy, extended ...), which is its own piece of work, tracked as
+[issue 31](https://github.com/Antar-linux-os/SakhrOS/issues/31). Until then the page says what is true: the
+installer is Arabic, and the keyboard page's layout names come from XKB and are English.
+
+## 23. The network notification is still English, and neither the catalogue nor the locale is the reason
+
+**What a person sees.** On first login the tray shows "You are now connected to ..." in English on an otherwise
+Arabic desktop. Frames w402kbd9.png and w405nmapplet2.png, light image of 2026-12-17.
+
+**What is ruled out.** The compiled catalogue in the image carries the Arabic for that exact string: reading
+`/usr/share/locale/ar/LC_MESSAGES/nm-applet.mo` out of the squashfs returns `تم الاتصال بـ "%s".` for
+`You are now connected to "%s".` And the applet's own environment, read from `/proc/<pid>/environ` on the running
+guest, carries `LANG=ar_EG.UTF-8` and `LC_ALL=ar_EG.UTF-8`. The locale is right and the catalogue is right, and
+the applet still draws English.
+
+**What is left.** The applet asks for a domain or a locale other than the one the session sets, or it resolves the
+catalogue before the session locale is in place. Not diagnosed. The next step is `strace -e openat` on the running
+applet, on a boot where the notification can be caught, to see which `.mo` path it actually opens.
+
+**Also unexplained.** The notification appears on the first XFCE login although `nm-applet.desktop` carries
+`X-GNOME-Autostart-enabled=false` in the image, so something else starts the applet. Worth knowing before anyone
+edits the autostart entry and calls the question closed.
+
+**It does not hold the release.** One string in a tray popup, and the page claims nothing about the tray. The page
+says the installer is Arabic; it does not say the desktop is.
+
+## 24. A checkpointed install is not a measurement of the installer
+
+**What happened.** Two walks of the light image reported the install stopping at 67% with no process running. Both
+were on a virtual machine that had been checkpointed and restored mid-install. On a fresh boot with no checkpoint,
+the same image walks the whole summary page, starts the install, and rsync unpacks onto the target disk with the
+image file growing for the whole run.
+
+**The rule.** A harness that pauses and resumes a guest can stop the guest's work without saying so. Any install
+result taken from a resumed machine is a harness result until a clean, uninterrupted run agrees with it. Frame
+w406stuck.png is the "stalled" state that a fresh run does not reproduce.
 
 ## 22. The installer's progress percentage and package count are in Latin digits
 
