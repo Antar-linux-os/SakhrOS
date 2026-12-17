@@ -841,7 +841,12 @@ LOCALECONF
 # The file has to go into the image's overlay, not onto the build host: written to /etc/calamares/modules it landed
 # in the container and never in the ISO, and the keyboard page kept opening on the list-order row (measured on the
 # 3a959dd image, frame w365kbd7.png). The assert reads the overlay path the image is built from.
-if [ "@EDITION@" = light ]; then
+# The condition is $EDITION, not a placeholder: this block is in build.sh, which is run directly, and only the hook
+# files written below get @EDITION@ substituted by sed. Written as a placeholder it compared the literal text to
+# "light", was never true, wrote no file and ran neither of its two asserts - so the 3e4efcf image carried no
+# keyboard.conf at all and the keyboard page would still open on the list-order row. Found by reading the image's
+# squashfs on 2026-12-17, not by reading the log.
+if [ "$EDITION" = light ]; then
     mkdir -p config/includes.chroot/etc/calamares/modules
     cat > config/includes.chroot/etc/calamares/modules/keyboard.conf <<'KEYBOARDCONF'
 ---
