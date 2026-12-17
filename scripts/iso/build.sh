@@ -283,12 +283,13 @@ cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml <<'PANEL'
         <value type="string" value="xfce4-terminal.desktop"/>
       </property>
     </property>
-    <!-- An expanding separator pushes the tray and the clock to the trailing edge, the way the home panel has them,
-         instead of letting them sit next to the launchers on the left. Its settings go in their own "empty" property:
-         nested inside the string property the whole panel channel failed to load and the screen had no bar at all
-         (measured 2026-12-16 on the aa1ada5 image, and the corrected form was then proven by frame on that guest). -->
-    <property name="plugin-8" type="string" value="separator"/>
-    <property name="plugin-8" type="empty">
+    <!-- An expanding separator pushes the tray and the clock to the trailing edge, the way the home panel has them.
+         Its settings are nested inside the same string property that names the plugin, which is the form Debian's own
+         default.xml uses. Written as a second sibling property with the same name, xfconf keeps only one of the two:
+         measured 2026-12-17 on the 8584f4c image, where the running channel held /plugins/plugin-8/expand and
+         /plugins/plugin-8/style but no /plugins/plugin-8, so the separator was dropped and the clock sat at the left
+         next to the launchers. -->
+    <property name="plugin-8" type="string" value="separator">
       <property name="expand" type="bool" value="true"/>
       <property name="style" type="uint" value="0"/>
     </property>
@@ -460,6 +461,8 @@ check "the clock rc keeps the period in ms"  "grep -qx 'UpdatePeriod=30000' /hom
 check "no clock keys the plugin never reads" "! grep -q 'name=\"use-label\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
 check "the panel is dark"                    "grep -q 'name=\"background-style\" type=\"uint\" value=\"1\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml && [ \$(grep -c 'value type=\"double\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -ge 4 ]"
 check "the panel carries one genmon clock"   "grep -q 'value=\"genmon\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+check "each plugin is declared once"         "[ \$(grep -c 'name=\"plugin-8\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 1 ]"
+check "the separator expands"                "grep -A3 'name=\"plugin-8\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml | grep -q 'name=\"expand\" type=\"bool\" value=\"true\"'"
 check "the panel carries no second clock"    "[ \$(grep -c 'value=\"clock\"' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml) -eq 0 ]"
 check "the desktop paints our wallpaper"    "grep -q '/usr/share/backgrounds/sakhros.jpg' /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
 check "the Colloid theme is in the image"     "test -s /usr/share/icons/Colloid-Dark/index.theme"
