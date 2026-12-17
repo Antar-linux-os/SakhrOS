@@ -1,0 +1,61 @@
+--- a/src/modules/keyboard/Config.cpp
++++ b/src/modules/keyboard/Config.cpp
+@@ -590,6 +590,44 @@
+     }
+     m_convertedKeymapPath = getString( configurationMap, "convertedKeymapPath" );
+     m_writeEtcDefaultKeyboard = getBool( configurationMap, "writeEtcDefaultKeyboard", true );
++
++    // SakhrOS: the page opens on the layout we decided, not on whichever row the
++    // model happens to have selected. Measured on the light image of 2026-12-17:
++    // the page opened with a row labelled الفرنسية selected, so a person who pressed
++    // Next without touching anything would have installed a French arrangement under
++    // an Arabic label. That makes the default a decision, written here and in
++    // keyboard.conf, instead of an accident of list order.
++    m_configuredLayout = getString( configurationMap, "layout", QString() );
++    m_configuredVariant = getString( configurationMap, "variant", QString() );
++    applyConfiguredLayout();
++}
++
++void
++Config::applyConfiguredLayout()
++{
++    if ( m_configuredLayout.isEmpty() )
++    {
++        return;
++    }
++    for ( int row = 0; row < m_keyboardLayoutsModel->rowCount(); ++row )
++    {
++        if ( m_keyboardLayoutsModel->item( row ).first == m_configuredLayout )
++        {
++            m_keyboardLayoutsModel->setCurrentIndex( row );
++            break;
++        }
++    }
++    if ( !m_configuredVariant.isEmpty() )
++    {
++        for ( int row = 0; row < m_keyboardVariantsModel->rowCount(); ++row )
++        {
++            if ( m_keyboardVariantsModel->key( row ) == m_configuredVariant )
++            {
++                m_keyboardVariantsModel->setCurrentIndex( row );
++                break;
++            }
++        }
++    }
+ }
+ 
+ void
+--- a/src/modules/keyboard/Config.h
++++ b/src/modules/keyboard/Config.h
+@@ -94,6 +94,11 @@
+     KeyboardLayoutModel* m_keyboardLayoutsModel;
+     KeyboardVariantsModel* m_keyboardVariantsModel;
+ 
++    // SakhrOS: the layout and variant the page opens on, from keyboard.conf.
++    QString m_configuredLayout;
++    QString m_configuredVariant;
++    void applyConfiguredLayout();
++
+     QString m_selectedLayout;
+     QString m_selectedModel;
+     QString m_selectedVariant;

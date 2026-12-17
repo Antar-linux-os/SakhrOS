@@ -802,6 +802,22 @@ geoip:
     selector: ""
 LOCALECONF
 
+# The keyboard page's default is ours to decide. On the 2026-12-17 walk the page opened with the row labelled
+# الفرنسية selected - the model selects by list order and the layout detection lands there - so a person who pressed
+# Next without touching anything would have installed a French arrangement under an Arabic label. Patch 0007 reads
+# these two keys, so the default is written down here instead of inherited from ordering. Light edition only.
+if [ "@EDITION@" = light ]; then
+    cat > /etc/calamares/modules/keyboard.conf <<'KEYBOARDCONF'
+---
+layout: ara
+variant: qwerty
+KEYBOARDCONF
+    check "the keyboard page opens on the Arabic layout" \
+        "grep -qx 'layout: ara' /etc/calamares/modules/keyboard.conf"
+    check "the keyboard page opens on the qwerty variant" \
+        "grep -qx 'variant: qwerty' /etc/calamares/modules/keyboard.conf"
+fi
+
 # Our Arabic catalogue for Calamares has to be in the image, not only compiled somewhere. build-ar.sh merges our
 # flow overlay into upstream's file and compiles it into /usr/share/calamares/lang/, the one directory Calamares
 # 3.3.14 actually reads (Retranslator.cpp tryLoad with appDataDir). The v0.1.0-pre image shipped no catalogue at
