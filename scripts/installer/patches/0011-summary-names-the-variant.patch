@@ -1,0 +1,28 @@
+--- a/src/modules/keyboard/Config.cpp
++++ b/src/modules/keyboard/Config.cpp
+@@ -356,10 +356,21 @@
+     // Arabic ("Arabic" and "Arabic (QWERTY)"), and the summary page formatted both into one sentence, so
+     // the page a person reads before wiping a disk said "Arabic (Arabic (QWERTY)" (frame w358summary.png,
+     // 2026-12-17). When the variant adds nothing to the description, print the description alone.
+-    const QString shown = ( variant.isEmpty() || variant == QLatin1String( "<default>" )
+-                            || layout.contains( variant ) )
+-        ? layout
+-        : QStringLiteral( "%1/%2" ).arg( layout, variant );
++    // The variant label is often the fuller name of the same layout ("Arabic" and "Arabic (QWERTY)"), so when it
++    // starts with the description, print the variant: it names the layout once and still says which variant.
++    QString shown = layout;
++    if ( variant.isEmpty() || variant == QLatin1String( "<default>" ) || layout.contains( variant ) )
++    {
++        shown = layout;
++    }
++    else if ( variant.startsWith( layout ) )
++    {
++        shown = variant;
++    }
++    else
++    {
++        shown = QStringLiteral( "%1/%2" ).arg( layout, variant );
++    }
+     status += tr( "Set keyboard layout to %1." ).arg( shown );
+ 
+     return status;
