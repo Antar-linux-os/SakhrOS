@@ -9,8 +9,12 @@ whose <source> does not match upstream byte for byte is a bug in the overlay, an
 rather than silently skipped. After merging it re-reads the result and fails if any overlay entry is
 still unfinished, so a silent regression cannot pass.
 
-Usage: merge-ar.py UPSTREAM.ts OVERLAY.ts OUTPUT.ts
-Exit:  0 when every overlay entry is translated in the output, 1 otherwise.
+Usage: merge-ar.py UPSTREAM.ts OVERLAY.ts OUTPUT.ts [ABSENT.tsv] [APPEND.ts]
+Exit:  0 when every overlay and append entry is translated in the output, 1 otherwise.
+
+APPEND.ts is for msgids the running Calamares asks for while the shipped .ts does not contain them at all
+(upstream's .ts lags its source). Those are added to the output instead of placed, and only when the merged
+file does not already carry them, so one append file serves every edition.
 """
 import sys
 import xml.etree.ElementTree as ET
@@ -36,11 +40,12 @@ def read_entries(path):
 
 
 def main():
-    if len(sys.argv) not in (4, 5):
-        print('usage: merge-ar.py UPSTREAM.ts OVERLAY.ts OUTPUT.ts [ABSENT.tsv]', file=sys.stderr)
+    if len(sys.argv) not in (4, 5, 6):
+        print('usage: merge-ar.py UPSTREAM.ts OVERLAY.ts OUTPUT.ts [ABSENT.tsv] [APPEND.ts]', file=sys.stderr)
         return 2
     upstream_path, overlay_path, out_path = sys.argv[1:4]
-    absent_path = sys.argv[4] if len(sys.argv) == 5 else None
+    absent_path = sys.argv[4] if len(sys.argv) >= 5 and sys.argv[4] != '-' else None
+    append_path = sys.argv[5] if len(sys.argv) == 6 else None
     # Entries that this Calamares version's UI text does not contain at all, one "context<TAB>source" per line.
     # They are not a loss: there is no such string in that version to translate. Everything not listed here must
     # still be placed, and a listed entry that *is* placeable means the list is stale and has to be fixed.
@@ -106,6 +111,33 @@ def main():
             continue
         upstream = upstream[:start] + block + upstream[ctx_end:]
 
+    # Entries upstream's .ts lacks although the source at the same tag still translates them: add them, but only
+    # when the merged file does not already carry that msgid, so this file is safe for every edition.
+    appended = 0
+    if append_path:
+        for context, source, translation in read_entries(append_path):
+            marker = '<source>%s</source>' % escape(source)
+            if not translation:
+                print('APPEND entry has no translation: [%s] %r' % (context, source[:60]), file=sys.stderr)
+                return 1
+            cstart = upstream.find('<name>%s</name>' % context)
+            if cstart < 0:
+                block = ('  <context>\n    <name>%s</name>\n    <message>\n      %s\n'
+                         '      <translation>%s</translation>\n    </message>\n  </context>\n'
+                         % (context, marker, escape(translation)))
+                close = upstream.rfind('</TS>')
+                upstream = upstream[:close] + block + upstream[close:]
+                appended += 1
+                continue
+            cend = upstream.find('</context>', cstart)
+            if marker in upstream[cstart:cend]:
+                continue
+            ins = ('\n    <message>\n      %s\n      <translation>%s</translation>\n    </message>\n  '
+                   % (marker, escape(translation)))
+            upstream = upstream[:cend] + ins + upstream[cend:]
+            appended += 1
+        print('APPENDED=%d' % appended)
+
     open(out_path, 'w', encoding='utf-8').write(upstream)
 
     # Verify against the file we just wrote, not against our own bookkeeping.
@@ -128,6 +160,14 @@ def main():
         print('STALE_ABSENT_LIST (%d): listed as absent but placed' % len(stale), file=sys.stderr)
         for c, src in stale:
             print('  [%s] %r' % (c, src[:70]), file=sys.stderr)
+    if append_path:
+        written2 = {(c, s2): t for (c, s2, t) in read_entries(out_path)}
+        missing_append = [(c, s2) for (c, s2, t) in read_entries(append_path) if not written2.get((c, s2))]
+        if missing_append:
+            print('APPEND MISSING FROM OUTPUT (%d):' % len(missing_append), file=sys.stderr)
+            for c, s2 in missing_append:
+                print('  [%s] %r' % (c, s2[:70]), file=sys.stderr)
+            return 1
     if still_open:
         print('STILL UNFINISHED AFTER MERGE (%d):' % len(still_open), file=sys.stderr)
         for context, source in still_open:

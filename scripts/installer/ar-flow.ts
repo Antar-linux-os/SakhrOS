@@ -416,6 +416,14 @@
       <translation>تم تعيين طراز لوحة المفاتيح إلى %1.</translation>
     </message>
     <message>
+      <source>Your username must start with a lowercase letter or underscore.</source>
+      <translation>يجب أن يبدأ اسم المستخدم بحرف لاتيني صغير أو بشرطة سفلية.</translation>
+    </message>
+    <message>
+      <source>Only lowercase letters, numbers, underscore and hyphen are allowed.</source>
+      <translation>لا يُسمح إلا بالحروف اللاتينية الصغيرة والأرقام والشرطة السفلية والشرطة.</translation>
+    </message>
+    <message>
       <source>Keyboard layout has been set to %1/%2.</source>
       <translation>تم تعيين تخطيط لوحة المفاتيح إلى %1/%2.</translation>
     </message>

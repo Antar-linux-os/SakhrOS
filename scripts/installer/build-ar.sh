@@ -35,9 +35,22 @@ ABSENT=""
 if [ -n "${CALAMARES_TS_VERSION:-}" ] && [ -f "$REPO_ROOT/scripts/installer/ar-flow-absent-${CALAMARES_TS_VERSION}.txt" ]; then
     ABSENT="$REPO_ROOT/scripts/installer/ar-flow-absent-${CALAMARES_TS_VERSION}.txt"
 fi
-if [ -n "$ABSENT" ]; then
+# Entries the running Calamares asks for while this version's shipped .ts does not contain them at all. The list is
+# per version, because the source text differs between them: v3.3.14 says "install %1" where v3.2.61 says
+# "install %1." and a shared file would add a dead entry to one edition.
+APPEND=""
+if [ -n "${CALAMARES_TS_VERSION:-}" ] && [ -f "$REPO_ROOT/scripts/installer/ar-append-${CALAMARES_TS_VERSION}.ts" ]; then
+    APPEND="$REPO_ROOT/scripts/installer/ar-append-${CALAMARES_TS_VERSION}.ts"
+    say "== append file: $(basename "$APPEND")"
+fi
+if [ -n "$ABSENT" ] && [ -n "$APPEND" ]; then
+    say "== absent-entry list: $(basename "$ABSENT")"
+    python3 "$REPO_ROOT/scripts/installer/merge-ar.py" "$UPSTREAM" "$REPO_ROOT/scripts/installer/ar-flow.ts" "$MERGED" "$ABSENT" "$APPEND"
+elif [ -n "$ABSENT" ]; then
     say "== absent-entry list: $(basename "$ABSENT")"
     python3 "$REPO_ROOT/scripts/installer/merge-ar.py" "$UPSTREAM" "$REPO_ROOT/scripts/installer/ar-flow.ts" "$MERGED" "$ABSENT"
+elif [ -n "$APPEND" ]; then
+    python3 "$REPO_ROOT/scripts/installer/merge-ar.py" "$UPSTREAM" "$REPO_ROOT/scripts/installer/ar-flow.ts" "$MERGED" - "$APPEND"
 else
     python3 "$REPO_ROOT/scripts/installer/merge-ar.py" "$UPSTREAM" "$REPO_ROOT/scripts/installer/ar-flow.ts" "$MERGED"
 fi
@@ -87,6 +100,25 @@ if [ -n "${LCONVERT:-}" ]; then
         say "CATALOGUE_STATUS_LINE=missing-create-partition"
         exit 1
     fi
+    # The strings that were English on the live light ISO 2026-12-17 (frames w153summary and w176summary3): the two
+    # username validation messages, and the summary's disk line. Each is checked in the compiled catalogue, read
+    # back, so a regression shows up as a failed build rather than as an English sentence on an Arabic page.
+    miss=0
+    for want in \
+        'يجب أن يبدأ اسم المستخدم بحرف لاتيني صغير أو بشرطة سفلية.' \
+        'لا يُسمح إلا بالحروف اللاتينية الصغيرة والأرقام والشرطة السفلية والشرطة.'
+    do
+        grep -qF "$want" "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts" || { miss=$((miss+1)); say "MISSING: $want"; }
+    done
+    [ "$miss" -eq 0 ] && say "USERNAME_VALIDATION=ok" || { say "USERNAME_VALIDATION=missing-$miss"; exit 1; }
+    miss=0
+    for want in \
+        'القرص وتثبيت %1' \
+        'القرص &lt;strong&gt;%2&lt;/strong&gt; (%3) وتثبيت %1'
+    do
+        grep -qF "$want" "${TMPDIR:-/tmp}/calamares_ar_roundtrip.ts" || { miss=$((miss+1)); say "MISSING: $want"; }
+    done
+    [ "$miss" -eq 0 ] && say "SUMMARY_DISK_LINE=ok" || { say "SUMMARY_DISK_LINE=missing-$miss"; exit 1; }
 else
     say "CATALOGUE_ROUNDTRIP=skipped (no lconvert)"
 fi
