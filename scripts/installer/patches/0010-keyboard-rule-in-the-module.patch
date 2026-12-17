@@ -1,16 +1,51 @@
 --- a/src/modules/keyboard/Config.h
 +++ b/src/modules/keyboard/Config.h
-@@ -21,6 +21,15 @@
+@@ -18,9 +18,50 @@
+ #include <QAbstractListModel>
+ #include <QMap>
+ #include <QObject>
++#include <QStringList>
  #include <QTimer>
  #include <QUrl>
  
-+/** SakhrOS: the keyboard rule, in one place. Declared here because both the apply in this module and the job
-+ * that writes the target's keyboard files ask it; see the definition in Config.cpp.
++/** SakhrOS: the keyboard rule, in one place.
++ *
++ * The running session and the installed system must end up with the same layouts, so the apply in this module and
++ * the job that writes /etc/default/keyboard and 00-keyboard.conf both ask these two functions. us first, because a
++ * Latin username and password must always be typeable; the chosen layout kept with its own variant; ara present;
++ * and grp:alt_shift_toggle so the two can be swapped. Measured 2026-12-17 on build 851a253: with the rule only in a
++ * shellprocess step that never ran, the installed system came out with ara alone and no switch key.
++ *
++ * Defined inline here because the module's test target (keyboardtest) compiles SetKeyboardLayoutJob.cpp without
++ * Config.cpp, and a declaration alone left that link with an undefined reference.
 + */
 +namespace SakhrKeyboard
 +{
-+QStringList normalisedLayouts( const QString& chosen );
-+QStringList normalisedVariants( const QString& chosen, const QString& variant );
++inline QStringList
++normalisedLayouts( const QString& chosen )
++{
++    QStringList out { QStringLiteral( "us" ) };
++    if ( !chosen.isEmpty() && chosen != QStringLiteral( "us" ) )
++    {
++        out << chosen;
++    }
++    if ( !out.contains( QStringLiteral( "ara" ) ) )
++    {
++        out << QStringLiteral( "ara" );
++    }
++    return out;
++}
++
++inline QStringList
++normalisedVariants( const QString& chosen, const QString& variant )
++{
++    QStringList out;
++    for ( const QString& layout : normalisedLayouts( chosen ) )
++    {
++        out << ( layout == chosen ? variant : QString() );
++    }
++    return out;
++}
 +}  // namespace SakhrKeyboard
 +
  class Config : public QObject
@@ -18,7 +53,7 @@
      Q_OBJECT
 --- a/src/modules/keyboard/Config.cpp
 +++ b/src/modules/keyboard/Config.cpp
-@@ -78,20 +78,15 @@
+@@ -78,32 +78,7 @@
      return r;
  }
  
@@ -33,39 +68,26 @@
 - * by scripts/iso/build.sh): keep the chosen layout, put us first, make sure ara is present, and switch with
 - * grp:alt_shift_toggle. One rule, both sides, so the session during the install and the installed system cannot
 - * disagree about what a person's keyboard does.
-+/* SakhrOS: the keyboard rule, in one place. The running session and the installed system must end up with
-+ * the same layouts, so the apply below and the job that writes /etc/default/keyboard and 00-keyboard.conf both
-+ * ask these two functions. us first, because a Latin username and password must always be typeable; the chosen
-+ * layout kept with its own variant; ara present; and grp:alt_shift_toggle so the two can be swapped. Measured
-+ * 2026-12-17 on build 851a253: with the rule only in a shellprocess step that never ran, the installed system came
-+ * out with ara alone and no switch key.
-  */
+- */
 -static QStringList
 -sakhros_normalised_layouts( const QString& chosen )
-+QStringList
-+SakhrKeyboard::normalisedLayouts( const QString& chosen )
- {
-     QStringList out { QStringLiteral( "us" ) };
-     if ( !chosen.isEmpty() && chosen != QStringLiteral( "us" ) )
-@@ -105,6 +100,17 @@
-     return out;
- }
+-{
+-    QStringList out { QStringLiteral( "us" ) };
+-    if ( !chosen.isEmpty() && chosen != QStringLiteral( "us" ) )
+-    {
+-        out << chosen;
+-    }
+-    if ( !out.contains( QStringLiteral( "ara" ) ) )
+-    {
+-        out << QStringLiteral( "ara" );
+-    }
+-    return out;
+-}
++// SakhrOS: the rule itself is inline in Config.h, so the module's test target links as well.
  
-+QStringList
-+SakhrKeyboard::normalisedVariants( const QString& chosen, const QString& variant )
-+{
-+    QStringList out;
-+    for ( const QString& layout : normalisedLayouts( chosen ) )
-+    {
-+        out << ( layout == chosen ? variant : QString() );
-+    }
-+    return out;
-+}
-+
  /* Returns group-switch setxkbd option if set
   * or an empty string otherwise
-  */
-@@ -241,12 +247,8 @@
+@@ -241,12 +216,8 @@
  
      // SakhrOS: apply the normalised set, not the chosen layout alone. The chosen layout keeps its own variant;
      // the layouts we add carry no variant (an empty entry in -variant is how setxkbmap is told that).
