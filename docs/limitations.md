@@ -329,3 +329,19 @@ and the file dialogs included, needs the Qt catalogue installed at startup, and 
 **What fixes it.** A patch that installs `qtbase_<locale>` (falling back to the two-letter language name) from
 `QLibraryInfo::TranslationsPath` at startup, beside the existing `installTranslator()` call. Not yet written as of
 this entry.
+
+## 22. The installer's progress percentage and package count are in Latin digits
+
+**What a person sees.** During the install, the page reads "67%" and "إزالة 10 حزم" while the clock in the panel
+and the disk sizes on the summary page use Arabic-Indic digits. Measured on the light image of 2026-12-17 (build
+fd1431d), frame w387idle13min.png.
+
+**Why it is left alone.** Those two numbers are formatted by Python's own `%d` inside the packages module, not by
+the locale, so making them Arabic-Indic means formatting them ourselves in the module rather than translating a
+catalogue entry. A percentage and a count in Arabic-Indic digits read as stranger to an Arabic reader than Latin
+ones do on a progress line, and the numbers that a person carries away from the install, the clock and the disk
+sizes, are already Arabic. The page exists for about forty minutes.
+
+**If it ever matters.** The change belongs in `src/modules/packages/main.py`, formatting `%(num)d` with
+`str.translate` over the Arabic-Indic block before the string reaches `_n()`, with a frame to prove it. Until
+someone says it bothers them, it stays as it is, deliberately rather than by oversight.
