@@ -425,6 +425,20 @@ def main():
                     failures.append("FAIL: the installed system's os-release does not keep ID=debian")
                 else:
                     print("PASS: the installed system identifies itself as SakhrOS on a Debian base")
+                # The locale page's Next button and its timezone controls share the same pixels: on 2026-12-17 a
+                # second click at the footer's Next position left the summary on Indian/Kerguelen, with nothing on
+                # the page saying the zone had changed. The mechanism is still unconfirmed (the page at v3.2.61 is
+                # a map plus combo boxes, no list), so this reads the result rather than the cause: the walk sets
+                # Africa/Cairo deliberately, and if a click at the footer position chose something else, the
+                # installed system carries the wrong zone and this fails.
+                out = disk_guest.run("timedatectl show -p Timezone --value; cat /etc/timezone 2>/dev/null",
+                                     timeout=60) or ""
+                if "Africa/Cairo" not in out:
+                    failures.append("FAIL: the installed timezone is not Africa/Cairo (%r); the locale page's Next "
+                                    "click chose a zone instead of only advancing" % out.strip())
+                else:
+                    print("PASS: the installed timezone is Africa/Cairo, so the locale page's Next click chose "
+                          "nothing else")
                 for problem in session_check(disk_guest, "installed"):
                     failures.append("FAIL: " + problem)
         finally:
