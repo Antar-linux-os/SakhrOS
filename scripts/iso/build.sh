@@ -871,6 +871,84 @@ if [ -f /usr/local/lib/sakhros/branding/sakhr/branding.desc ]; then
         sed -i 's|^branding:.*|branding: sakhr|' /etc/calamares/settings.conf
     fi
 fi
+# The keyboard, at the source. Calamares writes the chosen layout alone, so an Arabic install shipped
+# XKBLAYOUT="ara": the greeter then accepted only Arabic glyphs and a Latin username could not be typed at all
+# (measured 2026-12-17 on the installed 012b827 system: typing "sakhr" produced Arabic glyphs, and setxkbmap on the
+# greeter display returned success while changing nothing). The fix belongs where the layout is written, not on a
+# test disk: a shellprocess step runs in the target after the keyboard module and writes us,ara to
+# /etc/default/keyboard and to the localed-generated 00-keyboard.conf, so Arabic sits on a switch key and Latin is
+# the default.
+if [ "@EDITION@" = light ]; then
+    cat > /usr/local/sbin/sakhros-keyboard-fix.sh <<'KBFIX'
+#!/bin/sh
+# Runs inside the freshly installed system as the last Calamares step. Written by scripts/iso/build.sh.
+set -eu
+kbd=/etc/default/keyboard
+if [ -f "$kbd" ] && grep -q '^XKBLAYOUT=' "$kbd"; then
+    sed -i 's|^XKBLAYOUT=.*|XKBLAYOUT="us,ara"|' "$kbd"
+elif [ -f "$kbd" ]; then
+    printf 'XKBLAYOUT="us,ara"\n' >> "$kbd"
+else
+    printf 'XKBMODEL="pc105"\nXKBLAYOUT="us,ara"\nXKBVARIANT=""\nXKBOPTIONS="grp:alt_shift_toggle"\nBACKSPACE="guess"\n' > "$kbd"
+fi
+# The switch key, so the Arabic layout is reachable: Alt+Shift, the same combination the panel indicator and the
+# docs name.
+if grep -q '^XKBOPTIONS=' "$kbd"; then
+    grep -q 'grp:alt_shift_toggle' "$kbd" || sed -i 's|^XKBOPTIONS=.*|XKBOPTIONS="grp:alt_shift_toggle"|' "$kbd"
+else
+    printf 'XKBOPTIONS="grp:alt_shift_toggle"\n' >> "$kbd"
+fi
+conf=/etc/X11/xorg.conf.d/00-keyboard.conf
+mkdir -p /etc/X11/xorg.conf.d
+if [ -f "$conf" ] && grep -q 'XkbLayout' "$conf"; then
+    sed -i 's|Option "XkbLayout".*|Option "XkbLayout" "us,ara"|' "$conf"
+elif [ -f "$conf" ]; then
+    sed -i 's|^Section "InputClass"|Section "InputClass"\n        Option "XkbLayout" "us,ara"|' "$conf"
+else
+    cat > "$conf" <<'XORG'
+Section "InputClass"
+        Identifier "system-keyboard"
+        MatchIsKeyboard "on"
+        Option "XkbLayout" "us,ara"
+EndSection
+XORG
+fi
+echo "sakhros-keyboard-fix: XKBLAYOUT=$(sed -n 's/^XKBLAYOUT=//p' "$kbd")"
+KBFIX
+    chmod 755 /usr/local/sbin/sakhros-keyboard-fix.sh
+    cat > /etc/calamares/modules/shellprocess@sakhros-keyboard.conf <<'KBMD'
+---
+dontChroot: false
+timeout: 30
+script:
+    - "/usr/local/sbin/sakhros-keyboard-fix.sh"
+KBMD
+    if [ -f /etc/calamares/settings.conf ] && ! grep -q 'sakhros-keyboard' /etc/calamares/settings.conf; then
+        python3 - <<'KBYAML'
+import re
+p = '/etc/calamares/settings.conf'
+lines = open(p).read().split('\n')
+out = []
+for line in lines:
+    if re.match(r'^\s*-\s*finished\s*$', line):
+        indent = line[:len(line) - len(line.lstrip())]
+        out.append(indent + '- shellprocess@sakhros-keyboard')
+    out.append(line)
+open(p, 'w').write('\n'.join(out))
+KBYAML
+    fi
+    # The hook's check() helper is defined further down, so these assert themselves. Each one reads the artefact
+    # the installer will actually run.
+    kb_fail=0
+    grep -q 'shellprocess@sakhros-keyboard' /etc/calamares/settings.conf \
+        || { echo "INSTALLER_ASSERT_FAILED: the keyboard step is not in settings.conf" >&2; kb_fail=1; }
+    [ -x /usr/local/sbin/sakhros-keyboard-fix.sh ] \
+        || { echo "INSTALLER_ASSERT_FAILED: the keyboard fix script is not executable" >&2; kb_fail=1; }
+    grep -q 'us,ara' /usr/local/sbin/sakhros-keyboard-fix.sh \
+        || { echo "INSTALLER_ASSERT_FAILED: the keyboard fix does not write us,ara" >&2; kb_fail=1; }
+    [ "$kb_fail" -eq 0 ] || exit 1
+    echo "KEYBOARD_FIX=installed (us,ara, grp:alt_shift_toggle)"
+fi
 # No dconf database here. This block wrote a GNOME theme and GNOME favourites into /etc/dconf and called
 # `dconf update`. Two reasons it is gone: dconf is not installed in the chroot, so the call printed
 # "0100-sakhros-desktop.hook.chroot: 27: dconf: not found" in every build log, and nothing in a Plasma session
@@ -959,6 +1037,10 @@ if [ "$fail" -ne 0 ]; then
 fi
 echo "INSTALLER_ASSERT=ok"
 HOOK
+# The 0100 hook needs to know which edition it is applying: the keyboard fix belongs to the light edition only, and
+# /etc/sakhros-edition is not written until the 0120 hook, which runs after this one. So the edition is substituted
+# into the hook the same way the 0120 hook gets it.
+sed -i "s|@EDITION@|$EDITION|" config/hooks/live/0100-sakhros-desktop.hook.chroot
 chmod +x config/hooks/live/0100-sakhros-desktop.hook.chroot
 
 # The Plasma edition's own hook: the session, the display manager, and the lightening. Kept separate from the
