@@ -44,6 +44,10 @@ lightdm-gtk-greeter
 firefox-esr
 firefox-esr-l10n-ar
 vlc
+# VLC's menus were English in the 012b827 frame (Help, View, Tools, Subtitle, Video, Audio, Playback, Media) while
+# the session was ar_EG.UTF-8: vlc itself ships no translations, they live in this package, and dpkg on the
+# installed system said "un" - not installed. Measured 2026-12-17 04:52 in the guest.
+vlc-l10n
 
 # Identity: our own theme, our own wallpaper, the icons the home edition uses, and Arabic fonts.
 breeze-icon-theme
@@ -98,6 +102,10 @@ libglib2.0-bin
 # Live session plumbing.
 live-boot
 live-config
+# The installed system reported "System clock synchronized: no" and "NTP service: n/a": nothing kept the clock
+# right once it left the live session. systemd-timesyncd is small and inert without a network, which is this
+# machine's normal state, so it costs nothing when offline and fixes the clock when a cable is plugged in.
+systemd-timesyncd
 sudo
 dbus-x11
 # Qt's own translated strings (standard dialogs, buttons Qt draws itself). Measured absent on the aa1ada5 image:
