@@ -276,3 +276,30 @@ the ISO is broken.
 only the display device.
 
 **Can we work around it?** Use `-vga std` for captures, and say which device a frame came from.
+
+---
+
+## 20. An instance in settings.conf must name its config, or the module runs with nothing
+
+**Constraint.** Calamares resolves a module's configuration file from the module name by default
+(`<module>.conf`, `Settings.cpp:76`); the instance part of `module@instance` only becomes a file name when the
+sequence entry carries a `config:` key (`Settings.cpp:93-96`). A bare string entry such as
+`- shellprocess@sakhros-keyboard` therefore loads `shellprocess.conf`, which in our image does not exist, and the
+module starts with an empty configuration.
+
+**What it means.** The step runs, does nothing, and reports success. Nothing in the install log, the install
+page or the finished system says a word about it. Measured on the light image of 2026-12-17 (build 851a253): the
+installed `/etc/default/keyboard` was `XKBLAYOUT="ara"` with no `us` and no switch key, while the script that was
+supposed to fix it sat in the target, correct and unused, and its config file `shellprocess@sakhros-keyboard.conf`
+was in the image under a name nothing ever asks for. The file's mtime was the keyboard module's own write, minutes
+before the end of the exec phase, which is what proved the step never wrote.
+
+**Where it comes from.** The entry was written as a plain list item because it reads like one. A config that is
+silently empty is the same defect family as a check that measures nothing: the run says OK and the artefact is
+missing.
+
+**Can we work around it?** Not by remembering the syntax. The rule this leaves behind is that a step which must
+change the target belongs in the module that already writes that file, so there is no second step to be skipped,
+no config name to get wrong and no ordering to be on the wrong side of. Where a shellprocess step is genuinely
+needed, it is written as a map with its `config:` key and the build asserts the module's effect on a sample file,
+not the presence of the entry.
