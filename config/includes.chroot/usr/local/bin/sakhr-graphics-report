@@ -1,0 +1,45 @@
+#!/bin/sh
+# What this machine's graphics is actually doing, in three lines a person can photograph.
+#
+# It exists because every claim we make about the SiS 330 is unverified by construction: the driver is in the
+# image, but no machine in the build farm has that chip. When he says "it works" or "it does not", these three
+# lines say which of the three failed - the X driver, the Xv extension, or the video output module - instead of
+# leaving us to guess from a photograph of a desktop.
+
+echo "=== تقرير الرسوميات — SakhrOS ==="
+echo
+
+echo "1) سائق العرض الذي حمّله X:"
+if [ -r /var/log/Xorg.0.log ]; then
+    grep -E "Loading .*_drv\.so|Using (sis|modesetting|vesa|fbdev) as|Matched .* as" /var/log/Xorg.0.log \
+        | sed 's/^\[[^]]*\] //' | head -5
+else
+    echo "   لا يوجد /var/log/Xorg.0.log على هذا النظام"
+fi
+echo
+
+echo "2) امتداد XVideo:"
+if command -v xdpyinfo >/dev/null 2>&1; then
+    if xdpyinfo 2>/dev/null | grep -qi "XVideo"; then
+        echo "   موجود (XVideo present)"
+    else
+        echo "   غير موجود (XVideo absent) — الفيديو سيعمل بمعالج الرسوميات وحده"
+    fi
+else
+    echo "   xdpyinfo غير مثبّت"
+fi
+echo
+
+echo "3) وحدة إخراج الفيديو في VLC:"
+if [ -r /etc/vlc/vlcrc ]; then
+    printf "   المهيّأة: "; grep -E "^vout=" /etc/vlc/vlcrc | cut -d= -f2
+fi
+SAMPLE="${1:-}"
+if [ -n "$SAMPLE" ] && [ -r "$SAMPLE" ]; then
+    cvlc -I dummy --play-and-exit -vv "$SAMPLE" 2>&1 \
+        | grep -iE "using video output module|video output module" | head -3
+else
+    echo "   لتسجيل الوحدة المستخدمة فعليًا: sh $0 /path/to/video.mp4"
+fi
+echo
+echo "=== انتهى. صوّر هذه النافذة وأرسلها. ==="

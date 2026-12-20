@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Graphics Report
+Name[ar]=تقرير الرسوميات
+Comment=Three lines about this machine's display: the X driver, the XVideo extension, and VLC's video module
+Comment[ar]=ثلاثة أسطر عن شاشة هذا الجهاز: سائق X، وامتداد XVideo، ووحدة إخراج الفيديو في VLC
+Exec=xfce4-terminal --hold --geometry=100x22 -T "تقرير الرسوميات" -e /usr/local/bin/sakhr-graphics-report
+Icon=video-display
+Terminal=false
+Categories=System;
+Keywords=graphics;driver;xvideo;report;

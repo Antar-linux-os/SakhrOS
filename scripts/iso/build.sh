@@ -914,6 +914,21 @@ cp "$REPO_ROOT/scripts/installer/synaptic-ar-extra.po" \
 cp "$REPO_ROOT/scripts/installer/menu-names.py" \
    config/includes.chroot/usr/local/lib/sakhros/menu-names.py
 
+# The graphics report: three lines about the display that he can photograph, so a machine with the SiS 330 says
+# which of the three things failed instead of leaving us to guess. The desktop entry is in the image already; this
+# asserts the script it launches is executable, because a menu entry that opens a terminal on a missing file is
+# worse than no menu entry.
+if [ ! -x config/includes.chroot/usr/local/bin/sakhr-graphics-report ]; then
+    echo "GRAPHICS_REPORT_NOT_EXECUTABLE: /usr/local/bin/sakhr-graphics-report" >&2
+    echo "STOP: the graphics report menu entry would open an empty terminal" >&2
+    exit 1
+fi
+if [ ! -f config/includes.chroot/usr/share/applications/sakhr-graphics-report.desktop ]; then
+    echo "GRAPHICS_REPORT_NO_DESKTOP_FILE" >&2
+    exit 1
+fi
+echo "GRAPHICS_REPORT=script and desktop entry in the image"
+
 # The overlays are read by the l10n hook from inside the image, so the assertion has to be that each file is there
 # at the path the hook reads, not that it exists in the repo. 6d8d38c failed on exactly that difference: the .po was
 # in the tree, the hook asked for /usr/local/lib/sakhros/synaptic-ar-extra.po inside the chroot, and the build died
