@@ -918,6 +918,10 @@ cp "$REPO_ROOT/scripts/installer/menu-names.py" \
 # which of the three things failed instead of leaving us to guess. The desktop entry is in the image already; this
 # asserts the script it launches is executable, because a menu entry that opens a terminal on a missing file is
 # worse than no menu entry.
+mkdir -p config/includes.chroot/usr/local/bin
+cp "$REPO_ROOT/scripts/installer/sakhr-graphics-report" \
+   config/includes.chroot/usr/local/bin/sakhr-graphics-report
+chmod 0755 config/includes.chroot/usr/local/bin/sakhr-graphics-report
 if [ ! -x config/includes.chroot/usr/local/bin/sakhr-graphics-report ]; then
     echo "GRAPHICS_REPORT_NOT_EXECUTABLE: /usr/local/bin/sakhr-graphics-report" >&2
     echo "STOP: the graphics report menu entry would open an empty terminal" >&2
