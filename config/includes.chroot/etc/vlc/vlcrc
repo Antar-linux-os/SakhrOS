@@ -1,0 +1,7 @@
+# SakhrOS: play video through Xv, because Xv is what a Pentium 4 can actually do.
+#
+# The light edition ships the SiS driver, and that driver's Xv path is what makes video play on this class of
+# machine at all: without it, VLC falls back to X11 output and the CPU spends its whole budget copying frames.
+# xcb_xv is VLC 3's Xvideo module; the fallback stays in place, so a machine with no Xv still gets a picture at
+# the cost of CPU, and VLC's own log says which module it used.
+vout=xcb_xv

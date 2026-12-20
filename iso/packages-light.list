@@ -120,3 +120,10 @@ qttranslations5-l10n
 # was measured beside it and its window is half English, with the PackageKit daemon on top; gnome-software was not
 # worth the memory on this machine.
 synaptic
+# "Open with the default application" had nothing to call: xdg-open was absent from 88762dd, measured in the guest.
+xdg-utils
+# A PDF had no viewer at all on 88762dd: no evince, atril, mupdf, zathura, okular or poppler-utils, and no desktop
+# entry that opens one. Evince is the friendly one and the one whose window a beginner can use without being told
+# about keys; its Arabic catalogue is in the image. The memory cost is measured on the built image with a real PDF
+# open, the same way the 486 MiB figure was read, and if it does not pay for itself the swap is mupdf.
+evince

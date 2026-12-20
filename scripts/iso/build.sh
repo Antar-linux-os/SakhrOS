@@ -726,6 +726,31 @@ else
     fail=1
 fi
 
+# Six desktop entries read English in an Arabic menu because their Name[ar] is empty. Measured on 88762dd: Install
+# Debian, Advanced Network Configuration, Color Profiles, Default Applications, Text Editor Settings and Xarchiver.
+# Vim is deliberately left alone - it is Vim. The script writes the name next to Name=, and the assertion greps for
+# the exact line, because a file that was written and a menu that reads it are two different claims.
+if [ -x "$SRC/menu-names.py" ] || [ -f "$SRC/menu-names.py" ]; then
+    python3 "$SRC/menu-names.py" || fail=1
+    menu_ok=1
+    for pair in "install-debian.desktop|تثبيت صخر" \
+                "nm-connection-editor.desktop|إعدادات الشبكة المتقدمة" \
+                "xfce4-color-settings.desktop|ملفات تعريف الألوان" \
+                "xfce4-mime-settings.desktop|التطبيقات الافتراضية" \
+                "org.xfce.mousepad-settings.desktop|إعدادات محرر النصوص" \
+                "xarchiver.desktop|مدير الأرشيف"; do
+        menufile=${pair%%|*}; menuname=${pair#*|}
+        if ! grep -qx "Name\[ar\]=$menuname" "/usr/share/applications/$menufile"; then
+            echo "MENU_NAME_MISSING: $menufile has no Name[ar]=$menuname" >&2
+            menu_ok=0
+        fi
+    done
+    check "the six menu entries carry an Arabic name" "[ \"$menu_ok\" = 1 ]"
+else
+    echo "L10N_ASSERT_FAILED: menu-names.py is not in the image" >&2
+    fail=1
+fi
+
 # 2. The digits. Measure ar_SA before trusting it; take it for the greeter's LC_TIME alone if it delivers
 # Arabic-Indic digits, and leave the session locale exactly as it is.
 if localedef -i ar_SA -f UTF-8 /tmp/as_sa >/dev/null 2>&1; then
@@ -886,6 +911,8 @@ cp "$REPO_ROOT/scripts/installer/gtk30-ar-extra.po" \
    config/includes.chroot/usr/local/lib/sakhros/gtk30-ar-extra.po
 cp "$REPO_ROOT/scripts/installer/synaptic-ar-extra.po" \
    config/includes.chroot/usr/local/lib/sakhros/synaptic-ar-extra.po
+cp "$REPO_ROOT/scripts/installer/menu-names.py" \
+   config/includes.chroot/usr/local/lib/sakhros/menu-names.py
 
 # The overlays are read by the l10n hook from inside the image, so the assertion has to be that each file is there
 # at the path the hook reads, not that it exists in the repo. 6d8d38c failed on exactly that difference: the .po was
