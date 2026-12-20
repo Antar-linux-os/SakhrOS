@@ -5,3 +5,8 @@
 # xcb_xv is VLC 3's Xvideo module; the fallback stays in place, so a machine with no Xv still gets a picture at
 # the cost of CPU, and VLC's own log says which module it used.
 vout=xcb_xv
+
+# The tray icon. The l10n hook asserts this line is present and set to 0, because VLC's cone in the tray read
+# "VLC media player" in English next to Arabic neighbours; this file replaced the packaged vlcrc, so the setting
+# has to be carried here or the assertion has nothing to match.
+qt-system-tray=0
