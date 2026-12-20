@@ -923,7 +923,7 @@ cp "$REPO_ROOT/scripts/installer/menu-names.py" \
 # and a hand-placed include does not survive it. Copy it here, where the .po overlays already proved the pattern,
 # and assert the file is in the image with the module named.
 mkdir -p config/includes.chroot/etc/vlc
-cp "$REPO_ROOT/config/includes.chroot/etc/vlc/vlcrc" config/includes.chroot/etc/vlc/vlcrc
+cp "$REPO_ROOT/scripts/installer/vlcrc" config/includes.chroot/etc/vlc/vlcrc
 if ! grep -qx "vout=xcb_xv" config/includes.chroot/etc/vlc/vlcrc; then
     echo "VLC_VOUT_MISSING: config/includes.chroot/etc/vlc/vlcrc does not set vout=xcb_xv" >&2
     exit 1
@@ -939,6 +939,9 @@ if [ ! -x config/includes.chroot/usr/local/bin/sakhr-graphics-report ]; then
     echo "STOP: the graphics report menu entry would open an empty terminal" >&2
     exit 1
 fi
+mkdir -p config/includes.chroot/usr/share/applications
+cp "$REPO_ROOT/scripts/installer/sakhr-graphics-report.desktop" \
+   config/includes.chroot/usr/share/applications/sakhr-graphics-report.desktop
 if [ ! -f config/includes.chroot/usr/share/applications/sakhr-graphics-report.desktop ]; then
     echo "GRAPHICS_REPORT_NO_DESKTOP_FILE" >&2
     exit 1
