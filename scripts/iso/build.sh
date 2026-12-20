@@ -918,6 +918,18 @@ cp "$REPO_ROOT/scripts/installer/menu-names.py" \
 # which of the three things failed instead of leaving us to guess. The desktop entry is in the image already; this
 # asserts the script it launches is executable, because a menu entry that opens a terminal on a missing file is
 # worse than no menu entry.
+# VLC's video output. The file was placed in config/includes.chroot by hand in 7fb4bad and was not in the built
+# image at all - /etc/vlc/vlcrc did not exist on the walk - because the config tree is regenerated during the build
+# and a hand-placed include does not survive it. Copy it here, where the .po overlays already proved the pattern,
+# and assert the file is in the image with the module named.
+mkdir -p config/includes.chroot/etc/vlc
+cp "$REPO_ROOT/config/includes.chroot/etc/vlc/vlcrc" config/includes.chroot/etc/vlc/vlcrc
+if ! grep -qx "vout=xcb_xv" config/includes.chroot/etc/vlc/vlcrc; then
+    echo "VLC_VOUT_MISSING: config/includes.chroot/etc/vlc/vlcrc does not set vout=xcb_xv" >&2
+    exit 1
+fi
+echo "VLC_VOUT=xcb_xv"
+
 mkdir -p config/includes.chroot/usr/local/bin
 cp "$REPO_ROOT/scripts/installer/sakhr-graphics-report" \
    config/includes.chroot/usr/local/bin/sakhr-graphics-report
